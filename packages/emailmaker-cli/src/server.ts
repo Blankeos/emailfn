@@ -58,7 +58,7 @@ export async function startServer(dir: string, port: number) {
   }
 
   // Serve static files from dist
-  const distPath = resolve(process.cwd(), "dist");
+  const distPath = process.env.EMAILMAKER_DEV ? resolve(process.cwd(), "dist") : import.meta.dirname;
   let filePath = join(distPath, url.pathname === "/" ? "index.html" : url.pathname);
   if (!existsSync(filePath)) {
     filePath = join(distPath, "index.html");

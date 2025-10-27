@@ -7,12 +7,13 @@
     "packages/*"
   ],
   "scripts": {
-  "dev": "bun run packages/emailmaker-cli/src/cli.ts dev",
-  "build": "bun run --filter @emailmaker/cli build && bun run --filter landing build",
-  "package": "bun run --filter @emailmaker/cli build && bun build packages/emailmaker-cli/src/cli.ts --compile --outfile emailmaker",
+    "dev": "bun run packages/emailmaker-cli/src/cli.ts dev",
+    "build": "bun run --filter @emailmaker/cli build && bun run --filter landing build",
+    "package": "bun run --filter @emailmaker/cli build && bun build packages/emailmaker-cli/src/cli.ts --compile --outfile emailmaker",
     "start": "bun run --filter landing preview"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.3.1",
     "@types/bun": "latest",
     "typescript": "^5"
   }

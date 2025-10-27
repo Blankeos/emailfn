@@ -7,9 +7,10 @@
     "emailmaker": "dist/cli.js"
   },
   "scripts": {
-    "build": "vite build src/viewer && bun build src/cli.ts --outdir dist --target bun",
+    "build": "bun run build:vite && bun run build:bin",
+    "build:bin": "bun build src/cli.ts --compile --outfile emailmaker",
     "build:vite": "cd src/viewer && vite build",
-    "dev": "bun run src/cli.ts dev"
+    "dev": "(cd src/viewer && vite build) && bun run src/cli.ts dev"
   },
   "devDependencies": {
     "@types/bun": "latest",

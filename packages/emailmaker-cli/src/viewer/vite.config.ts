@@ -10,14 +10,13 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "dist/client",
-    emptyOutDir: true,
+    outDir: "../../dist",
+    emptyOutDir: false,
     rollupOptions: {
-      input: "./src/main.tsx",
       output: {
         format: "esm",
-        entryFileNames: "[name].js",
-        chunkFileNames: "[name]-[hash].js",
+        entryFileNames: "client/[name].js",
+        chunkFileNames: "client/[name]-[hash].js",
         assetFileNames: "assets/[name][extname]",
       },
     },
