@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 
-import { parseArgs } from "util";
 import { resolve } from "path";
+import { parseArgs } from "util";
 import { startServer } from "./server";
+
+async function main() {
 
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
@@ -22,9 +24,13 @@ const { values, positionals } = parseArgs({
 });
 
 if (positionals[0] === "dev") {
-  const dir = resolve(values.dir as string);
-  const port = parseInt(values.port as string, 10);
-  startServer(dir, port);
+const dir = resolve(values.dir as string);
+const port = parseInt(values.port as string, 10);
+process.env.EMAILMAKER_DEV = 'true';
+await startServer(dir, port);
 } else {
-  console.log("Usage: emailmaker dev [--dir ./emails] [--port 3333]");
+console.log("Usage: emailmaker dev [--dir ./emails] [--port 3333]");
 }
+}
+
+main();
