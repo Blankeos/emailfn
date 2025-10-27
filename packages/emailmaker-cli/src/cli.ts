@@ -27,7 +27,7 @@ const { values, positionals } = parseArgs({
 if (positionals[0] === "dev") {
 const dir = resolve(values.dir as string);
 if (!existsSync(dir)) {
-console.error(`Directory does not exist: ${dir}`);
+console.error(`📂🚫 Directory does not exist: ${dir}`);
 process.exit(1);
 }
 const port = parseInt(values.port as string, 10);

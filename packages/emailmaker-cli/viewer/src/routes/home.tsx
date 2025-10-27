@@ -27,13 +27,13 @@ export default function Home() {
   });
 
   return (
-    <div class="container">
-      <div class="sidebar">
-        <h2>Email Templates</h2>
-        <ul>
+    <div class="flex h-screen bg-gray-100">
+      <div class="w-64 bg-white shadow-md p-4">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Email Templates itlog</h2>
+        <ul class="space-y-2">
           {templates().map(t => (
             <li
-              class={selectedTemplate() === t ? "active" : ""}
+              class={selectedTemplate() === t ? "p-2 bg-blue-500 text-white rounded cursor-pointer" : "p-2 text-gray-700 hover:bg-gray-200 rounded cursor-pointer"}
               onClick={() => setSelectedTemplate(t)}
             >
               {t}
@@ -41,7 +41,7 @@ export default function Home() {
           ))}
         </ul>
       </div>
-      <div class="main">
+      <div class="flex-1 p-4">
         {selectedTemplate() && (
           <iframe src={`/emails/${selectedTemplate()}?r=${reloadKey()}`} class="preview" />
         )}
