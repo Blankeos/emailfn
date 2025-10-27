@@ -1,0 +1,18 @@
+{
+  "name": "emailmaker",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run packages/emailmaker-cli/src/cli.ts dev",
+    "build": "bun run --filter @emailmaker/cli build && bun run --filter landing build",
+    "start": "bun run --filter landing preview"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@emailmaker/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/cli.js",
+  "bin": {
+    "emailmaker": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "bun build src/cli.ts --outdir dist --target bun",
+    "dev": "bun run src/cli.ts dev"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5"
+  },
+  "dependencies": {
+  "chokidar": "^3.5.3",
+  "ws": "^8.14.2"
+  }
+}
