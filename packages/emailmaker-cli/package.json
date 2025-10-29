@@ -10,15 +10,21 @@
     "build": "bun run build:vite && bun run build:bin",
     "build:bin": "bun build src/cli.ts --compile --outfile emailmaker",
     "build:vite": "vite build viewer",
-    "dev": "bun run src/cli.ts dev"
+    "dev": "bun run src/cli.ts dev",
+    "dev": "concurrently --raw \"bun run dev:vite\" \"bun run dev:cli\"",
+    "dev:vite": "nodemon --quiet --watch viewer/src --ext * --exec \"vite build viewer\"",
+    "dev:cli": "nodemon --quiet --watch dist --watch src --ext * --exec \"bun run build:bin\"",
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.16",
     "@types/bun": "latest",
+    "concurrently": "^9.2.1",
+    "nodemon": "^3.1.10",
     "tailwindcss": "^4.1.16",
     "typescript": "^5"
   },
   "dependencies": {
+    "@kobalte/core": "^0.13.11",
     "@solidjs/router": "^0.13.0",
     "chokidar": "^3.5.3",
     "crossws": "^0.4.1",
