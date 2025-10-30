@@ -14,7 +14,7 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "update": "bunx npm-check-updates --format group --interactive",
-    "iconmate": "iconmate --folder viewer/src/assets/icons",
+    "iconmate": "iconmate --folder src/assets/icons"
   },
   "keywords": [],
   "author": "",

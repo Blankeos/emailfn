@@ -1,10 +1,11 @@
-import { IconMoon, IconSun } from "@/assets/icons"
+import { IconMoon, IconSearch, IconSun } from "@/assets/icons"
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { ThemeContextProvider, useThemeContext } from "@/contexts/theme.context"
 import getTitle from "@/utils/get-title"
 import { createSignal, type FlowProps } from "solid-js"
 import { useMetadata } from "vike-metadata-solid"
 
+import { Button } from "@/components/ui/button"
 import "@/styles/app.css"
 import "@/styles/prose.css"
 import { useDisclosure, useHotkeys } from "bagon-hooks"
@@ -18,13 +19,13 @@ function ThemeToggle() {
   const { inferredTheme, toggleTheme } = useThemeContext()
 
   return (
-    <button
+    <Button
+      variant="secondary"
+      size="icon"
       onClick={toggleTheme}
-      class="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-      aria-label="Toggle theme"
     >
       {inferredTheme() === "light" ? <IconSun class="w-5 h-5" /> : <IconMoon class="w-5 h-5" />}
-    </button>
+    </Button>
   )
 }
 
@@ -52,17 +53,17 @@ export default function RootLayout(props: FlowProps) {
               </div>
             </div>
             <div class="flex items-center space-x-4">
-              <button
+              <Button
+                variant="secondary"
                 onClick={() => dialogActions.open()}
-                class="relative flex items-center rounded-lg border border-input bg-background px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               >
                 <IconSearch />
-                
+
                 Search...
                 <div class="ml-auto text-xs tracking-widest opacity-60">
                   ⌘K
                 </div>
-              </button>
+              </Button>
               <ThemeToggle />
             </div>
           </div>

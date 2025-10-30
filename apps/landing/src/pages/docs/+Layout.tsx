@@ -23,20 +23,20 @@ export default function DocsLayout(props: FlowProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = createSignal(false)
 
   return (
-    <div class="flex min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div class="flex min-h-screen">
       {/* Mobile menu button */}
-      <div class="lg:hidden fixed top-4 left-4 z-50">
+      {/*<div class="lg:hidden fixed top-4 left-4 z-50">
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen())}
           class="p-2 bg-white dark:bg-gray-800 rounded-md shadow-md"
         >
           <IconMenu class="w-5 h-5" />
         </button>
-      </div>
+      </div>*/}
 
       {/* Sidebar */}
       <aside
-        class={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 p-6 transform transition-transform duration-300 ease-in-out ${
+        class={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-card border-r border-gray-200 dark:border-gray-700 p-6 transform transition-transform duration-300 ease-in-out ${
           isMobileMenuOpen() ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >

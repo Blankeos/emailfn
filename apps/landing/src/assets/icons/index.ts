@@ -8,3 +8,4 @@ export { default as IconSendMail } from "./tabler:mail-share.svg"
 export { default as IconMoon } from "./tabler:moon.svg"
 export { default as IconSun } from "./tabler:sun-low.svg"
 
+export { default as IconSearch } from './tabler:search.svg';
