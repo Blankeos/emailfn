@@ -7,22 +7,22 @@ export default function Page() {
   })
 
   return (
-    <div class="max-w-4xl mx-auto p-6">
-      <h1 class="text-3xl font-bold mb-6">Email Template Library</h1>
+    <div class="mx-auto max-w-4xl p-6">
+      <h1 class="mb-6 font-bold text-3xl">Email Template Library</h1>
 
-      <p class="text-lg mb-6">
-        A growing collection of copy-pasteable email templates for common use cases.
-        Each template includes TypeScript types and example usage.
+      <p class="mb-6 text-lg">
+        A growing collection of copy-pasteable email templates for common use cases. Each template
+        includes TypeScript types and example usage.
       </p>
 
       <div class="space-y-8">
         {/* Welcome Email */}
-        <div class="border rounded-lg p-6">
-          <h2 class="text-2xl font-semibold mb-4">Welcome Email</h2>
+        <div class="rounded-lg border p-6">
+          <h2 class="mb-4 font-semibold text-2xl">Welcome Email</h2>
           <p class="mb-4">A friendly welcome email for new users.</p>
 
-          <h3 class="text-lg font-medium mb-2">Template Code</h3>
-          <pre class="bg-gray-100 p-4 rounded mb-4 overflow-x-auto text-sm">
+          <h3 class="mb-2 font-medium text-lg">Template Code</h3>
+          <pre class="mb-4 overflow-x-auto rounded bg-gray-100 p-4 text-sm">
             <code>{`// emails/welcome.ts
 export interface WelcomeSchema {
   name: string;
@@ -63,12 +63,12 @@ export const schema: WelcomeSchema = {
         </div>
 
         {/* OTP Email */}
-        <div class="border rounded-lg p-6">
-          <h2 class="text-2xl font-semibold mb-4">OTP Verification</h2>
+        <div class="rounded-lg border p-6">
+          <h2 class="mb-4 font-semibold text-2xl">OTP Verification</h2>
           <p class="mb-4">One-time password verification email.</p>
 
-          <h3 class="text-lg font-medium mb-2">Template Code</h3>
-          <pre class="bg-gray-100 p-4 rounded mb-4 overflow-x-auto text-sm">
+          <h3 class="mb-2 font-medium text-lg">Template Code</h3>
+          <pre class="mb-4 overflow-x-auto rounded bg-gray-100 p-4 text-sm">
             <code>{`// emails/otp.ts
 export interface OTPSchema {
   email: string;
@@ -110,12 +110,12 @@ export const schema: OTPSchema = {
         </div>
 
         {/* Footer Component */}
-        <div class="border rounded-lg p-6">
-          <h2 class="text-2xl font-semibold mb-4">Email Footer</h2>
+        <div class="rounded-lg border p-6">
+          <h2 class="mb-4 font-semibold text-2xl">Email Footer</h2>
           <p class="mb-4">A reusable footer component for your emails.</p>
 
-          <h3 class="text-lg font-medium mb-2">Template Code</h3>
-          <pre class="bg-gray-100 p-4 rounded mb-4 overflow-x-auto text-sm">
+          <h3 class="mb-2 font-medium text-lg">Template Code</h3>
+          <pre class="mb-4 overflow-x-auto rounded bg-gray-100 p-4 text-sm">
             <code>{`// emails/footer.ts
 export interface FooterSchema {
   companyName: string;
@@ -149,12 +149,12 @@ export const schema: FooterSchema = {
         </div>
 
         {/* Password Reset */}
-        <div class="border rounded-lg p-6">
-          <h2 class="text-2xl font-semibold mb-4">Password Reset</h2>
+        <div class="rounded-lg border p-6">
+          <h2 class="mb-4 font-semibold text-2xl">Password Reset</h2>
           <p class="mb-4">Password reset notification with secure link.</p>
 
-          <h3 class="text-lg font-medium mb-2">Template Code</h3>
-          <pre class="bg-gray-100 p-4 rounded mb-4 overflow-x-auto text-sm">
+          <h3 class="mb-2 font-medium text-lg">Template Code</h3>
+          <pre class="mb-4 overflow-x-auto rounded bg-gray-100 p-4 text-sm">
             <code>{`// emails/password-reset.ts
 export interface PasswordResetSchema {
   name: string;
@@ -198,9 +198,10 @@ export const schema: PasswordResetSchema = {
         </div>
       </div>
 
-      <div class="bg-green-50 p-4 rounded mt-8">
+      <div class="mt-8 rounded bg-green-50 p-4">
         <p class="text-green-800">
-          <strong>Contribute:</strong> Have a useful template? Submit a PR to add it to this library!
+          <strong>Contribute:</strong> Have a useful template? Submit a PR to add it to this
+          library!
         </p>
       </div>
     </div>

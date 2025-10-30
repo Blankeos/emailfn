@@ -2,7 +2,7 @@
 title: CLI Usage
 ---
 
-The EmailMaker CLI is a lightweight tool that spins up a local development server for your HTML email templates.
+Here are the available commands and flags on the emailmaker cli.
 
 ## Commands
 
@@ -18,6 +18,12 @@ You can customize the directory it watches:
 emailmaker dev --dir emails
 ```
 
+
 The default is `./emails`. The server opens at http://localhost:3000 and live-reloads as you edit templates.
 
-Nothing more to it—write plain HTML functions, save, and watch the updates instantly.
+You can also customize the port:
+```bash
+emailmaker dev --port 8080
+```
+
+Nothing more to it ✨

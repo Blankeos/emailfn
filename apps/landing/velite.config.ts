@@ -1,10 +1,10 @@
-import rehypeShiki from "@shikijs/rehype";
-import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import rehypeKatex from "rehype-katex";
-import rehypeSlug from "rehype-slug";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import { defineConfig, s } from "velite";
+import rehypeShiki from "@shikijs/rehype"
+import rehypeAutolinkHeadings from "rehype-autolink-headings"
+import rehypeKatex from "rehype-katex"
+import rehypeSlug from "rehype-slug"
+import remarkGfm from "remark-gfm"
+import remarkMath from "remark-math"
+import { defineConfig, s } from "velite"
 
 // `s` is extended from Zod with some custom schemas,
 // you can also import re-exported `z` from `velite` if you don't need these extension schemas.
@@ -35,6 +35,10 @@ export default defineConfig({
           content: s.mdx(),
           /** Extracts the text content from markdown (can be used for search or meta descriptions). */
           excerpt: s.excerpt({ length: Infinity }),
+          /** Let's see if this gets markdown */
+          rawMarkdown: s.raw(),
+          /** Text only */
+          rawText: s.custom().transform((data, { meta }) => meta.plain as string)
         })
         // more additional fields (computed fields)
         .transform(async (data) => {
@@ -52,7 +56,7 @@ export default defineConfig({
             slugAsParams: data.slug.split("/").slice(1).join("/"),
             /** The compiled MDX code ready to be evaluated as JSX */
             // jsxCode: code,
-          };
+          }
         }),
     },
   },
@@ -80,4 +84,4 @@ export default defineConfig({
       ],
     ],
   },
-});
+})

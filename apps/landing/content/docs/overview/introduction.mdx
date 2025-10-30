@@ -8,31 +8,22 @@ Build and send emails using plain HTML and TypeScript.
 
 ## Why
 
-We believe that email is an extremely important medium for people to communicate. However, we need to stop developing emails like 2010, and rethink how email can be done in 2025 and beyond. Email development needs a revamp. A renovation. Modernized for the way we build web apps today.
+Simplicity... So I just made this because I wanted develop emails without using React. Installing react and react.email just for a Svelte, Vue, SolidJS project felt weird.
 
-Unlike other email frameworks, EmailMaker uses plain HTML instead of JSX, Svelte, Vue, or other DSLs - you simply write JavaScript functions that return strings to create your email templates.
+Emails are simple, they were literally invented before the internet came to be. You can develop them with the simplest tech possible. Especially with AI nowadays, you can develop email templates super super quickly.
 
-## Getting Started
+I made this little tool to do just that, without installing anything. Plain javascript functions returning HTML templates.
 
-EmailMaker is designed to be incrementally adopted, so you can add it to most codebases in a few minutes.
-
-### Automatic Setup
-
-Launch the development server with a single command:
-
-```bash
-emailmaker dev --dir emails
-```
-
-This provides the same local development experience you'd expect from React Email, including live reloading and preview capabilities.
+We also have a templates database so you can reuse existing templates and customize them as much as you can. Notably it will be harder to look read than React but at the end of the day, it's simple.
 
 ## Features
 
-- **Zero Dependencies**: No need for React, Vue, or any other framework
-- **AI-Friendly**: Designed to work seamlessly with AI assistance for email creation
-- **Live Reloading**: See your changes instantly as you develop
-- **Plain HTML**: Write JavaScript functions that return HTML strings
-- **TypeScript Support**: Full type safety for your email templates
+- **Zero Dependencies** 📦: No need for React, Vue, or any other framework
+- **AI-Friendly** 🤖: Designed to work seamlessly with AI assistance for email creation
+- **Live Reloading** ⚡: See your changes instantly as you develop
+- **Plain HTML** 📄: Write JavaScript functions that return HTML strings
+- **TypeScript Support** 🔷: Full type safety for your email templates
+- **Bun** 🥟: Built with Bun, the secret to running any `.ts` and `.js` seamlessly
 
 ## Architecture
 
@@ -40,6 +31,7 @@ The monorepo structure contains:
 - CLI tool for email template development
 - Landing page application for marketing and documentation
 
-## Support
+## Long Term Support
 
 Built for modern email development with simplicity and developer experience in mind.
+If development stops for this... You'll still be able to write HTML just fine.
