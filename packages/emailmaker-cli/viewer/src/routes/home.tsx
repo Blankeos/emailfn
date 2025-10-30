@@ -2,8 +2,10 @@ import { useElementSize } from "bagon-hooks"
 import { createSignal, For, onMount, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import {
+  IconArrowUpRight,
   IconDeviceLaptop,
   IconDeviceMobile,
+  IconFileTextSpark,
   IconMoon,
   IconSendMail,
   IconSun,
@@ -75,30 +77,42 @@ export default function Home() {
 
   return (
     <div class="flex h-screen bg-background">
-      <aside class="w-64 bg-card p-4 text-card-foreground shadow-md">
-        <h2 class="mb-4 font-bold text-xl">Email Templates</h2>
-        <ul class="space-y-2">
-          {templates().map((t) => (
-            <Button
-              variant={selectedTemplate() === t ? "default" : "ghost"}
-              class="w-full justify-start"
-              onClick={() => setSelectedTemplate(t)}
-            >
-              {t}
+      <aside class="w-64 border-r bg-card">
+        <div class="flex h-full flex-col">
+          <div class="flex h-14 items-center border-b px-4">
+            <h2 class="text-lg font-semibold">Email Templates</h2>
+          </div>
+          <div class="flex-1 px-4 py-4">
+            <nav class="space-y-1">
+              <For each={templates()}>
+                {(t) => (
+                  <Button
+                    variant={selectedTemplate() === t ? "default" : "ghost"}
+                    class="w-full justify-start"
+                    onClick={() => setSelectedTemplate(t)}
+                  >
+                    <IconFileTextSpark /> {t}
+                  </Button>
+                )}
+              </For>
+            </nav>
+          </div>
+          <div class="border-t p-4 flex gap-2">
+            <Button size="sm" variant="outline" class="w-full justify-start" onClick={toggleTheme}>
+              <Show when={inferredTheme() === "light"}>
+                <IconMoon class="mr-2 h-4 w-4" />
+                Dark Mode
+              </Show>
+              <Show when={inferredTheme() === "dark"}>
+                <IconSun class="mr-2 h-4 w-4" />
+                Light Mode
+              </Show>
             </Button>
-          ))}
-        </ul>
-        <div class="mt-4">
-          <Button variant="outline" class="w-full" onClick={toggleTheme}>
-            <Show when={inferredTheme() === "light"}>
-              <IconMoon class="mr-2 h-4 w-4" />
-              Dark Mode
-            </Show>
-            <Show when={inferredTheme() === "dark"}>
-              <IconSun class="mr-2 h-4 w-4" />
-              Light Mode
-            </Show>
-          </Button>
+            <Button size="sm" variant="ghost" class="w-full justify-start">
+              <IconArrowUpRight />
+              Docs
+            </Button>
+          </div>
         </div>
       </aside>
 
