@@ -1,0 +1,42 @@
+---
+title: Quickstart
+---
+
+# Quickstart
+
+Get EmailMaker running in under a minute.
+
+## 1. Install the CLI
+
+```bash
+npm install -g emailmaker
+```
+
+## 2. Create a template
+
+Create a plain JS file that exports a function returning an HTML string:
+
+```js
+// emails/welcome.js
+export default function Welcome({ name }) {
+  return `
+    <!doctype html>
+    <html>
+      <body>
+        <h1>Welcome, ${name}!</h1>
+      </body>
+    </html>
+  `;
+}
+```
+
+## 3. Start the dev server
+
+```bash
+emailmaker dev --dir emails
+```
+
+The preview opens at http://localhost:3000.
+Edit the file—changes appear instantly.
+
+That’s it: plain HTML, zero dependencies, live reload.

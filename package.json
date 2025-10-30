@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "dev:landing": "bun run --filter @emailmaker/landing dev",
     "dev": "bun run --filter @emailmaker/cli dev",
     "build": "bun run --filter @emailmaker/cli build && bun run --filter landing build",
     "package": "bun run --filter @emailmaker/cli build && bun build packages/emailmaker-cli/src/cli.ts --compile --outfile emailmaker",
