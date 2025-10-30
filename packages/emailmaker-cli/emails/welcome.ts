@@ -10,5 +10,5 @@ export default function () {
   <p>This is a sample email template.</p>
 </body>
 </html>
-`;
+`
 }

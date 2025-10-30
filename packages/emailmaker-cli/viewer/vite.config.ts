@@ -1,9 +1,10 @@
-import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
-import solidPlugin from "vite-plugin-solid";
+import tailwindcss from "@tailwindcss/vite"
+import { defineConfig } from "vite"
+import solidPlugin from "vite-plugin-solid"
+import solidSvg from "vite-plugin-solid-svg"
 
 export default defineConfig({
-  plugins: [solidPlugin(), tailwindcss()],
+  plugins: [solidPlugin(), tailwindcss(), solidSvg()],
   server: {
     proxy: {
       "/api": "http://localhost:3333",
@@ -25,4 +26,4 @@ export default defineConfig({
     //   },
     // },
   },
-});
+})

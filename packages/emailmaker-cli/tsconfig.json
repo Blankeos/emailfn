@@ -16,10 +16,7 @@
     "paths": {
       "@/*": ["./src/*"]
     },
-    "types": [
-      "@types/bun",
-      "vite/client",
-    ],
+    "types": ["@types/bun", "vite-plugin-solid-svg/types-component-solid", "vite/client"],
     "jsx": "preserve",
     "jsxImportSource": "solid-js"
   },

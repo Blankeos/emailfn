@@ -1,13 +1,14 @@
-import Footer from "./footer";
+import Footer from "./footer"
+
 interface RenderYouHaveAccessEmailProps {
-  firstName: string;
-  newUser?: boolean;
+  firstName: string
+  newUser?: boolean
 }
 
 export const controls = {
   firstName: "John",
   newUser: false,
-};
+}
 
 export default function (params: RenderYouHaveAccessEmailProps = controls) {
   return `
@@ -27,5 +28,5 @@ export default function (params: RenderYouHaveAccessEmailProps = controls) {
     </a>
   </div>
   ${Footer()}
-`;
+`
 }

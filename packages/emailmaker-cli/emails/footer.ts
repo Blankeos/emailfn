@@ -5,5 +5,5 @@ export default function () {
         <a href="https://www.example.com" style="color: #718096; text-decoration: none;">www.example.com</a> ·
         <a href="https://www.linkedin.com/company/example" style="color: #718096; text-decoration: none;">LinkedIn</a>
       </p>
-      </footer>`;
+      </footer>`
 }

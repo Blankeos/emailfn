@@ -1,5 +1,11 @@
-import Home from "./routes/home";
+import "./app.css"
+import { ThemeContextProvider } from "./contexts/theme.context"
+import Home from "./routes/home"
 
 export default function App() {
-  return <Home />;
+  return (
+    <ThemeContextProvider>
+      <Home />
+    </ThemeContextProvider>
+  )
 }

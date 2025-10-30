@@ -10,25 +10,32 @@
     "build": "bun run build:vite && bun run build:bin",
     "build:bin": "bun build src/cli.ts --compile --outfile emailmaker",
     "build:vite": "vite build viewer",
-    "dev": "bun run src/cli.ts dev",
     "dev": "concurrently --raw \"bun run dev:vite\" \"bun run dev:cli\"",
-    "dev:vite": "nodemon --quiet --watch viewer/src --ext * --exec \"vite build viewer\"",
-    "dev:cli": "nodemon --quiet --watch dist --watch src --ext * --exec \"bun run build:bin\"",
+    "dev:vite": "nodemon --quiet --watch viewer/src --ext '*' --exec \"vite build viewer\"",
+    "dev:cli": "nodemon --quiet --watch dist --watch src --ext '*' --exec \"bun run src/cli.ts dev\"",
+    "iconmate": "iconmate --folder viewer/src/assets/icons",
+    "lint": "bun run biome check",
+    "lint:fix": "bun run biome check --write"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.3.2",
     "@tailwindcss/vite": "^4.1.16",
     "@types/bun": "latest",
     "concurrently": "^9.2.1",
     "nodemon": "^3.1.10",
     "tailwindcss": "^4.1.16",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite-plugin-solid-svg": "^0.8.1"
   },
   "dependencies": {
     "@kobalte/core": "^0.13.11",
     "@solidjs/router": "^0.13.0",
+    "bagon-hooks": "^0.0.5",
     "chokidar": "^3.5.3",
+    "class-variance-authority": "^0.7.1",
     "crossws": "^0.4.1",
     "solid-js": "^1.8.0",
+    "tailwind-merge": "^3.3.1",
     "vite": "^5.0.0",
     "vite-plugin-solid": "^2.7.2",
     "ws": "^8.14.2"
