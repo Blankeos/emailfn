@@ -6,13 +6,13 @@ import { ThemeContextProvider, useThemeContext } from "@/contexts/theme.context"
 import { getRoute } from "@/route-tree.gen"
 import "@/styles/app.css"
 import "@/styles/prose.css"
+import { createSignal, type FlowProps } from "solid-js"
+import { useMetadata } from "vike-metadata-solid"
+import { usePageContext } from "vike-solid/usePageContext"
 import { cn } from "@/utils/cn"
 import getTitle from "@/utils/get-title"
 import { isLinkActive } from "@/utils/is-link-active"
 import { veliteRoute } from "@/velite-route.gen"
-import { createSignal, type FlowProps } from "solid-js"
-import { useMetadata } from "vike-metadata-solid"
-import { usePageContext } from "vike-solid/usePageContext"
 
 useMetadata.setGlobalDefaults({
   title: getTitle("EmailMaker"),
@@ -45,6 +45,7 @@ export default function RootLayout(props: FlowProps) {
                 <div class="hidden items-center space-x-6 md:flex">
                   <a
                     href={veliteRoute("/docs/overview/introduction")}
+                    tabIndex="0"
                     class={cn(
                       "text-foreground transition-colors hover:text-primary",
                       isLinkActive(getRoute("/docs"), pageContext.urlPathname) && "text-blue-500"
@@ -54,9 +55,11 @@ export default function RootLayout(props: FlowProps) {
                   </a>
                   <a
                     href={getRoute("/templates")}
+                    tabIndex="0"
                     class={cn(
                       "text-foreground transition-colors hover:text-primary",
-                      isLinkActive(getRoute("/templates"), pageContext.urlPathname) && "text-blue-500"
+                      isLinkActive(getRoute("/templates"), pageContext.urlPathname) &&
+                        "text-blue-500"
                     )}
                   >
                     Templates

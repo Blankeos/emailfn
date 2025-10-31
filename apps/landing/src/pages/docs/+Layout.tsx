@@ -1,8 +1,8 @@
-import { createSignal, type FlowProps, For } from "solid-js"
-import { usePageContext } from "vike-solid/usePageContext"
 import { Button } from "@/components/ui/button"
 import { isLinkActive } from "@/utils/is-link-active"
 import { veliteRoute } from "@/velite-route.gen"
+import { createSignal, type FlowProps, For } from "solid-js"
+import { usePageContext } from "vike-solid/usePageContext"
 
 const sidebarItems = [
   {
@@ -51,6 +51,7 @@ export default function DocsLayout(props: FlowProps) {
                   <For each={section.items}>
                     {(item) => (
                       <Button
+                        tabIndex="0"
                         as="a"
                         href={item.href}
                         variant={
