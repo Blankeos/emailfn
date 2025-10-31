@@ -38,7 +38,6 @@ function getHighlightMatches(text: string, searchTerm: string, limit = 1) {
   })
 
   return matcerh
-
 }
 
 export const createFlexSearchIndex = <TData>(
@@ -115,7 +114,6 @@ export const createFlexSearchIndex = <TData>(
 
       const highlightableText = options?.highlightableTextFn?.(_dataItem) ?? undefined
 
-      console.log("CARLOATLOG", highlightableText)
       if (highlightableText) {
         const highlights = getHighlightMatches(highlightableText, query, 3)
         _dataItem["highlights"] = highlights as any // Should be good

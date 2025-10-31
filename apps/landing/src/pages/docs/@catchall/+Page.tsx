@@ -1,8 +1,9 @@
+import { CopyPageButton } from "@/components/copy-page-button"
+import { MDXContentStatic } from "@/lib/velite/mdx-content"
+import { MDXContext } from "@/lib/velite/mdx-context"
+import { useParams } from "@/route-tree.gen"
 import { docs } from "@velite"
 import { createMemo, Show } from "solid-js"
-import { CopyPageButton } from "@/components/copy-page-button"
-import { MDXContentStatic } from "@/lib/velite/mdx-renderer"
-import { useParams } from "@/route-tree.gen"
 
 export default function Page() {
   const params = useParams({ from: "/docs/@" })
@@ -19,7 +20,9 @@ export default function Page() {
 
       <div class="prose">
         <Show when={doc()?.slug} keyed>
-          <MDXContentStatic code={doc()!.content} components={{}} />
+          <MDXContext>
+            <MDXContentStatic code={doc()!.content} />
+          </MDXContext>
         </Show>
       </div>
       <br />

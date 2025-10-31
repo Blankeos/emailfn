@@ -38,7 +38,7 @@ export default defineConfig({
           /** Let's see if this gets markdown */
           rawMarkdown: s.raw(),
           /** Text only */
-          rawText: s.custom().transform((data, { meta }) => meta.plain as string)
+          rawText: s.custom().transform((data, { meta }) => meta.plain as string),
         })
         // more additional fields (computed fields)
         .transform(async (data) => {

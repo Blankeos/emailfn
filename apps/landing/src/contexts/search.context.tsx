@@ -1,8 +1,8 @@
 "use client"
 
-import { createFlexSearchIndex, type CreateFlexSearchIndexResult } from "@/hooks/use-flex-search"
 import { type Docs, docs } from "@velite"
 import { type Accessor, createContext, type JSX, useContext } from "solid-js"
+import { type CreateFlexSearchIndexResult, createFlexSearchIndex } from "@/hooks/use-flex-search"
 
 // ===========================================================================
 // Context
@@ -37,7 +37,7 @@ export const SearchContextProvider = (props: SearchContextProviderProps) => {
     },
     highlightableTextFn: (data) => {
       return data.rawText
-    }
+    },
   })
 
   return (

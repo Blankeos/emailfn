@@ -1,15 +1,18 @@
 import { IconMoon, IconSun } from "@/assets/icons"
+import { MainSearch } from "@/components/main-search"
 import { Button } from "@/components/ui/button"
+import { SearchContextProvider } from "@/contexts/search.context"
 import { ThemeContextProvider, useThemeContext } from "@/contexts/theme.context"
+import { getRoute } from "@/route-tree.gen"
 import "@/styles/app.css"
 import "@/styles/prose.css"
+import { cn } from "@/utils/cn"
+import getTitle from "@/utils/get-title"
+import { isLinkActive } from "@/utils/is-link-active"
+import { veliteRoute } from "@/velite-route.gen"
 import { createSignal, type FlowProps } from "solid-js"
 import { useMetadata } from "vike-metadata-solid"
-import { MainSearch } from "@/components/main-search"
-import { SearchContextProvider } from "@/contexts/search.context"
-import { getRoute } from "@/route-tree.gen"
-import getTitle from "@/utils/get-title"
-import { veliteRoute } from "@/velite-route.gen"
+import { usePageContext } from "vike-solid/usePageContext"
 
 useMetadata.setGlobalDefaults({
   title: getTitle("EmailMaker"),
@@ -27,6 +30,8 @@ function ThemeToggle() {
 }
 
 export default function RootLayout(props: FlowProps) {
+  const pageContext = usePageContext()
+
   return (
     <SearchContextProvider>
       <ThemeContextProvider>
@@ -40,13 +45,19 @@ export default function RootLayout(props: FlowProps) {
                 <div class="hidden items-center space-x-6 md:flex">
                   <a
                     href={veliteRoute("/docs/overview/introduction")}
-                    class="text-foreground transition-colors hover:text-primary"
+                    class={cn(
+                      "text-foreground transition-colors hover:text-primary",
+                      isLinkActive(getRoute("/docs"), pageContext.urlPathname) && "text-blue-500"
+                    )}
                   >
                     Docs
                   </a>
                   <a
                     href={getRoute("/templates")}
-                    class="text-foreground transition-colors hover:text-primary"
+                    class={cn(
+                      "text-foreground transition-colors hover:text-primary",
+                      isLinkActive(getRoute("/templates"), pageContext.urlPathname) && "text-blue-500"
+                    )}
                   >
                     Templates
                   </a>
@@ -58,7 +69,7 @@ export default function RootLayout(props: FlowProps) {
               </div>
             </div>
           </nav>
-          <div class="container mx-auto">{props.children}</div>
+          <div class="">{props.children}</div>
         </div>
       </ThemeContextProvider>
     </SearchContextProvider>

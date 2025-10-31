@@ -27,3 +27,60 @@ emailmaker dev --port 8080
 ```
 
 Nothing more to it ✨
+
+----
+
+# Markdown Plugin Test 🚀
+
+## 1. GFM Features
+
+### Task List
+- [x] Support for completed items
+- [ ] Support for incomplete items
+- [x] Inline **formatting** inside tasks
+
+### Tables
+| Name      | Age | Role        |
+|------------|-----|-------------|
+| Alice 🧠   | 24  | Developer   |
+| Bob 😎     | 29  | Designer    |
+| Carol 🐍   | 32  | Data Scientist |
+
+### Strikethrough
+This feature ~~should~~ works fine.
+
+### Autolinks
+https://example.com
+
+hello@world.com
+
+---
+
+## 2. Math Support (remark-math + rehype-katex)
+
+Inline math:
+Einstein’s equation: $E = mc^2$
+
+Block math:
+$$
+\int_0^{\infty} e^{-x^2} \, dx = \frac{\sqrt{\pi}}{2}
+$$
+
+Another example:
+$$
+f(x) = \frac{1}{\sigma\sqrt{2\pi}} e^{-\frac{1}{2}\left(\frac{x-\mu}{\sigma}\right)^2}
+$$
+
+
+---
+
+## 3. Code Highlighting (rehype-shiki)
+
+Here’s a JavaScript snippet:
+
+```js
+// Example of syntax highlighting
+function greet(name) {
+  console.log(`Hello, ${name}! 👋`);
+}
+greet("World");

@@ -1,5 +1,12 @@
-import { IconCheck, IconChevronDown, IconClaude, IconCopy, IconMarkdownLine, IconOpenAI } from "@/assets/icons"
 import { useClipboard } from "bagon-hooks"
+import {
+  IconCheck,
+  IconChevronDown,
+  IconClaude,
+  IconCopy,
+  IconMarkdownLine,
+  IconOpenAI,
+} from "@/assets/icons"
 import { Button } from "./ui/button"
 import { DropdownMenuComp } from "./ui/dropdown-menu"
 
@@ -20,7 +27,11 @@ export function CopyPageButton(props: { markdown: string }) {
         options={[
           {
             type: "item",
-            itemDisplay: <span class="flex gap-1 items-center"><IconMarkdownLine /> Copy page as Markdown for LLMs</span>,
+            itemDisplay: (
+              <span class="flex items-center gap-1">
+                <IconMarkdownLine /> Copy page as Markdown for LLMs
+              </span>
+            ),
             // itemTip: <IconFileTextSpark />,
             itemOnSelect: () => {
               copy(props.markdown || "")
@@ -28,7 +39,11 @@ export function CopyPageButton(props: { markdown: string }) {
           },
           {
             type: "item",
-            itemDisplay: <span class="flex gap-1 items-center"><IconOpenAI /> Open in ChatGPT</span>,
+            itemDisplay: (
+              <span class="flex items-center gap-1">
+                <IconOpenAI /> Open in ChatGPT
+              </span>
+            ),
             // itemTip: <IconArrowUpRight />,
             itemOnSelect: () => {
               window.open(
@@ -39,7 +54,11 @@ export function CopyPageButton(props: { markdown: string }) {
           },
           {
             type: "item",
-            itemDisplay: <span class="flex gap-1 items-center"><IconClaude /> Open in Claude</span>,
+            itemDisplay: (
+              <span class="flex items-center gap-1">
+                <IconClaude /> Open in Claude
+              </span>
+            ),
             // itemTip: <IconArrowUpRight />,
             itemOnSelect: () => {
               window.open(

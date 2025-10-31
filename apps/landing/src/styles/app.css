@@ -390,3 +390,8 @@ input::-ms-clear {
     }
   }
 }
+
+mark {
+  background: var(--color-primary);
+  color: var(--primary-foreground)
+}

@@ -6,7 +6,8 @@
   "scripts": {
     "dev:velite:routes": "nodemon --quiet --watch .velite --ext '*' --exec bun run scripts/gen-velite-routes.ts",
     "dev:velite": "concurrently --raw 'bun run dev:velite:routes' 'bunx velite dev'",
-    "dev": "bunx --bun vike dev",
+    "dev:vite": "bunx --bun vike dev",
+    "dev": "concurrently --raw 'bun run dev:vite' 'dev:velite'"
     "build": "bunx --bun vike build",
     "preview": "NODE_ENV=production bun run dist/server/index.js",
     "preview-static": "vite preview",

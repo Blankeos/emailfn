@@ -1,5 +1,7 @@
 import { createSignal, type FlowProps, For } from "solid-js"
+import { usePageContext } from "vike-solid/usePageContext"
 import { Button } from "@/components/ui/button"
+import { isLinkActive } from "@/utils/is-link-active"
 import { veliteRoute } from "@/velite-route.gen"
 
 const sidebarItems = [
@@ -18,6 +20,8 @@ const sidebarItems = [
 
 export default function DocsLayout(props: FlowProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = createSignal(false)
+
+  const pageContext = usePageContext()
 
   return (
     <div class="flex min-h-screen">
@@ -42,16 +46,16 @@ export default function DocsLayout(props: FlowProps) {
           <For each={sidebarItems}>
             {(section) => (
               <div>
-                <h3 class="mt-4 mb-2 px-4 font-medium text-bold text-foreground text-sm">
-                  {section.label}
-                </h3>
+                <h3 class="mt-4 mb-2 px-4 font-bold text-foreground text-sm">{section.label}</h3>
                 <div class="flex flex-col items-stretch text-muted-foreground">
                   <For each={section.items}>
                     {(item) => (
                       <Button
                         as="a"
                         href={item.href}
-                        variant="ghost"
+                        variant={
+                          isLinkActive(item.href, pageContext.urlPathname, 10) ? "default" : "ghost"
+                        }
                         class="justify-start text-start"
                         onClick={(_) => setIsMobileMenuOpen(false)}
                       >
