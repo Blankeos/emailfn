@@ -1,7 +1,7 @@
 export const veliteRoutes = [
+  '/docs/getting-started/quickstart',
   '/docs/overview/cli',
-  '/docs/overview/introduction',
-  '/docs/getting-started/quickstart'
+  '/docs/overview/introduction'
 ] as const;
 
 export function veliteRoute(slug: VeliteRoute) {
