@@ -1,7 +1,7 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { extname, join } from "node:path"
 import crossws from "crossws/adapters/bun"
-
-import { existsSync, readdirSync, readFileSync, statSync } from "fs"
-import { extname, join } from "path"
+import type { FileNode } from "./types"
 import { loadModule } from "./utils/moduleCache"
 
 const clients = new Set()
@@ -52,7 +52,7 @@ export async function startServer(dir: string, port: number) {
                 params[key] = true
               } else if (value === "false") {
                 params[key] = false
-              } else if (!isNaN(Number(value))) {
+              } else if (!Number.isNaN(Number(value))) {
                 params[key] = Number(value)
               } else {
                 params[key] = value
@@ -65,7 +65,7 @@ export async function startServer(dir: string, port: number) {
             headers: { "Content-Type": "text/html" },
           })
         } catch (e) {
-          return new Response("Error: " + e, { status: 500 })
+          return new Response(`Error: ${e}`, { status: 500 })
         }
       }
 
@@ -99,22 +99,39 @@ export async function startServer(dir: string, port: number) {
   console.log(`Server running on http://localhost:${port}`)
 }
 
-function getEmailFiles(dir: string): string[] {
-  const files: string[] = []
-  function scan(path: string) {
+function getEmailFiles(dir: string): FileNode[] {
+  function scan(path: string): FileNode[] {
     const items = readdirSync(path)
+    const nodes: FileNode[] = []
+
     for (const item of items) {
       const fullPath = join(path, item)
       const stat = statSync(fullPath)
+
       if (stat.isDirectory()) {
-        scan(fullPath)
+        const children = scan(fullPath)
+        if (children.length > 0) {
+          nodes.push({
+            name: item,
+            path: `/${item}`,
+            type: "folder",
+            children,
+          })
+        }
       } else if (extname(item) === ".js" || extname(item) === ".ts") {
-        files.push(item.replace(/\.(js|ts)$/, ""))
+        const noExtName = item.replace(/\.(js|ts)$/, "")
+        nodes.push({
+          name: noExtName,
+          path: `/${noExtName}`,
+          type: "file",
+        })
       }
     }
+
+    return nodes
   }
-  scan(dir)
-  return files
+
+  return scan(dir)
 }
 
 function findEmailFile(dir: string, filename: string): string | null {
