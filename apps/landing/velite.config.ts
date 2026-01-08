@@ -59,6 +59,27 @@ export default defineConfig({
           }
         }),
     },
+    templates: {
+      name: "Templates",
+      pattern: "**/templates/**/*.mdx",
+      schema: s
+        .object({
+          slug: s.path(),
+          title: s.string().max(99),
+          categories: s.string().array().optional(),
+          metadata: s.metadata(),
+          content: s.mdx(),
+          excerpt: s.excerpt({ length: Infinity }),
+          rawMarkdown: s.raw(),
+          rawText: s.custom().transform((data, { meta }) => meta.plain as string),
+        })
+        .transform(async (data) => {
+          return {
+            ...data,
+            slugAsParams: data.slug.split("/").slice(1).join("/"),
+          }
+        }),
+    },
   },
   mdx: {
     // jsxImportSource: "solid-js/h",
