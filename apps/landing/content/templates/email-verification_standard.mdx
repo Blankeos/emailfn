@@ -1,0 +1,115 @@
+---
+title: Email Verification
+categories: ["verification"]
+
+---
+
+```tsx
+type Params = {
+  name: string;
+  verificationCode: string;
+  verificationUrl: string;
+  expiryMinutes?: number;
+  companyName?: string;
+}
+
+export default function renderEmailVerification({
+  name,
+  verificationCode,
+  verificationUrl,
+  expiryMinutes = 15,
+  companyName = "Your Company"
+}: Params) {
+  return (
+    `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify your email address</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f8fafc; line-height: 1.6;">
+  <div style="max-width: 600px; margin: 40px auto; padding: 0 20px;">
+    <!-- Main container -->
+    <div style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); border: 1px solid #e2e8f0; overflow: hidden;">
+
+      <!-- Header -->
+      <div style="background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); padding: 32px 24px; text-align: center;">
+        <div style="width: 48px; height: 48px; background-color: #ffffff; border-radius: 8px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 12l2 2 4-4"/>
+            <path d="M21 12c.552 0 1-.448 1-1s-.448-1-1-1H3c-.552 0-1 .448-1 1s.448 1 1 1h18z"/>
+            <path d="M7 12v7a2 2 0 002 2h6a2 2 0 002-2v-7"/>
+          </svg>
+        </div>
+        <h1 style="color: #ffffff; font-size: 24px; font-weight: 700; margin: 0;">Verify Your Email</h1>
+      </div>
+
+      <!-- Content -->
+      <div style="padding: 32px 24px;">
+        <p style="color: #1e293b; font-size: 16px; margin: 0 0 24px 0; font-weight: 500;">Hi ${name},</p>
+
+        <p style="color: #475569; font-size: 16px; margin: 0 0 24px 0; line-height: 1.7;">
+          Thanks for signing up for ${companyName}! To complete your registration and secure your account, please verify your email address.
+        </p>
+
+        <!-- Verification code display -->
+        <div style="background-color: #f0f9ff; border: 2px dashed #0ea5e9; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center;">
+          <p style="color: #0369a1; font-size: 14px; font-weight: 600; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 0.5px;">Your Verification Code</p>
+          <div style="font-family: 'Courier New', monospace; font-size: 32px; font-weight: 700; color: #0ea5e9; letter-spacing: 8px; margin: 0; line-height: 1;">
+            ${verificationCode}
+          </div>
+          <p style="color: #64748b; font-size: 12px; margin: 12px 0 0 0;">
+            This code expires in ${expiryMinutes} minutes
+          </p>
+        </div>
+
+        <p style="color: #475569; font-size: 16px; margin: 0 0 24px 0; line-height: 1.7;">
+          Alternatively, you can click the button below to automatically verify your email:
+        </p>
+
+        <!-- CTA Button -->
+        <div style="text-align: center;">
+          <a href="${verificationUrl}" style="display: inline-block; background-color: #0ea5e9; color: #ffffff; text-decoration: none; padding: 12px 32px; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);">
+            Verify Email Address
+          </a>
+        </div>
+
+        <!-- Security notice -->
+        <div style="background-color: #fefce8; border-left: 4px solid #eab308; border-radius: 6px; padding: 16px; margin: 32px 0;">
+          <div style="display: flex; gap: 12px; align-items: start;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div>
+              <h3 style="color: #a16207; font-size: 14px; font-weight: 600; margin: 0 0 4px 0;">Security Notice</h3>
+              <p style="color: #713f12; font-size: 13px; margin: 0; line-height: 1.5;">
+                If you didn't create an account with ${companyName}, please ignore this email or contact our support team.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p style="color: #64748b; font-size: 14px; margin: 24px 0 0 0;">
+          Need help? <a href="#" style="color: #0ea5e9; text-decoration: underline;">Contact Support</a>
+        </p>
+      </div>
+
+      <!-- Footer -->
+      <div style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px; text-align: center;">
+        <p style="color: #64748b; font-size: 14px; margin: 0 0 8px 0;">
+          The ${companyName} Team
+        </p>
+        <p style="color: #94a3b8; font-size: 12px; margin: 0;">
+          ${process.env.PUBLIC_BASE_URL || 'https://example.com'}
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`
+  )
+}
+```

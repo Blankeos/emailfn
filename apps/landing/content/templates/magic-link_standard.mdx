@@ -1,0 +1,158 @@
+---
+title: Magic Link Login
+categories: ["authentication"]
+
+---
+
+```tsx
+type Params = {
+  name: string;
+  magicLinkUrl: string;
+  expiryMinutes?: number;
+  companyName?: string;
+  deviceInfo?: string;
+}
+
+export default function renderMagicLinkEmail({
+  name,
+  magicLinkUrl,
+  expiryMinutes = 15,
+  companyName = "Your Company",
+  deviceInfo = "your device"
+}: Params) {
+  return (
+    `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your magic link is ready</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=fallback');
+  </style>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; line-height: 1.6;">
+  <div style="max-width: 600px; margin: 40px auto; padding: 0 20px;">
+    <!-- Main container -->
+    <div style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); border: 1px solid rgb(226 232 240); overflow: hidden;">
+
+      <!-- Header -->
+      <div style="background: linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 100%); padding: 48px 40px 32px; text-align: center; border-bottom: 1px solid rgb(226 232 240);">
+        <div style="width: 56px; height: 56px; background-color: #7c3aed; border-radius: 12px; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0;">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #0f172a; letter-spacing: -0.025em;">Your magic link is ready</h1>
+        <p style="margin: 12px 0 0; font-size: 16px; color: #64748b; font-weight: 400;">Sign in to ${companyName} instantly</p>
+      </div>
+
+      <!-- Content -->
+      <div style="padding: 40px; background-color: #ffffff;">
+        <p style="margin: 0 0 24px; font-size: 16px; color: #475569; line-height: 1.6;">
+          Hi ${name},
+        </p>
+
+        <p style="margin: 0 0 32px; font-size: 16px; color: #475569; line-height: 1.6;">
+          Here's your secure magic link to sign in to your ${companyName} account on ${deviceInfo}. Click the button below to continue your session.
+        </p>
+
+        <!-- Magic link display -->
+        <div style="background-color: #f3f0ff; border: 2px solid #7c3aed; border-radius: 8px; padding: 20px; margin: 32px 0; text-align: center;">
+          <p style="margin: 0 0 12px; font-size: 14px; color: #5b21b6; font-weight: 600; text-transform: uppercase; letter-spacing: 0.025em;">Magic Link</p>
+          <p style="margin: 0; font-size: 13px; color: #4c1d95; word-break: break-all; font-family: 'Courier New', monospace; background-color: #ffffff; padding: 8px 12px; border-radius: 4px; border: 1px solid #e9d5ff;">
+            ${magicLinkUrl}
+          </p>
+        </div>
+
+        <!-- Primary CTA button -->
+        <div style="text-align: center; margin: 32px 0;">
+          <a href="${magicLinkUrl}" style="display: inline-block; background-color: #7c3aed; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 1.4; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transition: all 0.2s ease;">
+            Sign In to ${companyName}
+          </a>
+        </div>
+
+        <p style="margin: 32px 0 0; font-size: 14px; color: #64748b; line-height: 1.6;">
+          This magic link will expire in ${expiryMinutes} minutes for your security. After that, you'll need to request a new link.
+        </p>
+
+        <!-- Important notice -->
+        <div style="background-color: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 16px; margin: 32px 0 0;">
+          <div style="display: flex; gap: 12px; align-items: start;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 16v-4"/>
+              <path d="M12 8h.01"/>
+            </svg>
+            <div>
+              <h4 style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: #92400e;">Please Note</h4>
+              <p style="margin: 0; font-size: 13px; color: #78350f; line-height: 1.5;">
+                Only use this magic link for signing in from ${deviceInfo}. Each device gets its own unique secure link.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual entry instructions -->
+        <div style="margin: 40px 0 0; padding-top: 32px; border-top: 1px solid rgb(226 232 240);">
+          <h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 600; color: #0f172a;">Having trouble with the button?</h3>
+          <div style="background-color: #f8fafc; border: 1px solid rgb(226 232 240); border-radius: 6px; padding: 16px;">
+            <ol style="margin: 0; padding-left: 20px; color: #475569; font-size: 14px; line-height: 1.8;">
+              <li style="margin-bottom: 8px;">Copy the magic link from the yellow box above</li>
+              <li style="margin-bottom: 8px;">Paste it directly into your browser's address bar</li>
+              <li style="margin-bottom: 8px;">Make sure the complete URL is copied (no spaces)</li>
+              <li>Press Enter to complete the sign-in process</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Security benefits -->
+        <div style="margin: 32px 0 0; padding-top: 24px; border-top: 1px solid rgb(226 232 240);">
+          <h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 600; color: #0f172a;">Why Magic Links?</h3>
+
+          <div style="display: grid; gap: 12px;">
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <div style="width: 6px; height: 6px; background-color: #10b981; border-radius: 50%; flex-shrink: 0;"></div>
+              <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5;">No passwords to remember</p>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <div style="width: 6px; height: 6px; background-color: #3b82f6; border-radius: 50%; flex-shrink: 0;"></div>
+              <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5;">Enhanced security with time-limited access</p>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <div style="width: 6px; height: 6px; background-color: #8b5cf6; border-radius: 50%; flex-shrink: 0;"></div>
+              <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5;">Device-specific authentication</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div style="background-color: #f8fafc; padding: 32px 40px; border-top: 1px solid rgb(226 232 240);">
+        <p style="margin: 0 0 16px; font-size: 14px; color: #64748b; line-height: 1.5;">
+          If you didn't request this magic link or have concerns about your account security, please contact our support team.
+        </p>
+
+        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+          <a href="#" style="color: #7c3aed; text-decoration: none; font-size: 14px; font-weight: 500;">Security Guide</a>
+          <a href="#" style="color: #7c3aed; text-decoration: none; font-size: 14px; font-weight: 500;">Support Center</a>
+          <a href="#" style="color: #7c3aed; text-decoration: none; font-size: 14px; font-weight: 500;">Account Settings</a>
+        </div>
+
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgb(226 232 240);">
+          <p style="margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
+            © 2024 ${companyName}. All rights reserved.
+          </p>
+          <p style="margin: 8px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
+            ${process.env.PUBLIC_BASE_URL || 'https://example.com'}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`
+  )
+}
