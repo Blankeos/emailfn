@@ -15,7 +15,8 @@ const pageRoutes = [
   "/",
   "/docs",
   "/docs/@",
-  "/templates"
+  "/templates",
+  "/templates/@slug"
 ] as const;
 
 type PageRoute = typeof pageRoutes[number];

@@ -1,9 +1,9 @@
+import { docs } from "@velite"
+import { createMemo, Show } from "solid-js"
 import { CopyPageButton } from "@/components/copy-page-button"
 import { MDXContentStatic } from "@/lib/velite/mdx-content"
 import { MDXContext } from "@/lib/velite/mdx-context"
 import { useParams } from "@/route-tree.gen"
-import { docs } from "@velite"
-import { createMemo, Show } from "solid-js"
 
 export default function Page() {
   const params = useParams({ from: "/docs/@" })
