@@ -34,7 +34,7 @@ function getHighlightMatches(text: string, searchTerm: string, limit = 1) {
     // extract the text
     const excerpt = text.substring(start, end).trim()
     // return excerpt with marker
-    return `...${replaceTextWithMarker(excerpt, searchTerm)}...`
+    return `${replaceTextWithMarker(excerpt, searchTerm)}`
   })
 
   return matcerh
