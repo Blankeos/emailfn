@@ -1,10 +1,10 @@
-import { useDisclosure, useHotkeys } from "bagon-hooks"
-import { createMemo, createSignal, Show } from "solid-js"
-import { navigate } from "vike/client/router"
 import { IconSearch } from "@/assets/icons"
 import { useSearchContext } from "@/contexts/search.context"
 import { getRoute } from "@/route-tree.gen"
 import { veliteRoute } from "@/velite-route.gen"
+import { useDisclosure, useHotkeys } from "bagon-hooks"
+import { createMemo, createSignal, Show } from "solid-js"
+import { navigate } from "vike/client/router"
 import { Button } from "./ui/button"
 import {
   Command,
@@ -110,7 +110,7 @@ export function MainSearch() {
                     <Show when={doc.highlights && doc.highlights.length > 0}>
                       <div
                         class="line-clamp-2 text-muted-foreground text-xs"
-                        innerHTML={doc.highlights?.join(" … ")}
+                        innerHTML={`...${doc.highlights?.join("...")}...`}
                       />
                     </Show>
                   </CommandItem>
