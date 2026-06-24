@@ -36,9 +36,15 @@ Each language adapter must implement:
 
 ```typescript
 interface EmailAdapter {
-  name: "ts" | "rust"
-  extensions: string[]
-  render(dir: string, filename: string, params: Record<string, unknown>): Promise<RenderResult>
-  scan(dir: string): FileNode[]
+  name: "ts" | "rust";
+  extensions: string[];
+  render(
+    dir: string,
+    filename: string,
+    params: Record<string, unknown>,
+  ): Promise<RenderResult>;
+  scan(dir: string): FileNode[];
 }
 ```
+
+For components check /Users/carlo/Desktop/Projects/solid-launch for good components for landing or the viewer.

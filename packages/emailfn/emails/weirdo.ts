@@ -1,16 +1,22 @@
-import Footer from "./footer"
-
-interface RenderYouHaveAccessEmailProps {
+/**
+ * @default "John"
+ */
+export type RenderYouHaveAccessEmailProps = {
+  /** @default "John" */
   firstName: string
-  newUser?: boolean
+  /** @default false */
+  newUser: boolean
 }
 
+/**
+ * @default "John"
+ */
 export const controls = {
   firstName: "John",
   newUser: false,
 }
 
-export default function (params: RenderYouHaveAccessEmailProps = controls) {
+export default function (params: RenderYouHaveAccessEmailProps) {
   return `
   <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; background-color: #f7fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
     <img src="" alt="Logo" style="width: 140px; height: auto; margin-bottom: 20px;" />
@@ -27,6 +33,5 @@ export default function (params: RenderYouHaveAccessEmailProps = controls) {
       Go to My Account
     </a>
   </div>
-  ${Footer()}
 `
 }

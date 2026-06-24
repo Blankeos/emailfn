@@ -1,19 +1,10 @@
 # Emailfn
 
-![emailfn](https://img.shields.io/badge/emailfn-fn-brightgreen)
-
-A language-agnostic CLI for building email templates with plain functions.
+A CLI for building email templates with plain TypeScript functions.
 
 ## Philosophy
 
 Emails are just functions that return HTML. No JSX, no DSL, no framework lock-in. Just functions.
-
-```typescript
-// emails/welcome.ts
-export default function () {
-  return `<h1>Welcome!</h1>`
-}
-```
 
 AI can write these trivially. You preview them instantly. You ship them.
 
@@ -21,41 +12,45 @@ AI can write these trivially. You preview them instantly. You ship them.
 
 | Language | Status | Runtime |
 |----------|--------|---------|
-| TypeScript | ✅ Working | Bun (native) |
-| Rust | 🔜 Coming | WASM |
+| TypeScript | ✅ Working | Bun |
+| Rust | ❌ Out of scope for now | WASM compilation is hard; revisit later |
 
 ## CLI
 
 ```bash
-# Dev mode (TypeScript adapter)
-emailfn dev                     # scans ./emails for .ts/.js files
-emailfn dev --dir ./my-emails
-emailfn dev --adapter ts
-
-# Rust (future)
-emailfn dev --adapter rust      # scans .wasm files
-emailfn build --adapter rust    # compile Rust templates to WASM
+emailfn dev                       # scans ./src/emails for .ts files
+emailfn dev --dir ./my-emails     # custom template directory
+emailfn dev --port 3334
+emailfn build                     # TypeScript templates do not need a build step
 ```
 
-## Quick Start
+There is no config file and no `--adapter` flag in v1.
 
-```bash
-bun add -g @emailfn/cli
-```
+## Template Contract
 
-Create `./emails/welcome.ts`:
+Create `./src/emails/welcome.ts`:
 
 ```typescript
-export default function() {
-  return `
-    <html>
-      <body>
-        <h1>Welcome!</h1>
-      </body>
-    </html>
-  `;
+export type WelcomeEmailProps = {
+  /** @default "Friend" */
+  firstName: string
+  /** @default false */
+  newUser: boolean
+}
+
+export default function(params: WelcomeEmailProps) {
+  return `<h1>Welcome, ${params.firstName}!</h1>`
 }
 ```
+
+Rules:
+
+- Default export = template function.
+- Exported `type` ending in `Props` = variable editor schema.
+- Use `@default` JSDoc tags for variable defaults.
+- Top-level params only; nested objects are not supported in v1.
+- Cross-file types are not supported; keep the props type in the same template file.
+- Only `.ts` templates are scanned.
 
 Run:
 
@@ -67,9 +62,8 @@ Open http://localhost:3333
 
 ## Packages
 
-- `packages/emailfn`: The CLI tool (this package)
+- `packages/emailfn`: CLI tool
   - `src/adapters/ts/`: TypeScript adapter
-  - `src/adapters/rust/`: Rust/WASM adapter (stub)
   - `viewer/`: Preview SPA (SolidJS)
 - `apps/landing`: Marketing and documentation site
 

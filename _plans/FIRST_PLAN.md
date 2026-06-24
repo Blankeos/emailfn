@@ -2,102 +2,105 @@
 
 ## Vision
 
-**Emailfn** is a language-agnostic CLI for building email templates. The core idea: emails are plain functions that return HTML strings. No JSX, no DSL, no framework lock-in. Just functions.
+**Emailfn** is a CLI for building email templates. The core idea: emails are plain functions that return HTML strings. No JSX, no DSL, no framework lock-in. Just functions.
 
 AI can write these trivially. You preview them instantly. You ship them.
-
-## Architecture
-
-```
-emailfn/
-├── adapters/           # Language adapters (each is a separate package)
-│   ├── ts/            # TypeScript adapter
-│   └── rust/          # Rust adapter (compile to WASM)
-├── core/              # Shared CLI core (server, file watcher, HMR)
-├── viewer/            # Frontend preview app (SolidJS SPA)
-└── ...
-```
-
-### Core (shared)
-
-- HTTP + WebSocket server (Bun)
-- File tree scanner
-- Static file serving (viewer SPA)
-- HMR via WebSocket reloads
-
-### Adapter: TypeScript
-
-- Runtime: Bun (native TS execution)
-- Entry: scans `*.ts` / `*.js` files in `./emails` dir
-- Rendering: dynamic `import()` with cache busting
-- Params: query string → typed params passed to default export function
-- Currently the only fully working adapter
-
-### Adapter: Rust
-
-- Runtime: WebAssembly (compiled via `wasm-pack`)
-- Entry: scans `*.wasm` files in `./emails` dir
-- Rendering: each WASM module exports a `render(params: &str) -> String` function
-- Params: JSON-encoded query string passed as string to WASM render function
-- Build step: `emailfn build` compiles Rust templates to WASM
 
 ## CLI Usage
 
 ```bash
-# Dev mode (default adapter = ts)
-emailfn dev                       # scans ./emails for .ts/.js files
+emailfn dev                       # scans ./src/emails/ for .ts/.js files
 emailfn dev --dir ./my-emails     # custom directory
-emailfn dev --adapter rust        # use Rust adapter (scans .wasm files)
-
-# Build (for non-TS adapters)
-emailfn build --adapter rust      # compile Rust templates to WASM
 ```
 
-## File Structure (post-refactor)
+## Template Contract
+
+```typescript
+export type WelcomeEmailProps = {
+  /** @default "Friend" */
+  firstName: string
+  /** @default false */
+  newUser: boolean
+}
+
+export default function(params: WelcomeEmailProps) {
+  return `<h1>Welcome, ${params.firstName}!</h1>`
+}
+```
+
+### Rules
+
+1. **Default export** = the email template function (must take a single params object)
+2. **Exported `type`** (not `interface`) matching `*Props` = the variable schema
+3. `@default` JSDoc tag on each field = default value in the variable editor
+4. Params are **flattened top-level only** (no nesting in v1)
+5. No default value = renders with `undefined`/empty string
+6. Cross-file types not supported — keep the props type in the same file
+7. Only `.ts` files are scanned (not `.js`)
+
+### Why `type` not `interface`
+
+`type` is unambiguous to extract with ts-morph. `interface` can be merged/declared across files, which complicates parsing.
+
+## UX Flow
+
+1. `emailfn dev` scans `./src/emails/` (or `--dir`), starts dev server
+2. User opens the URL — sees a polished two-panel UI
+3. **Left panel**: folder tree of email templates
+4. **Right panel top**: email preview (desktop/mobile/responsive toggle)
+5. **Right panel footer**: collapsible + resizable variable editor
+   - Loads schema from `/api/params?template=welcome`
+   - Renders inputs for each param with defaults from `@default`
+   - Changing a param immediately re-fetches the rendered HTML
+6. **File saves** trigger WebSocket HMR → reload the file tree + iframe preview
+7. **Errors**: syntax/runtime errors show as a toast notification (using Solid Sonner)
+
+## API Endpoints
+
+| Endpoint | Returns |
+|----------|---------|
+| `/api/templates` | File tree |
+| `/api/params?template=welcome` | `{ firstName: { type: "string", default: "Friend" }, newUser: { type: "boolean", default: false } }` |
+| `/emails/welcome?firstName=Carlo` | Rendered HTML |
+
+## Supported Languages
+
+| Language | Status |
+|----------|--------|
+| TypeScript | ✅ Working |
+| Rust | ❌ Out of scope (WASM compilation is complex, revisit later) |
+
+## File Structure
 
 ```
 packages/emailfn/
-├── package.json
-├── tsconfig.json
-├── README.md
 ├── src/
-│   ├── cli.ts                    # Entry point: arg parsing, adapter selection
-│   ├── server.ts                 # HTTP + WebSocket server (core)
+│   ├── cli.ts                    # Entry point
+│   ├── server.ts                 # HTTP + WebSocket server
 │   ├── types.ts                  # Shared types
 │   ├── core/
-│   │   ├── fileTree.ts           # File scanner (extracted from server.ts)
-│   │   └── staticServe.ts        # Static file serving (extracted from server.ts)
+│   │   ├── fileTree.ts
+│   │   ├── staticServe.ts
+│   │   └── moduleCache.ts
 │   └── adapters/
-│       ├── ts/
-│       │   └── index.ts          # TS adapter: loadModule, params parsing
-│       └── rust/
-│           └── index.ts          # Rust/WASM adapter (stub for now)
-├── adapter-ts/                   # TS adapter package (future split)
-├── adapter-rust/                 # Rust adapter package (future split)
-├── viewer/                       # Frontend (SolidJS SPA, unchanged)
+│       └── ts/
+│           ├── index.ts          # TS adapter (load, render)
+│           └── params.ts         # ts-morph: extract type schema from file
+├── viewer/                       # SolidJS SPA
 ├── emails/                       # Example templates
-│   ├── welcome.ts
-│   ├── weirdo.ts
-│   ├── footer.ts
-│   └── ...
-└── dist/                         # Build output
+└── dist/
 ```
 
-## Why Not React Email?
+## Design Decisions (from grill session)
 
-| Concern | Emailfn | React Email |
-|---------|---------|-------------|
-| Dependencies | Zero (just functions) | React, JSX, email libs |
-| AI-friendly | "Write a function returning HTML" | Needs JSX knowledge |
-| Language support | TS, Rust, more coming | JS/TS only |
-| Bundle size | ~5MB CLI binary | Heavy node_modules |
-| Learning curve | 5 minutes | Need React knowledge |
-
-## Roadmap
-
-- [x] TypeScript adapter (exists, needs refactor)
-- [ ] Rust/WASM adapter
-- [ ] `emailfn build` command for non-TS adapters
-- [ ] Adapter discovery (plugin-like, scan adapters dir)
-- [ ] Python adapter
-- [ ] Go adapter
+1. Default dir: `./src/emails/`
+2. Zero config files — pure convention-based
+3. Exported `type` (not `interface`) for props schema — keeps parsing simple
+4. Cross-file types not supported
+5. `@default` JSDoc tag for defaults
+6. Flattened top-level params only (no deep nesting)
+7. Variable editor = footer of right panel, collapsible + resizable
+8. Params change → re-fetch HTML via API
+9. File saves → WebSocket HMR → refresh preview + tree
+10. Errors → Solid Sonner toast
+11. No `.js` file scanning, only `.ts`

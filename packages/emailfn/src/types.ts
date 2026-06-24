@@ -5,7 +5,7 @@ export type FileNode = {
   children?: FileNode[]
 }
 
-export type AdapterName = "ts" | "rust"
+export type AdapterName = "ts"
 
 export type RenderResult = {
   html: string
@@ -22,3 +22,13 @@ export interface EmailAdapter {
   /** Scan directory for template files */
   scan(dir: string): FileNode[]
 }
+
+/** A single param's schema extracted from the exported type */
+export type ParamDef = {
+  type: "string" | "number" | "boolean"
+  default?: string | number | boolean
+  description?: string
+}
+
+/** Map of param name → param definition */
+export type ParamsSchema = Record<string, ParamDef>

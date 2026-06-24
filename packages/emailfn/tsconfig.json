@@ -14,11 +14,11 @@
     "target": "ES2022",
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./viewer/src/*"]
     },
     "types": ["@types/bun", "vite-plugin-solid-svg/types-component-solid", "vite/client"],
     "jsx": "preserve",
     "jsxImportSource": "solid-js"
   },
-  "exclude": ["dist"]
+  "exclude": ["dist", "public", "viewer/vite.config.ts.timestamp-*.mjs"]
 }

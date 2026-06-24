@@ -3,11 +3,11 @@ import { getEmailFiles, findEmailFile } from "../../core/fileTree"
 import { loadModule } from "../../core/moduleCache"
 
 /**
- * TypeScript adapter: loads .ts / .js email templates via dynamic import.
+ * TypeScript adapter: loads .ts email templates via dynamic import.
  */
 export const tsAdapter: EmailAdapter = {
   name: "ts",
-  extensions: [".ts", ".js"],
+  extensions: [".ts"],
 
   async render(dir: string, filename: string, params: Record<string, unknown>) {
     const emailPath = findEmailFile(dir, filename, this.extensions)

@@ -1,4 +1,12 @@
-export default function () {
+/**
+ * @default "Friend"
+ */
+export type WelcomeEmailProps = {
+  /** @default "Friend" */
+  firstName: string
+}
+
+export default function (params: WelcomeEmailProps) {
   return `
 <!DOCTYPE html>
 <html>
@@ -6,8 +14,7 @@ export default function () {
   <title>Welcome</title>
 </head>
 <body>
-  <h1>Welcome to Carlo!</h1>
-  <p>This is a sample email template.</p>
+  <h1>Welcome, ${params.firstName}!</h1>
 </body>
 </html>
 `
