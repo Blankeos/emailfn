@@ -12,10 +12,9 @@
 
 Monorepo using Bun + Turbo with workspaces in apps/_ and packages/_.
 
-- `apps/landing`: Astro marketing/documentation site
-- `packages/emailmaker-cli`: CLI tool with Bun HTTP/WebSocket server + Alpine.js frontend for email template development
-- `emails/`: Directory containing email templates as TS/JS functions returning HTML strings
-- Local dev server at localhost:3333 with hot reload and dependency watching
+- `apps/landing`: Vike marketing/documentation site
+- `packages/emailmaker-cli`: CLI tool with Bun HTTP/WebSocket server + vike frontend for email template development
+  - `viewer/`: The viewer app made with Vike.
 
 ## Code Style
 

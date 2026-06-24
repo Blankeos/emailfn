@@ -2,7 +2,7 @@ import { IconMoon, IconSun } from "@/assets/icons"
 import { MainSearch } from "@/components/main-search"
 import { Button } from "@/components/ui/button"
 import { SearchContextProvider } from "@/contexts/search.context"
-import { ThemeContextProvider, useThemeContext } from "@/contexts/theme.context"
+import { ThemeContextProvider, themeInitScript, useThemeContext } from "@/contexts/theme.context"
 import { getRoute } from "@/route-tree.gen"
 import "@/styles/app.css"
 import "@/styles/prose.css"
@@ -17,6 +17,11 @@ import { veliteRoute } from "@/velite-route.gen"
 useMetadata.setGlobalDefaults({
   title: getTitle("EmailMaker"),
   description: "Develop and test email templates with hot reload and web interface.",
+  otherJSX: () => (
+    <>
+      <script innerHTML={themeInitScript} />
+    </>
+  ),
 })
 
 function ThemeToggle() {
