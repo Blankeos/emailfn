@@ -7,17 +7,12 @@
 import { Accessor, createEffect, createResource, createSignal, For, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import {
-    IconDeviceLaptop,
-    IconDeviceMobile,
-    IconFileTextSpark,
-    // IconFolder,
-    // IconFolderOpen,
-    IconLoading,
+  IconFileTextSpark,
+  IconFolder,
+  IconFolderOpen,
+  IconLoading,
 } from "../assets/icons"
 import { cn } from "../utils/cn"
-
-const IconFolder = (props: any) => <IconDeviceLaptop />
-const IconFolderOpen = (props: any) => <IconDeviceMobile />
 
 export const _generatePlaceholderData = (): FileNode<unknown> => {
   return {
@@ -341,8 +336,10 @@ export const SimpleFileTree = <TMeta,>(props: {
       <Show when={!isRoot() || showRoot()}>
         <button
           type="button"
-          class={cn("flex min-w-max shrink-0 cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-muted/50 active:scale-[98%] transition w-full",
-            isSelected() && "bg-primary hover:bg-primary text-primary-foreground"
+          class={cn(
+            "flex min-w-max shrink-0 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent active:scale-[0.99] w-full",
+            isSelected() &&
+              "border-border bg-foreground text-background hover:bg-foreground/90"
           )}
           style={{ "padding-left": `${leftOffset() + depth() * 12 + 8}px` }}
           onClick={() => {

@@ -4,9 +4,15 @@ import { createEffect, createSignal, For, onMount, Show } from "solid-js"
 import { createStore, unwrap } from "solid-js/store"
 import { Toaster, toast } from "solid-sonner"
 import {
-  IconArrowUpRight,
+  IconAlertCircle,
+  IconBook,
+  IconCircleCheck,
   IconDeviceLaptop,
   IconDeviceMobile,
+  IconExternalLink,
+  IconFileTextSpark,
+  IconInfoCircle,
+  IconLoading,
   IconMoon,
   IconSendMail,
   IconSun,
@@ -24,7 +30,7 @@ export default function Home() {
   const [previewHtml, setPreviewHtml] = createSignal<string | null>(null)
   const [previewError, setPreviewError] = createSignal<string | null>(null)
   const [params, setParams] = createSignal<Record<string, any>>({})
-  const { ref, width, height } = useElementSize()
+  const { ref } = useElementSize()
 
   const { fileStructure, expandedFolders, loadingPaths, setSelectedNode, ...fileTreeProps } =
     useSimpleFileTree({
@@ -39,7 +45,6 @@ export default function Home() {
       },
     })
 
-  // Select first available template once the tree is loaded
   createEffect(() => {
     if (selectedTemplate()) return
     const _fileStructure = unwrap(fileStructure)
@@ -50,7 +55,6 @@ export default function Home() {
     }
   })
 
-  // Subscribe to HMR
   onMount(() => {
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
     const ws = new WebSocket(`${protocol}//${window.location.host}`)
@@ -60,12 +64,9 @@ export default function Home() {
         toast.info("Templates updated", { duration: 2000 })
       }
     }
-    ws.onerror = () => {
-      // Silently ignore — server might not be up yet
-    }
+    ws.onerror = () => {}
   })
 
-  // Fetch preview HTML when template, params, or HMR reload key changes
   createEffect(() => {
     reloadKey()
     const template = selectedTemplate()
@@ -108,8 +109,6 @@ export default function Home() {
       setSelectedTemplate(fileNode)
       setSelectedNode(fileNode)
 
-      // Only clear params when moving to a different template. Re-clicking the
-      // current template should not wipe the variable editor defaults/values.
       if (!isSameTemplate) {
         setParams({})
       }
@@ -118,7 +117,6 @@ export default function Home() {
 
   function handleParamsChange(newParams: Record<string, any>) {
     setParams(newParams)
-    // The effect above will trigger the re-fetch
   }
 
   const getIframeStyles = () => {
@@ -142,8 +140,7 @@ export default function Home() {
         ...parts,
         {
           type: "success",
-          text:
-            "Message sent: b658f8ca-6296-ccf4-8306-87d57a0b4321@example.com",
+          text: "Message sent: b658f8ca-6296-ccf4-8306-87d57a0b4321@example.com",
         },
       ])
     }, 2000)
@@ -160,112 +157,171 @@ export default function Home() {
   })
 
   return (
-    <div class="flex h-screen bg-background">
+    <div class="flex h-screen bg-background text-foreground">
       <Toaster
         position="bottom-right"
         toastOptions={{
           duration: 4000,
         }}
       />
-      <aside class="w-64 border-r bg-sidebar">
-        <div class="flex h-full flex-col">
-          <div class="flex h-14 items-center border-b px-4">
-            <h2 class="font-semibold text-lg">Email Templates</h2>
+      <aside class="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+        <div class="border-b border-sidebar-border px-4 py-4">
+          <div class="flex items-center gap-2.5">
+            <span class="flex size-8 items-center justify-center rounded-md border border-border bg-card">
+              <IconFileTextSpark class="size-4 text-foreground" />
+            </span>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
+                emailfn
+              </p>
+              <p class="text-[11px] text-muted-foreground">Template preview</p>
+            </div>
           </div>
-          <div class="flex-1 overflow-y-auto px-4 py-4">
-            <SimpleFileTree
-              initialNode={fileStructure}
-              expandedFolders={expandedFolders}
-              loadingPaths={loadingPaths}
-              setSelectedNode={setSelectedNode}
-              onFolderOrFileSelect={handleTemplateSelect}
-              displayFiles={true}
-              showRoot={false}
-              {...fileTreeProps}
-            />
-          </div>
-          <div class="flex gap-2 border-t p-4">
-            <Button size="sm" variant="outline" class="w-full justify-start" onClick={toggleTheme}>
-              <Show when={inferredTheme() === "light"}>
-                <IconMoon class="mr-2 h-4 w-4" />
-                Dark Mode
-              </Show>
-              <Show when={inferredTheme() === "dark"}>
-                <IconSun class="mr-2 h-4 w-4" />
-                Light Mode
-              </Show>
-            </Button>
-            <Button size="sm" variant="ghost" class="w-full justify-start">
-              <IconArrowUpRight />
-              Docs
-            </Button>
-          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto px-2 py-3">
+          <p class="mb-2 px-2 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            Templates
+          </p>
+          <SimpleFileTree
+            initialNode={fileStructure}
+            expandedFolders={expandedFolders}
+            loadingPaths={loadingPaths}
+            setSelectedNode={setSelectedNode}
+            onFolderOrFileSelect={handleTemplateSelect}
+            displayFiles={true}
+            showRoot={false}
+            {...fileTreeProps}
+          />
+        </div>
+        <div class="flex flex-col gap-1 border-t border-sidebar-border p-3">
+          <Button
+            size="sm"
+            variant="ghost"
+            class="h-8 w-full justify-start gap-2 px-2 text-muted-foreground hover:text-foreground"
+            onClick={toggleTheme}
+          >
+            <Show when={inferredTheme() === "light"}>
+              <IconMoon class="size-4 shrink-0 opacity-70" />
+              Dark mode
+            </Show>
+            <Show when={inferredTheme() === "dark"}>
+              <IconSun class="size-4 shrink-0 opacity-70" />
+              Light mode
+            </Show>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            class="h-8 w-full justify-start gap-2 px-2 text-muted-foreground hover:text-foreground"
+            as="a"
+            href="https://github.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <IconBook class="size-4 shrink-0 opacity-70" />
+            Docs
+            <IconExternalLink class="ml-auto size-3.5 shrink-0 opacity-50" />
+          </Button>
         </div>
       </aside>
 
-      <div class="flex flex-1 flex-col">
-        <header class="flex w-full items-center justify-between border-b bg-card px-4 py-2">
-          <div class="flex items-center gap-2">
-            <Button
-              variant={previewMode() === "desktop" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setPreviewMode("desktop")}
-            >
-              <IconDeviceLaptop class="mr-2 h-4 w-4" />
-              Desktop
-            </Button>
-            <Button
-              variant={previewMode() === "mobile" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setPreviewMode("mobile")}
-            >
-              <IconDeviceMobile class="mr-2 h-4 w-4" />
-              Mobile
-            </Button>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="flex shrink-0 items-center justify-between gap-4 border-b border-border bg-card/80 px-4 py-2.5 backdrop-blur-sm">
+          <div class="flex min-w-0 items-center gap-2">
+            <Show when={selectedTemplate()}>
+              <span class="truncate font-mono text-xs text-muted-foreground">
+                {selectedTemplate()!.name}
+              </span>
+            </Show>
+            <Show when={!selectedTemplate()}>
+              <span class="text-xs text-muted-foreground">No template selected</span>
+            </Show>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
+            <div
+              class="flex rounded-md border border-border p-0.5"
+              role="group"
+              aria-label="Preview viewport"
+            >
+              <Button
+                variant={previewMode() === "desktop" ? "default" : "ghost"}
+                size="xs"
+                class="h-7 gap-1.5 px-2.5 shadow-none"
+                onClick={() => setPreviewMode("desktop")}
+              >
+                <IconDeviceLaptop class="size-3.5" />
+                Desktop
+              </Button>
+              <Button
+                variant={previewMode() === "mobile" ? "default" : "ghost"}
+                size="xs"
+                class="h-7 gap-1.5 px-2.5 shadow-none"
+                onClick={() => setPreviewMode("mobile")}
+              >
+                <IconDeviceMobile class="size-3.5" />
+                Mobile
+              </Button>
+            </div>
+
             <PopoverComp
               content={
-                <div class="space-y-4 p-4">
-                  <h3 class="font-semibold text-sm">Send Test Email</h3>
+                <div class="space-y-4 p-1">
+                  <div class="space-y-1">
+                    <h3 class="text-sm font-semibold tracking-tight">Send test email</h3>
+                    <p class="text-xs text-muted-foreground">
+                      Deliver a rendered copy using your local SMTP settings.
+                    </p>
+                  </div>
                   <div class="space-y-2">
                     <input
                       type="email"
-                      placeholder="Recipient email"
-                      class="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                      placeholder="recipient@company.com"
+                      class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring focus-visible:ring-1"
                     />
                     <input
                       type="text"
                       placeholder="Subject"
-                      class="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                      value="Test Email"
+                      class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring focus-visible:ring-1"
+                      value="Test email"
                     />
                   </div>
                   <Button size="sm" class="w-full">
-                    <IconSendMail class="mr-2 h-4 w-4" />
-                    Send Email
+                    <IconSendMail class="size-4" />
+                    Send email
                   </Button>
                   <Show when={emailStreamParts.length > 0}>
-                    <div class="mt-4 space-y-2">
+                    <div class="space-y-2 rounded-md border border-border bg-muted/40 p-3">
                       <For each={emailStreamParts}>
                         {(part) => (
-                          <div class="text-xs">
+                          <div class="flex gap-2 text-xs leading-relaxed">
                             {part.type === "info" && (
-                              <span class="text-muted-foreground">{part.text}</span>
+                              <>
+                                <IconInfoCircle class="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                                <span class="text-muted-foreground">{part.text}</span>
+                              </>
                             )}
-                            {part.type === "success" && <span>{part.text}</span>}
+                            {part.type === "success" && (
+                              <>
+                                <IconCircleCheck class="mt-0.5 size-3.5 shrink-0 text-[#346538]" />
+                                <span>{part.text}</span>
+                              </>
+                            )}
                             {part.type === "url" && (
-                              <span class="block truncate">
-                                {part.text.split(": ")[0]}:{" "}
-                                <a
-                                  href={part.text.split(": ")[1]}
-                                  target="_blank"
-                                  class="text-blue-600 hover:underline"
-                                >
-                                  {part.text.split(": ")[1]}
-                                </a>
-                              </span>
+                              <>
+                                <IconExternalLink class="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                                <span class="min-w-0 truncate">
+                                  {part.text.split(": ")[0]}:{" "}
+                                  <a
+                                    href={part.text.split(": ")[1]}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="font-medium text-foreground underline-offset-2 hover:underline"
+                                  >
+                                    Open preview
+                                  </a>
+                                </span>
+                              </>
                             )}
                           </div>
                         )}
@@ -274,23 +330,30 @@ export default function Home() {
                   </Show>
                 </div>
               }
+              contentProps={{ class: "p-4" }}
             >
-              <Button size="sm">
-                <IconSendMail />
+              <Button size="sm" class="h-8 gap-1.5">
+                <IconSendMail class="size-4" />
                 Send
               </Button>
             </PopoverComp>
           </div>
         </header>
 
-        <main class="flex flex-1 flex-col overflow-hidden">
-          <div class="flex flex-1 items-center justify-center p-4">
+        <main class="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+          <div class="flex min-h-0 flex-1 items-center justify-center p-6">
             <Show
               when={selectedTemplate()}
               fallback={
-                <p class="text-sm text-muted-foreground">
-                  Select a template to preview
-                </p>
+                <div class="flex max-w-sm flex-col items-center gap-3 text-center">
+                  <span class="flex size-12 items-center justify-center rounded-lg border border-border bg-card">
+                    <IconFileTextSpark class="size-6 text-muted-foreground" />
+                  </span>
+                  <p class="text-sm font-medium">Choose a template</p>
+                  <p class="text-xs text-muted-foreground">
+                    Pick a file from the sidebar to render a live preview.
+                  </p>
+                </div>
               }
             >
               <Show
@@ -299,22 +362,26 @@ export default function Home() {
                   <Show
                     when={previewError()}
                     fallback={
-                      <p class="text-sm text-muted-foreground">Loading preview...</p>
+                      <div class="flex items-center gap-2 text-sm text-muted-foreground">
+                        <IconLoading class="size-4" />
+                        Loading preview…
+                      </div>
                     }
                   >
-                    <div class="rounded-md border border-error/30 bg-error/5 px-4 py-3 text-sm text-error">
-                      {previewError()}
+                    <div class="flex max-w-lg gap-3 rounded-lg border border-border bg-[#fdebec] px-4 py-3 text-sm text-[#9f2f2d] dark:bg-[#3a2224] dark:text-[#f0b4b0]">
+                      <IconAlertCircle class="mt-0.5 size-4 shrink-0" />
+                      <span class="font-mono text-xs leading-relaxed">{previewError()}</span>
                     </div>
                   </Show>
                 }
               >
                 <div
                   ref={ref}
-                  class="preview overflow-hidden rounded-lg border bg-white shadow-sm"
+                  class="preview min-h-0 overflow-hidden rounded-lg border border-border bg-white shadow-sm ring-1 ring-black/[0.03] transition-shadow duration-200 hover:shadow-md dark:bg-[#fafafa] dark:ring-white/[0.06]"
                   style={getIframeStyles()}
                 >
                   <iframe
-                    class="h-full w-full"
+                    class="h-full w-full bg-white"
                     srcdoc={previewHtml()!}
                     title="Email preview"
                   />

@@ -6,3 +6,12 @@ export { default as IconFileTextSpark } from "./tabler:file-text-spark.svg"
 export { default as IconSendMail } from "./tabler:mail-share.svg"
 export { default as IconMoon } from "./tabler:moon.svg"
 export { default as IconSun } from "./tabler:sun-low.svg"
+export { default as IconFolder } from './tabler:folder.svg';
+export { default as IconFolderOpen } from './tabler:folder-open.svg';
+export { default as IconChevronRight } from './tabler:chevron-right.svg';
+export { default as IconBook } from './tabler:book-2.svg';
+export { default as IconExternalLink } from './tabler:external-link.svg';
+export { default as IconInfoCircle } from './tabler:info-circle.svg';
+export { default as IconCircleCheck } from './tabler:circle-check.svg';
+export { default as IconAlertCircle } from './tabler:alert-circle.svg';
+export { default as IconAdjustments } from './tabler:adjustments-horizontal.svg';

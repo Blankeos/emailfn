@@ -1,6 +1,8 @@
 import { Collapsible } from "@kobalte/core/collapsible"
 import { createSignal, createResource, Show, For, createEffect } from "solid-js"
 import type { ParamsSchema } from "../types"
+import { IconAdjustments, IconChevronRight } from "../assets/icons"
+import { cn } from "../utils/cn"
 
 interface VariableEditorProps {
   templateName: string | null
@@ -31,7 +33,6 @@ export function VariableEditor(props: VariableEditorProps) {
     window.addEventListener("mouseup", onUp)
   }
 
-  // Fetch schema when template changes
   const [schemaData] = createResource(
     () => props.templateName,
     async (name) => {
@@ -42,10 +43,8 @@ export function VariableEditor(props: VariableEditorProps) {
     }
   )
 
-  // Track current param values
   const [paramValues, setParamValues] = createSignal<Record<string, any>>({})
 
-  // Initialize defaults when schema loads
   createEffect(() => {
     const s = schemaData()
     if (s) {
@@ -60,7 +59,6 @@ export function VariableEditor(props: VariableEditorProps) {
 
   function updateParam(key: string, value: any) {
     setParamValues((prev) => ({ ...prev, [key]: value }))
-    // Notify parent to re-render
     props.onParamsChange({ ...paramValues(), [key]: value })
   }
 
@@ -69,28 +67,22 @@ export function VariableEditor(props: VariableEditorProps) {
 
   return (
     <Collapsible open={isOpen()} onOpenChange={setIsOpen}>
-      {/* Drag handle / header */}
       <div
-        class="flex cursor-row-resize items-center justify-between border-t bg-muted/30 px-4 py-1"
+        class="flex cursor-row-resize items-center justify-between border-t border-border bg-card px-4 py-2"
         style={{ "user-select": "none" }}
         onMouseDown={startResize}
       >
         <div class="flex items-center gap-2">
-          <Collapsible.Trigger class="flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground">
-            <svg
-              class={`h-3 w-3 transition-transform ${isOpen() ? "rotate-90" : ""}`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M9 18l6-6-6-6" />
-            </svg>
+          <Collapsible.Trigger class="flex items-center gap-2 text-xs font-medium text-foreground hover:opacity-80">
+            <IconChevronRight
+              class={cn("size-3.5 text-muted-foreground transition-transform", isOpen() && "rotate-90")}
+            />
+            <IconAdjustments class="size-3.5 text-muted-foreground" />
             Variables
           </Collapsible.Trigger>
           <Show when={schema() && Object.keys(schema()!).length > 0}>
-            <span class="text-muted-foreground text-[10px]">
-              {Object.keys(schema()!).length} param{Object.keys(schema()!).length !== 1 ? "s" : ""}
+            <span class="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+              {Object.keys(schema()!).length}
             </span>
           </Show>
         </div>
@@ -98,23 +90,27 @@ export function VariableEditor(props: VariableEditorProps) {
 
       <Collapsible.Content>
         <div
-          class="overflow-y-auto border-t bg-card px-4 py-3"
+          class="overflow-y-auto border-t border-border bg-background px-4 py-4"
           style={{ height: `${panelHeight()}px` }}
         >
           <Show
             when={schema() && Object.keys(schema()!).length > 0}
             fallback={
-              <p class="py-4 text-center text-xs text-muted-foreground">
+              <p class="py-6 text-center text-xs text-muted-foreground">
                 <Show
                   when={props.templateName}
                   fallback="Select a template to edit variables"
                 >
-                  No params schema found. Export a type ending in <code class="rounded bg-muted px-1 font-mono text-[10px]">Props</code>.
+                  No params schema. Export a type ending in{" "}
+                  <code class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
+                    Props
+                  </code>
+                  .
                 </Show>
               </p>
             }
           >
-            <div class="space-y-3">
+            <div class="mx-auto max-w-3xl space-y-4">
               <For each={Object.entries(schema()!)}>
                 {([key, def]) => (
                   <ParamInput
@@ -143,13 +139,10 @@ interface ParamInputProps {
 function ParamInput(props: ParamInputProps) {
   const id = `param-${props.name}`
   return (
-    <div class="flex items-center justify-between gap-3">
-      <label
-        for={id}
-        class="flex shrink-0 items-center gap-1.5 text-xs font-medium text-foreground"
-      >
-        <span>{props.name}</span>
-        <span class="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">
+    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-4 border-b border-border pb-4 last:border-0 last:pb-0">
+      <label for={id} class="flex min-w-0 flex-col gap-1">
+        <span class="truncate text-xs font-medium text-foreground">{props.name}</span>
+        <span class="w-fit rounded border border-border bg-[#e1f3fe] px-1.5 py-0.5 font-mono text-[10px] text-[#1f6c9f] dark:bg-[#1a2a33] dark:text-[#8ec8f0]">
           {props.def.type}
         </span>
       </label>
@@ -158,9 +151,9 @@ function ParamInput(props: ParamInputProps) {
         <button
           id={id}
           type="button"
-          class={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+          class={`relative ml-auto inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-md border transition-colors ${
             props.value
-              ? "border-primary bg-primary"
+              ? "border-foreground bg-foreground"
               : "border-input bg-muted hover:bg-muted/80"
           }`}
           onClick={() => props.onChange(!props.value)}
@@ -168,8 +161,8 @@ function ParamInput(props: ParamInputProps) {
           aria-checked={props.value}
         >
           <span
-            class={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
-              props.value ? "translate-x-[18px]" : "translate-x-[2px]"
+            class={`inline-block size-4 transform rounded-sm bg-background shadow-sm transition-transform ${
+              props.value ? "translate-x-[22px]" : "translate-x-1"
             }`}
           />
         </button>
@@ -181,7 +174,7 @@ function ParamInput(props: ParamInputProps) {
           type="number"
           value={props.value ?? 0}
           onInput={(e) => props.onChange(Number(e.currentTarget.value))}
-          class="h-8 w-24 rounded-md border border-input bg-background px-2 text-right text-xs tabular-nums focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+          class="ml-auto h-9 w-full max-w-[8rem] rounded-md border border-input bg-card px-2 text-right font-mono text-xs tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </Show>
 
@@ -191,8 +184,8 @@ function ParamInput(props: ParamInputProps) {
           type="text"
           value={props.value ?? ""}
           onInput={(e) => props.onChange(e.currentTarget.value)}
-          placeholder={props.def.default ? `Default: ${props.def.default}` : "Enter value..."}
-          class="h-8 flex-1 rounded-md border border-input bg-background px-2 text-xs focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+          placeholder={props.def.default ? `Default: ${props.def.default}` : "Enter value…"}
+          class="h-9 w-full rounded-md border border-input bg-card px-3 font-mono text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </Show>
     </div>

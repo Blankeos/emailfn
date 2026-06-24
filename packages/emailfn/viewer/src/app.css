@@ -1,44 +1,45 @@
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap");
 
 @import "tailwindcss";
 
 body {
-  font-family: "Manrope";
+  font-family: "DM Sans", system-ui, sans-serif;
   background-color: var(--background);
   color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
 }
 
 /** Theming */
 @layer base {
   :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.27 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.27 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.27 0 0);
-    --primary: oklch(62.3% 0.214 259.815);
-    --primary-foreground: white;
-    --secondary: oklch(0.97 0 264.54);
-    --secondary-foreground: oklch(0.45 0.03 256.8);
-    --muted: oklch(0.98 0 247.84);
-    --muted-foreground: oklch(0.55 0.02 264.36);
-    --accent: oklch(95% 0.05 259.815);
-    --accent-foreground: var(--primary);
+    --background: #f7f6f3;
+    --foreground: #2f3437;
+    --card: #ffffff;
+    --card-foreground: #2f3437;
+    --popover: #ffffff;
+    --popover-foreground: #2f3437;
+    --primary: #1a1a1a;
+    --primary-foreground: #fafafa;
+    --secondary: #f0efec;
+    --secondary-foreground: #4a4a48;
+    --muted: #f0efec;
+    --muted-foreground: #787774;
+    --accent: #ebeae6;
+    --accent-foreground: #1a1a1a;
     --destructive: oklch(0.64 0.21 25.33);
     --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.93 0.01 264.53);
-    --input: oklch(0.93 0.01 264.53);
-    --ring: var(--primary);
+    --border: #eaeaea;
+    --input: #eaeaea;
+    --ring: #1a1a1a;
     --chart-1: oklch(0.77 0.16 70.08);
     --chart-2: oklch(0.67 0.16 58.32);
     --chart-3: oklch(0.56 0.15 49);
     --chart-4: oklch(0.47 0.12 46.2);
     --chart-5: oklch(0.41 0.11 45.9);
-    --radius: 0.625rem;
-    --shadow-2xs: 0px 4px 8px -1px hsl(0 0% 0% / 0.05);
-    --shadow-xs: 0px 4px 8px -1px hsl(0 0% 0% / 0.05);
-    --shadow-sm: 0px 4px 8px -1px hsl(0 0% 0% / 0.1), 0px 1px 2px -2px hsl(0 0% 0% / 0.1);
+    --radius: 0.5rem;
+    --shadow-2xs: 0 1px 2px hsl(0 0% 0% / 0.04);
+    --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.04);
+    --shadow-sm: 0 2px 8px hsl(0 0% 0% / 0.04);
     --shadow: 0px 4px 8px -1px hsl(0 0% 0% / 0.1), 0px 1px 2px -2px hsl(0 0% 0% / 0.1);
     --shadow-md: 0px 4px 8px -1px hsl(0 0% 0% / 0.1), 0px 2px 4px -2px hsl(0 0% 0% / 0.1);
     --shadow-lg: 0px 4px 8px -1px hsl(0 0% 0% / 0.1), 0px 4px 6px -2px hsl(0 0% 0% / 0.1);
@@ -56,46 +57,45 @@ body {
     --info-foreground: oklch(1 0 0);
 
     /* Sidebars */
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: #fbfbfa;
+    --sidebar-foreground: #2f3437;
+    --sidebar-primary: #1a1a1a;
+    --sidebar-primary-foreground: #fafafa;
+    --sidebar-accent: #ebeae6;
+    --sidebar-accent-foreground: #1a1a1a;
+    --sidebar-border: #eaeaea;
+    --sidebar-ring: #1a1a1a;
   }
 
   .dark {
-    --background: oklch(0.2 0 0);
-    --foreground: oklch(0.92 0 0);
-    --card: oklch(0.27 0 0);
-    --card-foreground: oklch(0.92 0 0);
-    --popover: oklch(0.27 0 0);
-    --popover-foreground: oklch(0.92 0 0);
-    --primary: oklch(62.3% 0.214 259.815);
-    --primary-foreground: white;
-    --secondary: oklch(0.27 0 0);
-    --secondary-foreground: oklch(0.92 0 0);
-    --muted: oklch(0.27 0 0);
-    --muted-foreground: oklch(0.72 0 0);
-    --accent: oklch(95% 0.05 259.815);
-    --accent-foreground: var(--primary);
+    --background: #191919;
+    --foreground: #e8e8e6;
+    --card: #232323;
+    --card-foreground: #e8e8e6;
+    --popover: #232323;
+    --popover-foreground: #e8e8e6;
+    --primary: #f5f5f4;
+    --primary-foreground: #1a1a1a;
+    --secondary: #2a2a2a;
+    --secondary-foreground: #c4c4c0;
+    --muted: #2a2a2a;
+    --muted-foreground: #9b9b97;
+    --accent: #333331;
+    --accent-foreground: #f5f5f4;
     --destructive: oklch(0.64 0.21 25.33);
     --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.37 0 0);
-    --input: oklch(0.37 0 0);
-    --ring: var(--primary);
+    --border: rgba(255, 255, 255, 0.1);
+    --input: rgba(255, 255, 255, 0.12);
+    --ring: #e8e8e6;
     --chart-1: oklch(0.84 0.16 84.43);
     --chart-2: oklch(0.67 0.16 58.32);
     --chart-3: oklch(0.47 0.12 46.2);
     --chart-4: oklch(0.56 0.15 49);
     --chart-5: oklch(0.47 0.12 46.2);
 
-    --font-sans: Inter, sans-serif;
-    --font-serif: Source Serif 4, serif;
-    --font-mono: JetBrains Mono, monospace;
-    --radius: 0.625rem;
+    --font-sans: "DM Sans", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --radius: 0.5rem;
     --shadow-2xs: 0px 4px 8px -1px hsl(0 0% 0% / 0.05);
     --shadow-xs: 0px 4px 8px -1px hsl(0 0% 0% / 0.05);
     --shadow-sm: 0px 4px 8px -1px hsl(0 0% 0% / 0.1), 0px 1px 2px -2px hsl(0 0% 0% / 0.1);
@@ -106,20 +106,21 @@ body {
     --shadow-2xl: 0px 4px 8px -1px hsl(0 0% 0% / 0.25);
 
     /* Sidebars */
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.439 0 0);
+    --sidebar: #1f1f1f;
+    --sidebar-foreground: #e8e8e6;
+    --sidebar-primary: #f5f5f4;
+    --sidebar-primary-foreground: #1a1a1a;
+    --sidebar-accent: #2e2e2c;
+    --sidebar-accent-foreground: #f5f5f4;
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --sidebar-ring: #e8e8e6;
   }
 }
 
 @theme {
-  --font-manrope: "Manrope", "sans-serif";
-  --default-border-width: 0.5px;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --default-border-width: 1px;
   /* --font-sans: Inter, sans-serif; */
   /* --font-serif: Source Serif 4, serif; */
   /* --font-mono: JetBrains Mono, monospace; */
