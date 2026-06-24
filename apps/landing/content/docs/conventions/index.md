@@ -41,3 +41,6 @@ newUser: boolean // optional at render time
 - [Go](/docs/conventions/go)
 - [Python](/docs/conventions/python)
 - [Ruby](/docs/conventions/ruby)
+- [Java](/docs/conventions/java)
+- [C#](/docs/conventions/csharp)
+- [PHP](/docs/conventions/php)

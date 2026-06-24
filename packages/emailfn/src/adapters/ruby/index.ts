@@ -1,5 +1,7 @@
+import { writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
-import { jsString, posixRelative, writeHarness } from "../harness"
+import { cleanupDir, createHarnessRunDir, jsString, posixRelative } from "../harness"
 import { extractRubyParams } from "./params"
 
 export const rubyAdapter = createGeneratedHarnessAdapter({
@@ -8,13 +10,12 @@ export const rubyAdapter = createGeneratedHarnessAdapter({
   extractParams: extractRubyParams,
 
   async buildHarness(dir, emailPath, params) {
-    const harnessDir = `${dir}/.emailfn/ruby`
+    const harnessDir = createHarnessRunDir(dir, "ruby")
     const schema = await extractRubyParams(emailPath)
     const renderCall = Object.keys(schema).length > 0 ? "render(**props.transform_keys(&:to_sym))" : "render(props)"
-    const harnessPath = writeHarness(
-      dir,
-      "ruby",
-      "main.rb",
+    const harnessPath = join(harnessDir, "main.rb")
+    writeFileSync(
+      harnessPath,
       `require 'json'
 email_path = File.expand_path(${jsString(posixRelative(harnessDir, emailPath))}, __dir__)
 $LOAD_PATH.unshift(File.dirname(email_path))
@@ -30,6 +31,7 @@ puts JSON.generate({ html: html })
       command: ["ruby", harnessPath],
       cwd: dir,
       stdin: jsString(params),
+      cleanup: () => cleanupDir(harnessDir),
     }
   },
 })

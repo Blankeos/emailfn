@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, readdirSync, writeFileSync } from "node:fs"
 import { extname, join, relative } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
 import { jsString, pascalCase, resetHarnessDir, templateNameFromPath } from "../harness"
@@ -15,6 +15,7 @@ export const goAdapter = createGeneratedHarnessAdapter({
   language: "go",
   extensions: [".go"],
   extractParams: extractGoParams,
+  serializeRenders: true,
 
   async buildHarness(dir, emailPath, params) {
     const runDir = resetHarnessDir(dir, "go")

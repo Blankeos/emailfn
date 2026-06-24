@@ -1,7 +1,10 @@
 import type { AdapterName, EmailAdapter } from "../types"
 import { getEmailFiles, hasRenderFunction } from "../core/fileTree"
 import { dartAdapter } from "./dart/index"
+import { csharpAdapter } from "./csharp/index"
 import { goAdapter } from "./go/index"
+import { javaAdapter } from "./java/index"
+import { phpAdapter } from "./php/index"
 import { pythonAdapter } from "./python/index"
 import { rubyAdapter } from "./ruby/index"
 import { rustAdapter } from "./rust/index"
@@ -14,6 +17,9 @@ export const adapters: Record<AdapterName, EmailAdapter> = {
   go: goAdapter,
   ruby: rubyAdapter,
   python: pythonAdapter,
+  java: javaAdapter,
+  csharp: csharpAdapter,
+  php: phpAdapter,
 }
 
 export function getAdapter(name: string): EmailAdapter {

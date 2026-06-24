@@ -1,10 +1,13 @@
+import { writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
 import {
+  cleanupDir,
+  createHarnessRunDir,
   jsString,
   posixRelative,
   safeModuleName,
   templateNameFromPath,
-  writeHarness,
 } from "../harness"
 import { extractPythonParams } from "./params"
 
@@ -15,13 +18,12 @@ export const pythonAdapter = createGeneratedHarnessAdapter({
 
   async buildHarness(dir, emailPath, params) {
     const moduleName = safeModuleName(templateNameFromPath(emailPath))
-    const harnessDir = `${dir}/.emailfn/python`
+    const harnessDir = createHarnessRunDir(dir, "python")
     const schema = await extractPythonParams(emailPath)
     const renderCall = Object.keys(schema).length > 0 ? "module.render(**props)" : "module.render(props)"
-    const harnessPath = writeHarness(
-      dir,
-      "python",
-      "main.py",
+    const harnessPath = join(harnessDir, "main.py")
+    writeFileSync(
+      harnessPath,
       `import importlib.util
 import json
 import pathlib
@@ -42,6 +44,7 @@ print(json.dumps({'html': html}))
       command: ["python3", harnessPath],
       cwd: dir,
       stdin: jsString(params),
+      cleanup: () => cleanupDir(harnessDir),
     }
   },
 })

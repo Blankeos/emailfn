@@ -1,10 +1,13 @@
+import { writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
 import {
+  cleanupDir,
+  createHarnessRunDir,
   jsString,
   posixRelative,
   safeModuleName,
   templateNameFromPath,
-  writeHarness,
 } from "../harness"
 import { extractDartParams } from "./params"
 
@@ -15,7 +18,7 @@ export const dartAdapter = createGeneratedHarnessAdapter({
 
   async buildHarness(dir, emailPath, params) {
     const moduleName = safeModuleName(templateNameFromPath(emailPath))
-    const harnessDir = `${dir}/.emailfn/dart`
+    const harnessDir = createHarnessRunDir(dir, "dart")
     const schema = await extractDartParams(emailPath)
     const propsExpression =
       Object.keys(schema).length > 0
@@ -35,10 +38,9 @@ export const dartAdapter = createGeneratedHarnessAdapter({
             })
             .join(", ")})`
         : "props"
-    const harnessPath = writeHarness(
-      dir,
-      "dart",
-      "main.dart",
+    const harnessPath = join(harnessDir, "main.dart")
+    writeFileSync(
+      harnessPath,
       `import 'dart:convert';
 import 'dart:io';
 import ${jsString(posixRelative(harnessDir, emailPath))} as ${moduleName};
@@ -56,6 +58,7 @@ void main() async {
       command: ["dart", harnessPath],
       cwd: dir,
       stdin: jsString(params),
+      cleanup: () => cleanupDir(harnessDir),
     }
   },
 })

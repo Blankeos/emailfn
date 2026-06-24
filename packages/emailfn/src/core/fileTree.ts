@@ -76,7 +76,7 @@ export function findEmailFile(
 
 export function hasRenderFunction(path: string): boolean {
   const source = readFileSync(path, "utf8")
-  return /(?:^|\n)\s*(?:export\s+)?(?:pub\s+)?(?:async\s+)?(?:function\s+render\b|def\s+render\b|String\s+render\b|fn\s+render\b|func\s+Render\w*\b)/.test(
+  return /(?:^|\n)\s*(?:export\s+)?(?:pub\s+)?(?:public\s+)?(?:static\s+)?(?:async\s+)?(?:function\s+render\b|def\s+render\b|String\s+render\b|string\s+Render\b|String\s+Render\b|fn\s+render\b|func\s+Render\w*\b)/.test(
     source
   )
 }

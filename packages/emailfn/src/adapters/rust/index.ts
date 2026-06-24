@@ -25,11 +25,12 @@ export const rustAdapter = createGeneratedHarnessAdapter({
   language: "rust",
   extensions: [".rs"],
   extractParams: extractRustParams,
+  serializeRenders: true,
 
   buildHarness(dir, emailPath, params) {
     const files = rootRustFiles(dir)
     const selected = templateNameFromPath(emailPath)
-    const manifestPath = writeHarness(
+    const manifestPath = absolutePath(writeHarness(
       dir,
       "rust",
       "Cargo.toml",
@@ -42,7 +43,7 @@ edition = "2021"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 `
-    )
+    ))
 
     const modules = files
       .map((file) => {

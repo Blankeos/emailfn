@@ -1,5 +1,6 @@
 {
   "name": "emailfn",
+  "description": "a tiny dev CLI + live preview for email development",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/cli.js",
@@ -12,7 +13,7 @@
     "build:vite": "vite build viewer",
     "dev": "concurrently --raw \"bun run dev:vite\" \"bun run dev:cli\"",
     "dev:vite": "nodemon --quiet --watch viewer/src --ext '*' --exec \"vite build viewer\"",
-    "dev:cli": "nodemon --quiet --watch dist --watch src --ext '*' --exec \"bun run src/cli.ts dev\"",
+    "dev:cli": "nodemon --quiet --watch src --ext '*' --exec \"bun run src/cli.ts dev\"",
     "iconmate": "iconmate --folder viewer/src/assets/icons",
     "lint": "bun run biome check",
     "lint:fix": "bun run biome check --write"
@@ -41,7 +42,10 @@
     "solid-js": "^1.8.0",
     "solid-sonner": "^0.3.1",
     "tailwind-merge": "^3.3.1",
+    "tree-sitter-c-sharp": "^0.23.5",
     "tree-sitter-go": "^0.25.0",
+    "tree-sitter-java": "^0.23.5",
+    "tree-sitter-php": "^0.24.2",
     "tree-sitter-python": "^0.25.0",
     "tree-sitter-ruby": "^0.23.1",
     "tree-sitter-rust": "^0.24.0",

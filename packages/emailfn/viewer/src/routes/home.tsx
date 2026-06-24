@@ -1,6 +1,6 @@
 import type { FileNode } from "../types"
 import { useElementSize } from "bagon-hooks"
-import { createEffect, createSignal, For, onMount, Show } from "solid-js"
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { createStore, unwrap } from "solid-js/store"
 import { Toaster, toast } from "solid-sonner"
 import {
@@ -22,6 +22,7 @@ import { PopoverComp } from "../components/popover"
 import { SimpleFileTree, useSimpleFileTree } from "../components/simple-file-tree"
 import { VariableEditor } from "../components/variable-editor"
 import { useThemeContext } from "../contexts/theme.context"
+import { debounce } from "../utils/debounce"
 
 export default function Home() {
   const [selectedTemplate, setSelectedTemplate] = createSignal<FileNode | null>(null)
@@ -29,9 +30,11 @@ export default function Home() {
   const [previewMode, setPreviewMode] = createSignal<"desktop" | "mobile">("desktop")
   const [previewHtml, setPreviewHtml] = createSignal<string | null>(null)
   const [previewError, setPreviewError] = createSignal<string | null>(null)
+  const [isPreviewLoading, setIsPreviewLoading] = createSignal(false)
   const [params, setParams] = createSignal<Record<string, any>>({})
   const [paramsReadyForTemplate, setParamsReadyForTemplate] = createSignal<string | null>(null)
   const { ref } = useElementSize()
+  let previewRequestId = 0
 
   const { fileStructure, expandedFolders, loadingPaths, setSelectedNode, ...fileTreeProps } =
     useSimpleFileTree({
@@ -68,16 +71,35 @@ export default function Home() {
     ws.onerror = () => {}
   })
 
+  const debouncedFetchPreview = debounce(fetchPreview, 80)
+
   createEffect(() => {
     reloadKey()
     const template = selectedTemplate()
-    if (!template) return
-    if (paramsReadyForTemplate() !== template.path) return
+    if (!template) {
+      setIsPreviewLoading(false)
+      return
+    }
+    if (paramsReadyForTemplate() !== template.path) {
+      setIsPreviewLoading(false)
+      return
+    }
 
-    fetchPreview(template.name, params())
+    const requestId = ++previewRequestId
+    setIsPreviewLoading(true)
+    debouncedFetchPreview(template.name, params(), requestId).catch((error) => {
+      if (requestId !== previewRequestId) return
+      setIsPreviewLoading(false)
+      const msg = String(error)
+      setPreviewError(msg)
+      setPreviewHtml(null)
+      toast.error(msg)
+    })
+    onCleanup(() => debouncedFetchPreview.cancel())
   })
 
-  async function fetchPreview(name: string, p: Record<string, any>) {
+  async function fetchPreview(name: string, p: Record<string, any>, requestId: number) {
+    if (requestId !== previewRequestId) return
     setPreviewError(null)
     const searchParams = new URLSearchParams()
     searchParams.set("template", name)
@@ -88,6 +110,7 @@ export default function Home() {
     try {
       const res = await fetch(`/api/render?${searchParams.toString()}`)
       const data = await res.json()
+      if (requestId !== previewRequestId) return
 
       if (data.error) {
         setPreviewError(data.error)
@@ -98,10 +121,13 @@ export default function Home() {
         setPreviewError(null)
       }
     } catch (e) {
+      if (requestId !== previewRequestId) return
       const msg = String(e)
       setPreviewError(msg)
       setPreviewHtml(null)
       toast.error(msg)
+    } finally {
+      if (requestId === previewRequestId) setIsPreviewLoading(false)
     }
   }
 
@@ -254,9 +280,20 @@ export default function Home() {
         <header class="flex shrink-0 items-center justify-between gap-4 border-b border-border bg-card/80 px-4 py-2.5 backdrop-blur-sm">
           <div class="flex min-w-0 items-center gap-2">
             <Show when={selectedTemplate()}>
-              <span class="truncate font-mono text-xs text-muted-foreground">
-                {selectedTemplate()!.name}
-              </span>
+              <div class="flex min-w-0 items-center gap-2">
+                <span class="truncate font-mono text-xs text-muted-foreground">
+                  {selectedTemplate()!.name}
+                </span>
+                <Show when={isPreviewLoading()}>
+                  <span
+                    class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                    title="Updating preview"
+                  >
+                    <IconLoading class="size-3.5 animate-spin" />
+                    <span class="hidden sm:inline">Updating</span>
+                  </span>
+                </Show>
+              </div>
             </Show>
             <Show when={!selectedTemplate()}>
               <span class="text-xs text-muted-foreground">No template selected</span>

@@ -1,14 +1,16 @@
+import { randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { ParamsSchema, RenderResult } from "../types"
 
-export type HarnessLanguage = "rust" | "dart" | "go" | "ruby" | "python"
+export type HarnessLanguage = "rust" | "dart" | "go" | "ruby" | "python" | "java" | "csharp" | "php"
 
 export type HarnessSpec = {
   language: HarnessLanguage
   extensions: string[]
   extractParams?: (filePath: string) => ParamsSchema | Promise<ParamsSchema>
+  serializeRenders?: boolean
   buildHarness(dir: string, filename: string, params: Record<string, unknown>): HarnessCommand | Promise<HarnessCommand>
 }
 
@@ -74,6 +76,24 @@ export function resetHarnessDir(dir: string, language: HarnessLanguage, child = 
   rmSync(path, { recursive: true, force: true })
   mkdirSync(path, { recursive: true })
   return path
+}
+
+export function ensureHarnessDir(dir: string, language: HarnessLanguage, child = "run") {
+  ensureHarnessGitignore(dir)
+  const path = join(dir, ".emailfn", language, child)
+  mkdirSync(path, { recursive: true })
+  return path
+}
+
+export function createHarnessRunDir(dir: string, language: HarnessLanguage, prefix = "run") {
+  ensureHarnessGitignore(dir)
+  const path = join(dir, ".emailfn", language, `${prefix}-${randomUUID()}`)
+  mkdirSync(path, { recursive: true })
+  return path
+}
+
+export function cleanupDir(path: string) {
+  rmSync(path, { recursive: true, force: true })
 }
 
 export function jsString(value: unknown) {

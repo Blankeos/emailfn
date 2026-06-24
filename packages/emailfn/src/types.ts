@@ -5,7 +5,16 @@ export type FileNode = {
   children?: FileNode[]
 }
 
-export type AdapterName = "ts" | "rust" | "dart" | "go" | "ruby" | "python"
+export type AdapterName =
+  | "ts"
+  | "rust"
+  | "dart"
+  | "go"
+  | "ruby"
+  | "python"
+  | "java"
+  | "csharp"
+  | "php"
 
 export type RenderResult = {
   html: string

@@ -37,7 +37,7 @@ emailfn dev # --dir ./src/emails
 
 ```typescript
 export type WelcomeEmailProps = {
-  /** @default "Friend" */
+  /** @example "Friend" */
   firstName: string;
 };
 
@@ -67,11 +67,11 @@ Same idea everywhere: a function (or module) that returns an HTML string. Use `-
 
 > More? Open an issue or PR for another adapter.
 >
-> Note: languages other than `.ts` are slightly convention-based, so if you do anything fancier than expected inside those files, it might not work.
+> Note: languages other than `.ts` are slightly convention-based, so if you do anything fancier than expected inside those files, live-preview might not work.
 
 ## Acknowledgements
 
-Biggest acknowledgement to [react-email](https://github.com/resend/react-email). Emailfn is literally just the simpler, smaller-scoped, multi-language version of that.
+Biggest acknowledgement to [react-email](https://github.com/resend/react-email). Emailfn is just the simpler, smaller-scoped, multi-language version of their CLI.
 
 ## License
 

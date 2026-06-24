@@ -4,6 +4,8 @@ import type { EmailAdapter, FileNode } from "../types"
 import type { HarnessSpec } from "./harness"
 import { runHarness } from "./harness"
 
+const renderQueues = new Map<string, Promise<unknown>>()
+
 export function createGeneratedHarnessAdapter(spec: HarnessSpec): EmailAdapter {
   return {
     name: spec.language,
@@ -16,10 +18,25 @@ export function createGeneratedHarnessAdapter(spec: HarnessSpec): EmailAdapter {
         return { html: "Template not found", contentType: "text/plain" }
       }
 
-      const paramsWithDefaults = spec.extractParams
-        ? applyDefaults(await spec.extractParams(emailPath), params)
-        : params
-      return runHarness(await spec.buildHarness(dir, emailPath, paramsWithDefaults))
+      const render = async () => {
+        const paramsWithDefaults = spec.extractParams
+          ? applyDefaults(await spec.extractParams(emailPath), params)
+          : params
+        return runHarness(await spec.buildHarness(dir, emailPath, paramsWithDefaults))
+      }
+
+      if (!spec.serializeRenders) return render()
+
+      const key = `${spec.language}:${dir}`
+      const previous = renderQueues.get(key) ?? Promise.resolve()
+      const next = previous.catch(() => {}).then(render)
+      renderQueues.set(
+        key,
+        next.finally(() => {
+          if (renderQueues.get(key) === next) renderQueues.delete(key)
+        })
+      )
+      return next
     },
 
     scan(dir: string): FileNode[] {

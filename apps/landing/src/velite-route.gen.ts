@@ -1,7 +1,10 @@
 export const veliteRoutes = [
+  '/docs/conventions/csharp',
   '/docs/conventions/dart',
   '/docs/conventions/go',
   '/docs/conventions',
+  '/docs/conventions/java',
+  '/docs/conventions/php',
   '/docs/conventions/python',
   '/docs/conventions/ruby',
   '/docs/conventions/rust',

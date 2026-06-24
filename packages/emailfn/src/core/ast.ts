@@ -4,7 +4,7 @@ import { Language, Parser, type Node as SyntaxNode } from "web-tree-sitter"
 
 const require = createRequire(import.meta.url)
 
-export type AstLanguage = "dart" | "go" | "python" | "ruby" | "rust"
+export type AstLanguage = "csharp" | "dart" | "go" | "java" | "php" | "python" | "ruby" | "rust"
 
 type ParsedSource = {
   source: string
@@ -13,7 +13,10 @@ type ParsedSource = {
 
 const wasmByLanguage: Record<AstLanguage, string> = {
   dart: "@winci/tree-sitter-dart/tree-sitter-dart.wasm",
+  csharp: "tree-sitter-c-sharp/tree-sitter-c_sharp.wasm",
   go: "tree-sitter-go/tree-sitter-go.wasm",
+  java: "tree-sitter-java/tree-sitter-java.wasm",
+  php: "tree-sitter-php/tree-sitter-php.wasm",
   python: "tree-sitter-python/tree-sitter-python.wasm",
   ruby: "tree-sitter-ruby/tree-sitter-ruby.wasm",
   rust: "tree-sitter-rust/tree-sitter-rust.wasm",
@@ -121,6 +124,14 @@ export function extractDocTag(docs: string, tag: "default" | "example") {
 
 export function commentsBefore(source: string, node: SyntaxNode) {
   const before = source.slice(0, node.startIndex)
+  const block = before.match(/\/\*\*([\s\S]*?)\*\/\s*$/)
+  if (block) {
+    return block[1]
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^\s*\*\s?/, "").trim())
+      .join("\n")
+  }
+
   const lines = before.split(/\r?\n/)
   const docs: string[] = []
 

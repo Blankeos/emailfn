@@ -14,6 +14,14 @@ const fixtures: Fixture[] = [
   { adapter: "rust", command: "cargo", dir: "rust-emails", expected: "<h1>Hello CARLO</h1>" },
   { adapter: "dart", command: "dart", dir: "dart-emails", expected: "<h1>Hello CARLO</h1>" },
   { adapter: "go", command: "go", dir: "go-emails", expected: "<h1>Hello CARLO</h1>" },
+  { adapter: "java", command: "javac", dir: "java-emails", expected: "<h1>Hello CARLO</h1>" },
+  {
+    adapter: "csharp",
+    command: "dotnet",
+    dir: "csharp-emails",
+    expected: "<h1>Hello CARLO</h1>",
+  },
+  { adapter: "php", command: "php", dir: "php-emails", expected: "<h1>Hello CARLO</h1>" },
   { adapter: "ruby", command: "ruby", dir: "ruby-emails", expected: "<h1>Hello CARLO</h1>" },
   {
     adapter: "python",
