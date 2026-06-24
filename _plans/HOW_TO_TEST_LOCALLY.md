@@ -1,6 +1,8 @@
 # How to test Emailfn locally
 
-## Best dev setup: install the local package globally with Bun
+## Make the real `emailfn` command point at local source
+
+Use Bun's local package linking. This gives you a real `emailfn` command without publishing or manually symlinking.
 
 From the package directory:
 
@@ -9,20 +11,24 @@ cd /Users/carlo/Desktop/Projects/email-thing/packages/emailfn
 bun link
 ```
 
-Then from anywhere:
+Then link that package globally:
 
 ```bash
-bun link @emailfn/cli
+bun link emailfn
 ```
 
-Now the `emailfn` command should resolve to your local package:
+Now check that the command exists:
 
 ```bash
 which emailfn
-emailfn dev --adapter rust --dir /Users/carlo/Desktop/Projects/email-thing/_checks/rust-emails
+emailfn dev --help
 ```
 
-From inside the repo root, you can use relative fixture paths:
+The local `emailfn` command runs `packages/emailfn/src/cli.ts`, so source edits are picked up without rebuilding the compiled binary.
+
+## Test the fixture folders
+
+From inside the repo root:
 
 ```bash
 emailfn dev --adapter rust --dir _checks/rust-emails
@@ -30,6 +36,12 @@ emailfn dev --adapter dart --dir _checks/dart-emails
 emailfn dev --adapter go --dir _checks/go-emails
 emailfn dev --adapter ruby --dir _checks/ruby-emails
 emailfn dev --adapter python --dir _checks/python-emails
+```
+
+Or from anywhere, use absolute paths:
+
+```bash
+emailfn dev --adapter rust --dir /Users/carlo/Desktop/Projects/email-thing/_checks/rust-emails
 ```
 
 Then open:
@@ -44,24 +56,9 @@ If port `3333` is busy:
 emailfn dev --adapter rust --dir _checks/rust-emails --port 3334
 ```
 
-## Important: rebuild after CLI source edits
+## One-off command without linking
 
-The package `bin` points at the compiled binary:
-
-```txt
-packages/emailfn/emailfn
-```
-
-So after editing CLI source, rebuild before testing through the global `emailfn` command:
-
-```bash
-cd /Users/carlo/Desktop/Projects/email-thing
-bun run --filter @emailfn/cli build
-```
-
-## One-off command without global install
-
-If you want to run source directly without linking/installing:
+If you do not want to install/link anything:
 
 ```bash
 bun run packages/emailfn/src/cli.ts dev --adapter rust --dir _checks/rust-emails
@@ -75,22 +72,31 @@ This renders the `welcome` template in every `_checks/*-emails` fixture and skip
 bun run _checks/smoke-language-adapters.ts
 ```
 
-## Alternative: install globally from the local package path
+## Build the standalone binary
 
-You can also try Bun's global install from the local package directory:
+This creates `packages/emailfn/emailfn` as a compiled binary snapshot:
 
 ```bash
-cd /Users/carlo/Desktop/Projects/email-thing/packages/emailfn
+bun run --filter emailfn build
+```
+
+Run it directly:
+
+```bash
+./packages/emailfn/emailfn dev --adapter rust --dir _checks/rust-emails
+```
+
+Use this for testing the packaged binary. For regular dev, prefer `bun link` above because it runs local source.
+
+## About `bun install --global .`
+
+Do not use this here right now:
+
+```bash
 bun install --global .
 ```
 
-Then test:
-
-```bash
-emailfn dev --adapter rust --dir /Users/carlo/Desktop/Projects/email-thing/_checks/rust-emails
-```
-
-If that does not expose `emailfn`, use the `bun link` workflow above.
+It currently errors with a dependency loop for this workspace/package setup. Use `bun link` instead.
 
 ## Required toolchains
 

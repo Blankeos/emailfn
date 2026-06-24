@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { RenderResult } from "../types"
@@ -9,6 +9,22 @@ export type HarnessSpec = {
   language: HarnessLanguage
   extensions: string[]
   buildHarness(dir: string, filename: string, params: Record<string, unknown>): HarnessCommand
+}
+
+function ensureHarnessGitignore(dir: string) {
+  const path = join(dir, ".gitignore")
+  const entry = ".emailfn/"
+
+  if (!existsSync(path)) {
+    writeFileSync(path, `${entry}\n`)
+    return
+  }
+
+  const current = readFileSync(path, "utf8")
+  if (current.split(/\r?\n/).some((line) => line.trim() === entry)) return
+
+  const prefix = current.endsWith("\n") || current.length === 0 ? current : `${current}\n`
+  writeFileSync(path, `${prefix}${entry}\n`)
 }
 
 type HarnessCommand = {
@@ -43,6 +59,7 @@ export function writeHarness(
   filename: string,
   content: string
 ) {
+  ensureHarnessGitignore(dir)
   const harnessDir = join(dir, ".emailfn", language)
   const path = join(harnessDir, filename)
   mkdirSync(dirname(path), { recursive: true })
@@ -51,6 +68,7 @@ export function writeHarness(
 }
 
 export function resetHarnessDir(dir: string, language: HarnessLanguage, child = "run") {
+  ensureHarnessGitignore(dir)
   const path = join(dir, ".emailfn", language, child)
   rmSync(path, { recursive: true, force: true })
   mkdirSync(path, { recursive: true })

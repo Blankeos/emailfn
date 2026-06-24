@@ -59,7 +59,7 @@ export default function welcome(params: WelcomeEmailProps) {
 Same idea everywhere: a function (or module) that returns an HTML string. Use `--adapter` when your templates aren’t TypeScript.
 
 - [x] 💙 **TypeScript** — default; Bun runs `.ts` directly, `*Props` + `@default` power the variable editor (Most-supported)
-- [x] 🦀 **Rust** — `.rs` templates via generated harness
+- [x] 🦀 **Rust** — `.rs` templates via generated harness (Note: slower preview usually)
 - [x] 🐍 **Python** — `.py` templates via generated harness
 - [x] 🐹 **Go** — `.go` templates via generated harness
 - [x] 💎 **Ruby** — `.rb` templates via generated harness

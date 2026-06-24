@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "workspaces": {
     "": {
-      "name": "@emailmaker/cli",
+      "name": "emailfn",
       "dependencies": {
         "@kobalte/core": "^0.13.11",
         "@solidjs/router": "^0.13.0",

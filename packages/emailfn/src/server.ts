@@ -1,4 +1,6 @@
-import { join } from "node:path"
+import { existsSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import chokidar from "chokidar"
 import crossws from "crossws/adapters/bun"
 import nodemailer from "nodemailer"
@@ -8,6 +10,24 @@ import { serveStatic } from "./core/staticServe"
 import type { EmailAdapter, ParamsSchema } from "./types"
 
 const clients = new Set<any>()
+
+function resolveViewerDistPath() {
+  const moduleDir = dirname(fileURLToPath(import.meta.url))
+  const candidates = [
+    // Running the compiled binary next to the built viewer dist.
+    join(dirname(process.execPath), "dist"),
+    // Running from source with `bun run src/cli.ts`.
+    join(dirname(moduleDir), "dist"),
+    // Running the compiled binary at `packages/emailfn/emailfn` from repo root.
+    join(process.cwd(), "packages/emailfn/dist"),
+    // Running from the package directory.
+    join(process.cwd(), "dist"),
+  ]
+
+  return candidates.find((path) => existsSync(join(path, "index.html"))) ?? candidates[0]
+}
+
+const viewerDistPath = resolveViewerDistPath()
 
 export async function startServer(dir: string, port: number, adapter: EmailAdapter) {
   const ws = crossws({
@@ -202,8 +222,7 @@ export async function startServer(dir: string, port: number, adapter: EmailAdapt
       }
 
       // Serve static viewer files
-      const distPath = join(process.cwd(), "dist")
-      const staticResult = serveStatic(distPath, url.pathname)
+      const staticResult = serveStatic(viewerDistPath, url.pathname)
       if (staticResult) return staticResult
 
       return new Response("Not found", { status: 404 })

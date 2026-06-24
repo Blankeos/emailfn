@@ -1,5 +1,6 @@
 import './helpers.dart';
 
 String render(Map<String, dynamic> props) {
-  return '<h1>Hello ${shout(props['name'] as String)}</h1>';
+  final name = props['name'] as String? ?? 'friend';
+  return '<h1>Hello ${shout(name)}</h1>';
 }
