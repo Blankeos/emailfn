@@ -2,11 +2,10 @@ package main
 
 import "fmt"
 
-func RenderWelcome(props map[string]any) (string, error) {
-	name, _ := props["name"].(string)
-	if name == "" {
-		name = "friend"
-	}
+type WelcomeProps struct {
+	Name string `json:"name" default:"friend"`
+}
 
-	return fmt.Sprintf("<h1>Hello %s</h1>", shout(name)), nil
+func RenderWelcome(props WelcomeProps) (string, error) {
+	return fmt.Sprintf("<h1>Hello %s</h1>", shout(props.Name)), nil
 }

@@ -1,4 +1,5 @@
 import { findEmailFile, getEmailFiles, hasRenderFunction } from "../core/fileTree"
+import { applyDefaults } from "../core/params"
 import type { EmailAdapter, FileNode } from "../types"
 import type { HarnessSpec } from "./harness"
 import { runHarness } from "./harness"
@@ -7,6 +8,7 @@ export function createGeneratedHarnessAdapter(spec: HarnessSpec): EmailAdapter {
   return {
     name: spec.language,
     extensions: spec.extensions,
+    extractParams: spec.extractParams,
 
     async render(dir: string, filename: string, params: Record<string, unknown>) {
       const emailPath = findEmailFile(dir, filename, this.extensions, hasRenderFunction)
@@ -14,7 +16,10 @@ export function createGeneratedHarnessAdapter(spec: HarnessSpec): EmailAdapter {
         return { html: "Template not found", contentType: "text/plain" }
       }
 
-      return runHarness(spec.buildHarness(dir, emailPath, params))
+      const paramsWithDefaults = spec.extractParams
+        ? applyDefaults(spec.extractParams(emailPath), params)
+        : params
+      return runHarness(spec.buildHarness(dir, emailPath, paramsWithDefaults))
     },
 
     scan(dir: string): FileNode[] {

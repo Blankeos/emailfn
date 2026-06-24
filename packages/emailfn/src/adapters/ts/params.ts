@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { Project, SyntaxKind } from "ts-morph"
+import { parseDefaultValue } from "../../core/params"
 import type { ParamsSchema, ParamDef } from "../../types"
 
 // Reuse project across calls for performance
@@ -89,15 +90,3 @@ function mapTsTypeToJs(tsType: string): "string" | "number" | "boolean" {
   return "string"
 }
 
-function parseDefaultValue(raw: string, jsType: "string" | "number" | "boolean"): string | number | boolean {
-  const trimmed = raw.trim()
-  if (jsType === "boolean") {
-    return trimmed === "true"
-  }
-  if (jsType === "number") {
-    const num = Number(trimmed)
-    return Number.isNaN(num) ? trimmed : num
-  }
-  // Allow either @default Friend or @default "Friend"
-  return trimmed.replace(/^['\"]|['\"]$/g, "")
-}

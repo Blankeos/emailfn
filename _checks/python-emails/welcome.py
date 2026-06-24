@@ -1,5 +1,5 @@
 from helpers import shout
 
 
-def render(props):
-    return f"<h1>Hello {shout(props.get('name', 'friend'))}</h1>"
+def render(name: str = "friend"):
+    return f"<h1>Hello {shout(name)}</h1>"

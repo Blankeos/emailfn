@@ -1,13 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
-import type { RenderResult } from "../types"
+import type { ParamsSchema, RenderResult } from "../types"
 
 export type HarnessLanguage = "rust" | "dart" | "go" | "ruby" | "python"
 
 export type HarnessSpec = {
   language: HarnessLanguage
   extensions: string[]
+  extractParams?: (filePath: string) => ParamsSchema
   buildHarness(dir: string, filename: string, params: Record<string, unknown>): HarnessCommand
 }
 

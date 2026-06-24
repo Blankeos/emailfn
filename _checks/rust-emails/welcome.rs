@@ -3,12 +3,8 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Props {
-    #[serde(default = "default_name")]
+    /// @default "friend"
     pub name: String,
-}
-
-fn default_name() -> String {
-    "friend".to_string()
 }
 
 pub fn render(props: Props) -> String {

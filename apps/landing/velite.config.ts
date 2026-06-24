@@ -21,7 +21,7 @@ export default defineConfig({
   collections: {
     docs: {
       name: "Docs",
-      pattern: "**/docs/**/*.mdx",
+      pattern: "**/docs/**/*.{md,mdx}",
       schema: s
         .object({
           slug: s.path(),

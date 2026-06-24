@@ -1,12 +1,16 @@
 import { createGeneratedHarnessAdapter } from "../generated"
 import { jsString, posixRelative, writeHarness } from "../harness"
+import { extractRubyParams } from "../params"
 
 export const rubyAdapter = createGeneratedHarnessAdapter({
   language: "ruby",
   extensions: [".rb"],
+  extractParams: extractRubyParams,
 
   buildHarness(dir, emailPath, params) {
     const harnessDir = `${dir}/.emailfn/ruby`
+    const schema = extractRubyParams(emailPath)
+    const renderCall = Object.keys(schema).length > 0 ? "render(**props.transform_keys(&:to_sym))" : "render(props)"
     const harnessPath = writeHarness(
       dir,
       "ruby",
@@ -17,7 +21,7 @@ $LOAD_PATH.unshift(File.dirname(email_path))
 load email_path
 
 props = JSON.parse(STDIN.read)
-html = render(props)
+html = ${renderCall}
 puts JSON.generate({ html: html })
 `
     )

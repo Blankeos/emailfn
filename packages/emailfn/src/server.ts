@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url"
 import chokidar from "chokidar"
 import crossws from "crossws/adapters/bun"
 import nodemailer from "nodemailer"
-import { extractParams } from "./adapters/ts/params"
 import { findEmailFile } from "./core/fileTree"
+import { applyDefaults } from "./core/params"
 import { serveStatic } from "./core/staticServe"
 import type { EmailAdapter, ParamsSchema } from "./types"
 
@@ -25,6 +25,31 @@ function resolveViewerDistPath() {
   ]
 
   return candidates.find((path) => existsSync(join(path, "index.html"))) ?? candidates[0]
+}
+
+function getParamsWithDefaults(
+  dir: string,
+  adapter: EmailAdapter,
+  filename: string,
+  params: Record<string, unknown>
+) {
+  if (!adapter.extractParams) return params
+  const emailPath = findEmailFile(dir, filename, adapter.extensions)
+  if (!emailPath) return params
+  return applyDefaults(adapter.extractParams(emailPath), params)
+}
+
+function parseQueryParamValue(value: string): unknown {
+  if (value === "") return ""
+
+  try {
+    return JSON.parse(value)
+  } catch {
+    if (value === "true") return true
+    if (value === "false") return false
+    if (/^-?\d+(?:\.\d+)?$/.test(value)) return Number(value)
+    return value
+  }
 }
 
 const viewerDistPath = resolveViewerDistPath()
@@ -94,7 +119,7 @@ export async function startServer(dir: string, port: number, adapter: EmailAdapt
             })
           }
 
-          const schema: ParamsSchema = adapter.name === "ts" ? extractParams(emailPath) : {}
+          const schema: ParamsSchema = adapter.extractParams?.(emailPath) ?? {}
           return new Response(JSON.stringify(schema), {
             headers: { "Content-Type": "application/json" },
           })
@@ -120,17 +145,11 @@ export async function startServer(dir: string, port: number, adapter: EmailAdapt
           const params: Record<string, unknown> = {}
           for (const [key, value] of url.searchParams) {
             if (key === "template" || key === "r") continue
-            try {
-              params[key] = JSON.parse(value)
-            } catch {
-              if (value === "true") params[key] = true
-              else if (value === "false") params[key] = false
-              else if (!Number.isNaN(Number(value))) params[key] = Number(value)
-              else params[key] = value
-            }
+            params[key] = parseQueryParamValue(value)
           }
 
-          const result = await adapter.render(dir, filename, params)
+          const paramsWithDefaults = getParamsWithDefaults(dir, adapter, filename, params)
+          const result = await adapter.render(dir, filename, paramsWithDefaults)
           return new Response(JSON.stringify({ html: result.html }), {
             headers: { "Content-Type": "application/json" },
           })
@@ -162,7 +181,8 @@ export async function startServer(dir: string, port: number, adapter: EmailAdapt
             return jsonResponse({ error: "Enter a valid recipient email" }, 400)
           }
 
-          const result = await adapter.render(dir, body.template, body.params ?? {})
+          const paramsWithDefaults = getParamsWithDefaults(dir, adapter, body.template, body.params ?? {})
+          const result = await adapter.render(dir, body.template, paramsWithDefaults)
           const testAccount = await nodemailer.createTestAccount()
           const transporter = nodemailer.createTransport({
             host: testAccount.smtp.host,
@@ -199,17 +219,11 @@ export async function startServer(dir: string, port: number, adapter: EmailAdapt
         try {
           const params: Record<string, unknown> = {}
           for (const [key, value] of url.searchParams) {
-            try {
-              params[key] = JSON.parse(value)
-            } catch {
-              if (value === "true") params[key] = true
-              else if (value === "false") params[key] = false
-              else if (!Number.isNaN(Number(value))) params[key] = Number(value)
-              else params[key] = value
-            }
+            params[key] = parseQueryParamValue(value)
           }
 
-          const result = await adapter.render(dir, filename, params)
+          const paramsWithDefaults = getParamsWithDefaults(dir, adapter, filename, params)
+          const result = await adapter.render(dir, filename, paramsWithDefaults)
           return new Response(result.html, {
             headers: { "Content-Type": result.contentType ?? "text/html" },
           })
@@ -239,4 +253,29 @@ function jsonResponse(data: unknown, status = 200) {
     status,
     headers: { "Content-Type": "application/json" },
   })
+}
+
+function parseQueryParamValue(value: string): unknown {
+  if (value === "") return ""
+
+  try {
+    return JSON.parse(value)
+  } catch {
+    if (value === "true") return true
+    if (value === "false") return false
+    if (!Number.isNaN(Number(value))) return Number(value)
+    return value
+  }
+}
+
+function getParamsWithDefaults(
+  dir: string,
+  adapter: EmailAdapter,
+  filename: string,
+  params: Record<string, unknown>
+) {
+  if (!adapter.extractParams) return params
+  const emailPath = findEmailFile(dir, filename, adapter.extensions)
+  if (!emailPath) return params
+  return applyDefaults(adapter.extractParams(emailPath), params)
 }

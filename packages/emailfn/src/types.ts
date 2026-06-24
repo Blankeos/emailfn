@@ -17,6 +17,8 @@ export interface EmailAdapter {
   name: AdapterName
   /** File extensions this adapter handles */
   extensions: string[]
+  /** Extract a template's parameter schema, when supported */
+  extractParams?(filePath: string): ParamsSchema
   /** Render an email by filename and params */
   render(dir: string, filename: string, params: Record<string, unknown>): Promise<RenderResult>
   /** Scan directory for template files */

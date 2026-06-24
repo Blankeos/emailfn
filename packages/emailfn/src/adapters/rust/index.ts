@@ -8,6 +8,7 @@ import {
   templateNameFromPath,
   writeHarness,
 } from "../harness"
+import { extractRustParams } from "../params"
 
 function rustString(value: string) {
   return JSON.stringify(value)
@@ -23,6 +24,7 @@ function rootRustFiles(dir: string) {
 export const rustAdapter = createGeneratedHarnessAdapter({
   language: "rust",
   extensions: [".rs"],
+  extractParams: extractRustParams,
 
   buildHarness(dir, emailPath, params) {
     const files = rootRustFiles(dir)

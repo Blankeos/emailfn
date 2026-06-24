@@ -6,14 +6,18 @@ import {
   templateNameFromPath,
   writeHarness,
 } from "../harness"
+import { extractPythonParams } from "../params"
 
 export const pythonAdapter = createGeneratedHarnessAdapter({
   language: "python",
   extensions: [".py"],
+  extractParams: extractPythonParams,
 
   buildHarness(dir, emailPath, params) {
     const moduleName = safeModuleName(templateNameFromPath(emailPath))
     const harnessDir = `${dir}/.emailfn/python`
+    const schema = extractPythonParams(emailPath)
+    const renderCall = Object.keys(schema).length > 0 ? "module.render(**props)" : "module.render(props)"
     const harnessPath = writeHarness(
       dir,
       "python",
@@ -29,7 +33,7 @@ spec = importlib.util.spec_from_file_location(${jsString(moduleName)}, module_pa
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 props = json.loads(sys.stdin.read() or '{}')
-html = module.render(props)
+html = ${renderCall}
 print(json.dumps({'html': html}))
 `
     )

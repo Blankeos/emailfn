@@ -1,7 +1,8 @@
-import { cpSync, existsSync, readdirSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { extname, join, relative } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
 import { jsString, pascalCase, resetHarnessDir, templateNameFromPath } from "../harness"
+import { extractGoParams } from "../params"
 
 function rootGoFiles(dir: string) {
   return readdirSync(dir)
@@ -13,11 +14,14 @@ function rootGoFiles(dir: string) {
 export const goAdapter = createGeneratedHarnessAdapter({
   language: "go",
   extensions: [".go"],
+  extractParams: extractGoParams,
 
   buildHarness(dir, emailPath, params) {
     const runDir = resetHarnessDir(dir, "go")
     const files = rootGoFiles(dir)
     const selectedFunc = `Render${pascalCase(templateNameFromPath(emailPath))}`
+    const schema = extractGoParams(emailPath)
+    const propsType = Object.keys(schema).length > 0 ? findGoRenderPropsType(emailPath, selectedFunc) : "map[string]any"
 
     for (const file of files) {
       cpSync(file.path, join(runDir, `${file.name}.go`))
@@ -51,7 +55,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	var props map[string]any
+	var props ${propsType}
 	if err := json.Unmarshal(input, &props); err != nil {
 		panic(err)
 	}
@@ -75,3 +79,8 @@ func main() {
     }
   },
 })
+
+function findGoRenderPropsType(emailPath: string, renderName: string) {
+  const source = readFileSync(emailPath, "utf8")
+  return source.match(new RegExp(`func\\s+${renderName}\\s*\\(\\s*\\w+\\s+([A-Za-z_][\\w]*)`))?.[1] ?? "Props"
+}
