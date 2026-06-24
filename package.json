@@ -1,5 +1,5 @@
 {
-  "name": "emailmaker",
+  "name": "emailfn",
   "type": "module",
   "private": true,
   "workspaces": [
@@ -7,10 +7,10 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:landing": "bun run --filter @emailmaker/landing dev",
-    "dev": "bun run --filter @emailmaker/cli dev",
-    "build": "bun run --filter @emailmaker/cli build && bun run --filter landing build",
-    "package": "bun run --filter @emailmaker/cli build && bun build packages/emailmaker-cli/src/cli.ts --compile --outfile emailmaker",
+    "dev:landing": "bun run --filter @emailfn/landing dev",
+    "dev": "bun run --filter @emailfn/cli dev",
+    "build": "bun run --filter @emailfn/cli build && bun run --filter landing build",
+    "package": "bun run --filter @emailfn/cli build && bun build packages/emailfn/src/cli.ts --compile --outfile emailfn",
     "start": "bun run --filter landing preview",
     "cleanmodule": "rm -rf node_modules */*/node_modules && bun install"
   },

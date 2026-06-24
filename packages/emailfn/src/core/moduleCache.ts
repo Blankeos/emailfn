@@ -3,7 +3,3 @@ export async function loadModule(path: string) {
   const mod = await import(`${path}?${Date.now()}`)
   return mod
 }
-
-export function invalidateCache() {
-  // No need for cache since we bust with timestamp
-}

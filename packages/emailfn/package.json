@@ -1,14 +1,14 @@
 {
-  "name": "@emailmaker/cli",
+  "name": "@emailfn/cli",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/cli.js",
   "bin": {
-    "emailmaker": "dist/cli.js"
+    "emailfn": "dist/cli.js"
   },
   "scripts": {
     "build": "bun run build:vite && bun run build:bin",
-    "build:bin": "bun build src/cli.ts --compile --outfile emailmaker",
+    "build:bin": "bun build src/cli.ts --compile --outfile emailfn",
     "build:vite": "vite build viewer",
     "dev": "concurrently --raw \"bun run dev:vite\" \"bun run dev:cli\"",
     "dev:vite": "nodemon --quiet --watch viewer/src --ext '*' --exec \"vite build viewer\"",

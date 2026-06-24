@@ -28,10 +28,10 @@ export default function Page() {
           <div class="rounded-xl border bg-card p-6">
             <div class="flex items-center gap-4">
               <code class="flex w-max flex-1 items-center justify-center gap-2 rounded-lg bg-muted px-4 py-2 text-sm">
-                npx emailmaker dev --dir src/server/lib/emails
+                npx emailfn dev --dir src/server/lib/emails
                 <button
                   class="transition active:scale-95"
-                  onClick={() => copy("npx emailmaker dev --dir src/server/lib/emails")}
+                  onClick={() => copy("npx emailfn dev --dir src/server/lib/emails")}
                 >
                   {copied() ? <IconCheck /> : <IconCopy />}
                 </button>
