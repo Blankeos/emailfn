@@ -1,0 +1,77 @@
+import { cpSync, existsSync, readdirSync, writeFileSync } from "node:fs"
+import { extname, join, relative } from "node:path"
+import { createGeneratedHarnessAdapter } from "../generated"
+import { jsString, pascalCase, resetHarnessDir, templateNameFromPath } from "../harness"
+
+function rootGoFiles(dir: string) {
+  return readdirSync(dir)
+    .filter((item) => extname(item) === ".go")
+    .sort()
+    .map((item) => ({ name: templateNameFromPath(item), path: join(dir, item) }))
+}
+
+export const goAdapter = createGeneratedHarnessAdapter({
+  language: "go",
+  extensions: [".go"],
+
+  buildHarness(dir, emailPath, params) {
+    const runDir = resetHarnessDir(dir, "go")
+    const files = rootGoFiles(dir)
+    const selectedFunc = `Render${pascalCase(templateNameFromPath(emailPath))}`
+
+    for (const file of files) {
+      cpSync(file.path, join(runDir, `${file.name}.go`))
+    }
+
+    const goMod = existsSync(join(dir, "go.mod"))
+      ? `module emailfn_generated
+
+go 1.22
+
+replace emails => ${relative(runDir, dir) || "."}
+`
+      : `module emailfn_generated
+
+go 1.22
+`
+    writeFileSync(join(runDir, "go.mod"), goMod)
+    writeFileSync(
+      join(runDir, "emailfn_main.go"),
+      `package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+)
+
+func main() {
+	input, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		panic(err)
+	}
+	var props map[string]any
+	if err := json.Unmarshal(input, &props); err != nil {
+		panic(err)
+	}
+	html, err := ${selectedFunc}(props)
+	if err != nil {
+		panic(err)
+	}
+	response, err := json.Marshal(map[string]string{"html": html})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(response))
+}
+`
+    )
+
+    return {
+      command: ["go", "run", "."],
+      cwd: runDir,
+      stdin: jsString(params),
+    }
+  },
+})

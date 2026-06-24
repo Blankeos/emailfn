@@ -22,7 +22,7 @@ export function getEmailFiles(dir: string, extensions: string[]): FileNode[] {
           })
         }
       } else if (extensions.includes(extname(item))) {
-        const noExtName = item.replace(/\.(ts)$/, "")
+        const noExtName = item.slice(0, -extname(item).length)
         nodes.push({
           name: noExtName,
           path: `/${noExtName}`,
@@ -48,7 +48,7 @@ export function findEmailFile(dir: string, filename: string, extensions: string[
         if (found) return found
       } else if (
         extensions.includes(extname(item)) &&
-        item.replace(/\.(ts)$/, "") === filename
+        item.slice(0, -extname(item).length) === filename
       ) {
         return fullPath
       }

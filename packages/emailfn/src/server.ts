@@ -1,18 +1,15 @@
 import { join } from "node:path"
-import crossws from "crossws/adapters/bun"
 import chokidar from "chokidar"
+import crossws from "crossws/adapters/bun"
 import nodemailer from "nodemailer"
-import { serveStatic } from "./core/staticServe"
-import { findEmailFile } from "./core/fileTree"
-import { tsAdapter } from "./adapters/ts/index"
 import { extractParams } from "./adapters/ts/params"
-import type { ParamsSchema } from "./types"
+import { findEmailFile } from "./core/fileTree"
+import { serveStatic } from "./core/staticServe"
+import type { EmailAdapter, ParamsSchema } from "./types"
 
 const clients = new Set<any>()
 
-export async function startServer(dir: string, port: number) {
-  const adapter = tsAdapter
-
+export async function startServer(dir: string, port: number, adapter: EmailAdapter) {
   const ws = crossws({
     hooks: {
       open(peer) {
@@ -26,7 +23,7 @@ export async function startServer(dir: string, port: number) {
 
   // Watch for file changes → HMR reload
   const watcher = chokidar.watch(dir, {
-    ignored: /(^|[\/\\])\../,
+    ignored: /(^|[/\\])\../,
     persistent: true,
   })
   watcher.on("change", () => broadcast("reload"))
@@ -77,7 +74,7 @@ export async function startServer(dir: string, port: number) {
             })
           }
 
-          const schema: ParamsSchema = extractParams(emailPath)
+          const schema: ParamsSchema = adapter.name === "ts" ? extractParams(emailPath) : {}
           return new Response(JSON.stringify(schema), {
             headers: { "Content-Type": "application/json" },
           })
@@ -215,6 +212,7 @@ export async function startServer(dir: string, port: number) {
 
   console.log(`✨ Emailfn running on http://localhost:${port}`)
   console.log(`📂 Watching: ${dir}`)
+  console.log(`🔌 Adapter: ${adapter.name}`)
 }
 
 function jsonResponse(data: unknown, status = 200) {

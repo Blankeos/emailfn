@@ -1,0 +1,121 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
+import { fileURLToPath } from "node:url"
+import type { RenderResult } from "../types"
+
+export type HarnessLanguage = "rust" | "dart" | "go" | "ruby" | "python"
+
+export type HarnessSpec = {
+  language: HarnessLanguage
+  extensions: string[]
+  buildHarness(dir: string, filename: string, params: Record<string, unknown>): HarnessCommand
+}
+
+type HarnessCommand = {
+  command: string[]
+  cwd?: string
+  stdin?: string
+  cleanup?: () => void
+}
+
+export function templateNameFromPath(filePath: string) {
+  return basename(filePath, extname(filePath))
+}
+
+export function safeModuleName(name: string) {
+  const safe = name.replace(/[^a-zA-Z0-9_]/g, "_")
+  return /^[a-zA-Z_]/.test(safe) ? safe : `_${safe}`
+}
+
+export function pascalCase(name: string) {
+  return name
+    .replace(/[^a-zA-Z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("")
+}
+
+export function writeHarness(
+  dir: string,
+  language: HarnessLanguage,
+  filename: string,
+  content: string
+) {
+  const harnessDir = join(dir, ".emailfn", language)
+  const path = join(harnessDir, filename)
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, content)
+  return path
+}
+
+export function resetHarnessDir(dir: string, language: HarnessLanguage, child = "run") {
+  const path = join(dir, ".emailfn", language, child)
+  rmSync(path, { recursive: true, force: true })
+  mkdirSync(path, { recursive: true })
+  return path
+}
+
+export function jsString(value: unknown) {
+  return JSON.stringify(value)
+}
+
+export function posixRelative(fromDir: string, toPath: string) {
+  const rel = relative(fromDir, toPath).split(sep).join("/")
+  return rel.startsWith(".") ? rel : `./${rel}`
+}
+
+export function absolutePath(path: string) {
+  return resolve(path).split(sep).join("/")
+}
+
+export async function runHarness(command: HarnessCommand): Promise<RenderResult> {
+  const proc = Bun.spawn(command.command, {
+    cwd: command.cwd,
+    stdin: command.stdin === undefined ? "ignore" : "pipe",
+    stdout: "pipe",
+    stderr: "pipe",
+  })
+
+  if (command.stdin !== undefined) {
+    proc.stdin?.write(command.stdin)
+    proc.stdin?.end()
+  }
+
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ])
+
+  command.cleanup?.()
+
+  if (exitCode !== 0) {
+    throw new Error(
+      stderr.trim() || stdout.trim() || `${command.command[0]} exited with ${exitCode}`
+    )
+  }
+
+  const raw = stdout.trim()
+  if (!raw) return { html: "" }
+
+  try {
+    const parsed = JSON.parse(raw) as { html?: unknown; error?: unknown; contentType?: unknown }
+    if (parsed.error) throw new Error(String(parsed.error))
+    if (typeof parsed.html !== "string") {
+      throw new Error(`Renderer response must include a string html field. Got: ${raw}`)
+    }
+    return {
+      html: parsed.html,
+      contentType: typeof parsed.contentType === "string" ? parsed.contentType : undefined,
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Renderer response")) throw error
+    return { html: raw }
+  }
+}
+
+export function cliDirname(importMetaUrl: string) {
+  return dirname(fileURLToPath(importMetaUrl))
+}

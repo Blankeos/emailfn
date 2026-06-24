@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 
-import { existsSync } from "fs"
-import { resolve } from "path"
-import { parseArgs } from "util"
+import { existsSync } from "node:fs"
+import { resolve } from "node:path"
+import { parseArgs } from "node:util"
+import { getAdapter } from "./adapters/index"
 import { startServer } from "./server"
 
 async function main() {
@@ -19,6 +20,11 @@ async function main() {
         short: "p",
         default: "3333",
       },
+      adapter: {
+        type: "string",
+        short: "a",
+        default: "ts",
+      },
     },
     allowPositionals: true,
   })
@@ -31,12 +37,15 @@ async function main() {
       process.exit(1)
     }
     const port = parseInt(values.port as string, 10)
+    const adapter = getAdapter(values.adapter as string)
     process.env.EMAILFN_DEV = "true"
-    await startServer(dir, port)
+    await startServer(dir, port, adapter)
   } else if (positionals[0] === "build") {
-    console.log("ℹ️  TypeScript adapter doesn't need a build step (Bun runs .ts directly).")
+    console.log("ℹ️  emailfn dev generates language harnesses on demand; no standalone build yet.")
   } else {
-    console.log("Usage: emailfn dev [--dir ./src/emails] [--port 3333]")
+    console.log(
+      "Usage: emailfn dev [--dir ./src/emails] [--port 3333] [--adapter ts|rust|dart|go|ruby|python]"
+    )
     console.log("       emailfn build")
   }
 }
