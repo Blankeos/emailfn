@@ -128,33 +128,53 @@ export default function Home() {
 
   const { toggleTheme, inferredTheme } = useThemeContext()
 
-  const [emailStreamParts, setEmailStreamParts] = createStore<{ type: string; text: string }[]>([])
+  const [recipientEmail, setRecipientEmail] = createSignal("")
+  const [emailSubject, setEmailSubject] = createSignal("Test email")
+  const [isSendingEmail, setIsSendingEmail] = createSignal(false)
+  const [emailStreamParts, setEmailStreamParts] = createStore<{ type: string; text: string; url?: string }[]>([])
 
-  onMount(() => {
-    setTimeout(() => {
-      setEmailStreamParts([{ type: "info", text: "Credentials obtained, sending message..." }])
-    }, 1000)
+  async function sendTestEmail() {
+    const template = selectedTemplate()
+    if (!template) {
+      toast.error("Select a template first")
+      return
+    }
 
-    setTimeout(() => {
-      setEmailStreamParts((parts) => [
-        ...parts,
-        {
-          type: "success",
-          text: "Message sent: b658f8ca-6296-ccf4-8306-87d57a0b4321@example.com",
-        },
+    setIsSendingEmail(true)
+    setEmailStreamParts([{ type: "info", text: "Creating Ethereal inbox and rendering template..." }])
+
+    try {
+      const res = await fetch("/api/send-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          template: template.name,
+          to: recipientEmail(),
+          subject: emailSubject(),
+          params: params(),
+        }),
+      })
+      const data = await res.json()
+
+      if (!res.ok || data.error) {
+        throw new Error(data.error || "Failed to send test email")
+      }
+
+      setEmailStreamParts([
+        { type: "success", text: `Message sent: ${data.messageId}` },
+        ...(data.previewUrl
+          ? [{ type: "url", text: "Preview URL", url: data.previewUrl }]
+          : [{ type: "info", text: "Ethereal did not return a preview URL." }]),
       ])
-    }, 2000)
-
-    setTimeout(() => {
-      setEmailStreamParts((parts) => [
-        ...parts,
-        {
-          type: "url",
-          text: "Preview URL: https://ethereal.email/message/WaPu7QsssRQCysQBWaPu7nSCFzXO",
-        },
-      ])
-    }, 3000)
-  })
+      toast.success("Test email sent")
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      setEmailStreamParts([{ type: "error", text: message }])
+      toast.error(message)
+    } finally {
+      setIsSendingEmail(false)
+    }
+  }
 
   return (
     <div class="flex h-screen bg-background text-foreground">
@@ -270,25 +290,35 @@ export default function Home() {
                   <div class="space-y-1">
                     <h3 class="text-sm font-semibold tracking-tight">Send test email</h3>
                     <p class="text-xs text-muted-foreground">
-                      Deliver a rendered copy using your local SMTP settings.
+                      Zero setup: emailfn creates a temporary Ethereal inbox for each send.
                     </p>
                   </div>
                   <div class="space-y-2">
                     <input
                       type="email"
-                      placeholder="recipient@company.com"
+                      placeholder="recipient@example.com (optional)"
                       class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring focus-visible:ring-1"
+                      value={recipientEmail()}
+                      onInput={(e) => setRecipientEmail(e.currentTarget.value)}
                     />
                     <input
                       type="text"
                       placeholder="Subject"
                       class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring focus-visible:ring-1"
-                      value="Test email"
+                      value={emailSubject()}
+                      onInput={(e) => setEmailSubject(e.currentTarget.value)}
                     />
                   </div>
-                  <Button size="sm" class="w-full">
-                    <IconSendMail class="size-4" />
-                    Send email
+                  <Button
+                    size="sm"
+                    class="w-full"
+                    disabled={isSendingEmail() || !selectedTemplate()}
+                    onClick={sendTestEmail}
+                  >
+                    <Show when={isSendingEmail()} fallback={<IconSendMail class="size-4" />}>
+                      <IconLoading class="size-4 animate-spin" />
+                    </Show>
+                    {isSendingEmail() ? "Sending..." : "Send email"}
                   </Button>
                   <Show when={emailStreamParts.length > 0}>
                     <div class="space-y-2 rounded-md border border-border bg-muted/40 p-3">
@@ -307,13 +337,19 @@ export default function Home() {
                                 <span>{part.text}</span>
                               </>
                             )}
+                            {part.type === "error" && (
+                              <>
+                                <IconAlertCircle class="mt-0.5 size-3.5 shrink-0 text-destructive" />
+                                <span class="text-destructive">{part.text}</span>
+                              </>
+                            )}
                             {part.type === "url" && (
                               <>
                                 <IconExternalLink class="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                                 <span class="min-w-0 truncate">
-                                  {part.text.split(": ")[0]}:{" "}
+                                  {part.text}:{" "}
                                   <a
-                                    href={part.text.split(": ")[1]}
+                                    href={part.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="font-medium text-foreground underline-offset-2 hover:underline"

@@ -1,6 +1,7 @@
 import { join } from "node:path"
 import crossws from "crossws/adapters/bun"
 import chokidar from "chokidar"
+import nodemailer from "nodemailer"
 import { serveStatic } from "./core/staticServe"
 import { findEmailFile } from "./core/fileTree"
 import { tsAdapter } from "./adapters/ts/index"
@@ -124,6 +125,57 @@ export async function startServer(dir: string, port: number) {
         }
       }
 
+      // API: send a rendered test email through a zero-config Ethereal inbox
+      if (url.pathname === "/api/send-test" && req.method === "POST") {
+        try {
+          const body = (await req.json()) as {
+            template?: string
+            to?: string
+            subject?: string
+            params?: Record<string, unknown>
+          }
+
+          if (!body.template) {
+            return jsonResponse({ error: "Missing template" }, 400)
+          }
+
+          const to = body.to?.trim() || "preview@example.com"
+
+          if (!to.includes("@")) {
+            return jsonResponse({ error: "Enter a valid recipient email" }, 400)
+          }
+
+          const result = await adapter.render(dir, body.template, body.params ?? {})
+          const testAccount = await nodemailer.createTestAccount()
+          const transporter = nodemailer.createTransport({
+            host: testAccount.smtp.host,
+            port: testAccount.smtp.port,
+            secure: testAccount.smtp.secure,
+            auth: {
+              user: testAccount.user,
+              pass: testAccount.pass,
+            },
+          })
+
+          const info = await transporter.sendMail({
+            from: `emailfn <${testAccount.user}>`,
+            to,
+            subject: body.subject?.trim() || `Test email: ${body.template}`,
+            html: result.html,
+          })
+
+          const previewUrl = nodemailer.getTestMessageUrl(info)
+
+          return jsonResponse({
+            messageId: info.messageId,
+            previewUrl,
+            etherealUser: testAccount.user,
+          })
+        } catch (e) {
+          return jsonResponse({ error: String(e) }, 500)
+        }
+      }
+
       // Legacy: render an email → returns HTML directly (for iframe direct loads)
       if (url.pathname.startsWith("/emails/")) {
         const filename = url.pathname.slice(8).replace(/\.html$/, "")
@@ -163,4 +215,11 @@ export async function startServer(dir: string, port: number) {
 
   console.log(`✨ Emailfn running on http://localhost:${port}`)
   console.log(`📂 Watching: ${dir}`)
+}
+
+function jsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  })
 }
