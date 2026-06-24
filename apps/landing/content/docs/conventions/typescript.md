@@ -1,6 +1,6 @@
 ---
 title: TypeScript convention
-description: How emailfn reads TypeScript params and defaults.
+description: How emailfn reads TypeScript params, examples, and defaults.
 ---
 
 # TypeScript convention
@@ -11,7 +11,7 @@ Export a type ending in `Props`, then pass it to the default render function.
 
 ```ts
 export type WelcomeProps = {
-  /** @default "Friend" */
+  /** @example "Friend" */
   name: string
 
   /** @default false */
@@ -23,8 +23,22 @@ export default function render(params: WelcomeProps) {
 }
 ```
 
+## Examples
+
+Use `@example` when the value is only for the preview UI.
+
+```ts
+/** @example "Jane" */
+name: string
+```
+
 ## Defaults
 
-- Put `@default` on the property JSDoc.
-- Strings, numbers, and booleans are supported.
-- Defaults are applied before preview render.
+Use `@default` only for real runtime fallback values.
+
+```ts
+/** @default false */
+newUser: boolean
+```
+
+Supported types: `string`, `number`, `boolean`.

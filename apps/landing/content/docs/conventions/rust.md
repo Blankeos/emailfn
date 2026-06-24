@@ -1,6 +1,6 @@
 ---
 title: Rust convention
-description: How emailfn reads Rust params and defaults.
+description: How emailfn reads Rust params, examples, and defaults.
 ---
 
 # Rust convention
@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Props {
-    /// @default "Friend"
+    /// @example "Friend"
     pub name: String,
 
     /// @default false
@@ -26,8 +26,22 @@ pub fn render(props: Props) -> String {
 }
 ```
 
+## Examples
+
+Use `@example` in a field doc comment when the value only seeds the Variables panel.
+
+```rust
+/// @example "Jane"
+pub name: String,
+```
+
 ## Defaults
 
-- Put `@default` in a field doc comment.
-- `String`, numeric primitives, and `bool` are supported.
-- Defaults are merged into JSON before deserializing `Props`.
+Use `@default` only for values emailfn should merge into JSON before deserializing `Props`.
+
+```rust
+/// @default false
+pub new_user: bool,
+```
+
+Supported types: `String`, numeric primitives, `bool`.

@@ -6,17 +6,17 @@ import {
   templateNameFromPath,
   writeHarness,
 } from "../harness"
-import { extractPythonParams } from "../params"
+import { extractPythonParams } from "./params"
 
 export const pythonAdapter = createGeneratedHarnessAdapter({
   language: "python",
   extensions: [".py"],
   extractParams: extractPythonParams,
 
-  buildHarness(dir, emailPath, params) {
+  async buildHarness(dir, emailPath, params) {
     const moduleName = safeModuleName(templateNameFromPath(emailPath))
     const harnessDir = `${dir}/.emailfn/python`
-    const schema = extractPythonParams(emailPath)
+    const schema = await extractPythonParams(emailPath)
     const renderCall = Object.keys(schema).length > 0 ? "module.render(**props)" : "module.render(props)"
     const harnessPath = writeHarness(
       dir,

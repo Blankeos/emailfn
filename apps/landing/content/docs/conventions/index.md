@@ -5,18 +5,33 @@ description: The template shapes emailfn can understand during local preview.
 
 # Email conventions
 
-`emailfn dev` works best when your templates follow a small convention per language.
+`emailfn dev` works best when each template follows a small language convention.
 
-You can always deviate from these conventions. Your template can still render if your adapter can call it, but emailfn may not be able to infer variables, defaults, or typed controls for live preview.
+You can deviate from these conventions. Your template can still render if the adapter can call it, but emailfn may not infer variables, examples, defaults, or typed controls for live preview.
 
-Follow the convention when you want `emailfn dev` to be useful: automatic variables, default values, and safer preview renders.
+## Examples vs defaults
+
+These are different on purpose:
+
+- `example` seeds the Variables panel in `emailfn dev`.
+- `default` is a real runtime fallback and is applied before rendering.
+- Required params should usually use `example`, not `default`.
+- Use `default` only when the template truly works without the caller passing that value.
+
+```ts
+/** @example "Jane" */
+name: string // required, but preview starts with Jane
+
+/** @default false */
+newUser: boolean // optional at render time
+```
 
 ## Shared rules
 
 - Use one render entrypoint per template.
 - Keep preview params in the typed props shape or render signature.
-- Defaults are used by the Variables panel and are also applied before rendering.
 - Supported variable types: `string`, `number`, `boolean`.
+- `emailfn` parses conventions per adapter; the core only asks the adapter for a JS schema.
 
 ## Languages
 

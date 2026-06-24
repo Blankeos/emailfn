@@ -50,7 +50,7 @@ export function VariableEditor(props: VariableEditorProps) {
     if (s) {
       const init: Record<string, any> = {}
       for (const [key, def] of Object.entries(s)) {
-        init[key] = def.default ?? (def.type === "string" ? "" : def.type === "number" ? 0 : false)
+        init[key] = def.example ?? def.default ?? (def.type === "string" ? "" : def.type === "number" ? 0 : false)
       }
       setParamValues(init)
       props.onParamsChange(init)
@@ -131,7 +131,7 @@ export function VariableEditor(props: VariableEditorProps) {
 
 interface ParamInputProps {
   name: string
-  def: { type: "string" | "number" | "boolean"; default?: any }
+  def: { type: "string" | "number" | "boolean"; default?: any; example?: any }
   value: any
   onChange: (value: any) => void
 }
@@ -184,7 +184,7 @@ function ParamInput(props: ParamInputProps) {
           type="text"
           value={props.value ?? ""}
           onInput={(e) => props.onChange(e.currentTarget.value)}
-          placeholder={props.def.default ? `Default: ${props.def.default}` : "Enter value…"}
+          placeholder={props.def.example ? `Example: ${props.def.example}` : props.def.default ? `Default: ${props.def.default}` : "Enter value…"}
           class="h-9 w-full rounded-md border border-input bg-card px-3 font-mono text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </Show>

@@ -1,6 +1,6 @@
 ---
 title: Go convention
-description: How emailfn reads Go params and defaults.
+description: How emailfn reads Go params, examples, and defaults.
 ---
 
 # Go convention
@@ -11,7 +11,7 @@ Define a typed props struct and pass it to `Render<Name>`.
 
 ```go
 type WelcomeProps struct {
-	Name    string `json:"name" default:"Friend"`
+	Name    string `json:"name" example:"Friend"`
 	NewUser bool   `json:"newUser" default:"false"`
 }
 
@@ -20,8 +20,20 @@ func RenderWelcome(props WelcomeProps) (string, error) {
 }
 ```
 
+## Examples
+
+Use `example` tags for preview-only seed values.
+
+```go
+Name string `json:"name" example:"Jane"`
+```
+
 ## Defaults
 
-- Put param names in `json` tags.
-- Put defaults in `default` tags.
-- `string`, numeric primitives, and `bool` are supported.
+Use `default` tags only for real fallback values.
+
+```go
+NewUser bool `json:"newUser" default:"false"`
+```
+
+Supported types: `string`, numeric primitives, `bool`.

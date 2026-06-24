@@ -3,4 +3,4 @@
   - [ ] java
   - [ ] c#
   - [ ] php
-- [ ] default should be different from "examples" that are shown in `emailfn`
+- [x] default should be different from "examples" that are shown in `emailfn`

@@ -1,10 +1,11 @@
 import './helpers.dart';
 
 class Props {
+  /// @example "friend"
   final String name;
 
   const Props({
-    this.name = 'friend',
+    required this.name,
   });
 }
 

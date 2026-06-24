@@ -8,7 +8,7 @@ import {
   templateNameFromPath,
   writeHarness,
 } from "../harness"
-import { extractRustParams } from "../params"
+import { extractRustParams } from "./params"
 
 function rustString(value: string) {
   return JSON.stringify(value)

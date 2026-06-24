@@ -1,5 +1,6 @@
 from helpers import shout
 
 
-def render(name: str = "friend"):
+# emailfn: name @example "friend"
+def render(name: str):
     return f"<h1>Hello {shout(name)}</h1>"

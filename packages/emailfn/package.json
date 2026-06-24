@@ -31,6 +31,7 @@
   "dependencies": {
     "@kobalte/core": "^0.13.11",
     "@solidjs/router": "^0.13.0",
+    "@winci/tree-sitter-dart": "^1.0.0",
     "bagon-hooks": "^0.0.5",
     "chokidar": "^3.5.3",
     "class-variance-authority": "^0.7.1",
@@ -40,9 +41,14 @@
     "solid-js": "^1.8.0",
     "solid-sonner": "^0.3.1",
     "tailwind-merge": "^3.3.1",
+    "tree-sitter-go": "^0.25.0",
+    "tree-sitter-python": "^0.25.0",
+    "tree-sitter-ruby": "^0.23.1",
+    "tree-sitter-rust": "^0.24.0",
     "ts-morph": "^27.0.2",
     "vite": "^5.0.0",
     "vite-plugin-solid": "^2.7.2",
+    "web-tree-sitter": "^0.26.9",
     "ws": "^8.14.2"
   }
 }

@@ -30,6 +30,7 @@ export default function Home() {
   const [previewHtml, setPreviewHtml] = createSignal<string | null>(null)
   const [previewError, setPreviewError] = createSignal<string | null>(null)
   const [params, setParams] = createSignal<Record<string, any>>({})
+  const [paramsReadyForTemplate, setParamsReadyForTemplate] = createSignal<string | null>(null)
   const { ref } = useElementSize()
 
   const { fileStructure, expandedFolders, loadingPaths, setSelectedNode, ...fileTreeProps } =
@@ -71,6 +72,7 @@ export default function Home() {
     reloadKey()
     const template = selectedTemplate()
     if (!template) return
+    if (paramsReadyForTemplate() !== template.path) return
 
     fetchPreview(template.name, params())
   })
@@ -111,12 +113,15 @@ export default function Home() {
 
       if (!isSameTemplate) {
         setParams({})
+        setParamsReadyForTemplate(null)
       }
     }
   }
 
   function handleParamsChange(newParams: Record<string, any>) {
+    const template = selectedTemplate()
     setParams(newParams)
+    if (template) setParamsReadyForTemplate(template.path)
   }
 
   const getIframeStyles = () => {

@@ -17,9 +17,9 @@ export function createGeneratedHarnessAdapter(spec: HarnessSpec): EmailAdapter {
       }
 
       const paramsWithDefaults = spec.extractParams
-        ? applyDefaults(spec.extractParams(emailPath), params)
+        ? applyDefaults(await spec.extractParams(emailPath), params)
         : params
-      return runHarness(spec.buildHarness(dir, emailPath, paramsWithDefaults))
+      return runHarness(await spec.buildHarness(dir, emailPath, paramsWithDefaults))
     },
 
     scan(dir: string): FileNode[] {

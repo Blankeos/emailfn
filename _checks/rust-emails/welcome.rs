@@ -3,7 +3,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Props {
-    /// @default "friend"
+    /// @example "friend"
     pub name: String,
 }
 

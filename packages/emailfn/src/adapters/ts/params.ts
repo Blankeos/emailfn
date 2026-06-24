@@ -17,12 +17,12 @@ function getProject(): Project {
  *
  * Contract:
  * - The file must export a `type` (not `interface`) matching `*Props`.
- * - Each property can have a `@default` JSDoc tag for the default value.
+ * - Each property can have `@default` for runtime fallback and `@example` for UI seed values.
  * - Only flattened top-level properties are supported.
  *
  * ```ts
  * export type WelcomeEmailProps = {
- *   /** @default "Friend" * /
+ *   /** @example "Friend" * /
  *   firstName: string
  *   /** @default false * /
  *   newUser: boolean
@@ -57,15 +57,18 @@ export function extractParams(filePath: string): ParamsSchema {
       const tsType = propType.getText()
       const jsType = mapTsTypeToJs(tsType)
 
-      // Extract @default from JSDoc
+      // Extract @default/@example from JSDoc
       let defaultValue: string | number | boolean | undefined
+      let exampleValue: string | number | boolean | undefined
       const jsdocs = member.getJsDocs()
       for (const doc of jsdocs) {
         const tags = doc.getTags()
         for (const tag of tags) {
-          if (tag.getTagName() === "default") {
+          if (tag.getTagName() === "default" || tag.getTagName() === "example") {
             const raw = tag.getComment()?.toString().trim() ?? ""
-            defaultValue = parseDefaultValue(raw, jsType)
+            const value = parseDefaultValue(raw, jsType)
+            if (tag.getTagName() === "default") defaultValue = value
+            if (tag.getTagName() === "example") exampleValue = value
           }
         }
       }
@@ -73,6 +76,9 @@ export function extractParams(filePath: string): ParamsSchema {
       const def: ParamDef = { type: jsType }
       if (defaultValue !== undefined) {
         def.default = defaultValue
+      }
+      if (exampleValue !== undefined) {
+        def.example = exampleValue
       }
 
       schema[propName] = def

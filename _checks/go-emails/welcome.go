@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 type WelcomeProps struct {
-	Name string `json:"name" default:"friend"`
+	Name string `json:"name" example:"friend"`
 }
 
 func RenderWelcome(props WelcomeProps) (string, error) {

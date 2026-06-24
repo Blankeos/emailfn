@@ -1,5 +1,6 @@
 require_relative './helpers'
 
-def render(name: "friend")
+# emailfn: name @example "friend"
+def render(name:)
   "<h1>Hello #{shout(name)}</h1>"
 end

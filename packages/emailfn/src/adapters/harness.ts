@@ -8,8 +8,8 @@ export type HarnessLanguage = "rust" | "dart" | "go" | "ruby" | "python"
 export type HarnessSpec = {
   language: HarnessLanguage
   extensions: string[]
-  extractParams?: (filePath: string) => ParamsSchema
-  buildHarness(dir: string, filename: string, params: Record<string, unknown>): HarnessCommand
+  extractParams?: (filePath: string) => ParamsSchema | Promise<ParamsSchema>
+  buildHarness(dir: string, filename: string, params: Record<string, unknown>): HarnessCommand | Promise<HarnessCommand>
 }
 
 function ensureHarnessGitignore(dir: string) {

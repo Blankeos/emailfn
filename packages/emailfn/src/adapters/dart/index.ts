@@ -1,5 +1,4 @@
 import { createGeneratedHarnessAdapter } from "../generated"
-import { extractDartParams } from "../params"
 import {
   jsString,
   posixRelative,
@@ -7,16 +6,17 @@ import {
   templateNameFromPath,
   writeHarness,
 } from "../harness"
+import { extractDartParams } from "./params"
 
 export const dartAdapter = createGeneratedHarnessAdapter({
   language: "dart",
   extensions: [".dart"],
   extractParams: extractDartParams,
 
-  buildHarness(dir, emailPath, params) {
+  async buildHarness(dir, emailPath, params) {
     const moduleName = safeModuleName(templateNameFromPath(emailPath))
     const harnessDir = `${dir}/.emailfn/dart`
-    const schema = extractDartParams(emailPath)
+    const schema = await extractDartParams(emailPath)
     const propsExpression =
       Object.keys(schema).length > 0
         ? `${moduleName}.Props(${Object.entries(schema)
@@ -24,9 +24,14 @@ export const dartAdapter = createGeneratedHarnessAdapter({
               const value =
                 def.type === "number"
                   ? `props[${jsString(name)}]`
-                  : `props[${jsString(name)}] as ${def.type === "boolean" ? "bool" : "String"}?`
-              const fallback = def.default === undefined ? null : jsString(def.default)
-              return `${name}: ${fallback === null ? value : `${value} ?? ${fallback}`}`
+                  : def.type === "boolean"
+                    ? `props[${jsString(name)}] as bool?`
+                    : `props[${jsString(name)}]?.toString()`
+              const fallback =
+                def.default === undefined
+                  ? `(throw ArgumentError(${jsString(`Missing param: ${name}`)}))`
+                  : jsString(def.default)
+              return `${name}: ${value} ?? ${fallback}`
             })
             .join(", ")})`
         : "props"

@@ -1,6 +1,6 @@
 ---
 title: Dart convention
-description: How emailfn reads Dart params and defaults.
+description: How emailfn reads Dart params, examples, and defaults.
 ---
 
 # Dart convention
@@ -11,11 +11,13 @@ Define a `Props` class and render with `Props`.
 
 ```dart
 class Props {
+  /// @example "Friend"
   final String name;
+
   final bool newUser;
 
   const Props({
-    this.name = 'Friend',
+    required this.name,
     this.newUser = false,
   });
 }
@@ -25,8 +27,23 @@ String render(Props props) {
 }
 ```
 
+## Examples
+
+Use a field doc comment when the value is only for the preview UI.
+
+```dart
+/// @example "Jane"
+final String name;
+```
+
 ## Defaults
 
-- Put defaults in the `Props` constructor.
-- `String`, `int`, `double`, `num`, and `bool` are supported.
-- Existing `Map<String, dynamic>` templates can render, but variables are not inferred.
+Use constructor defaults only when the value is a real fallback.
+
+```dart
+this.newUser = false
+```
+
+Supported types: `String`, `int`, `double`, `num`, `bool`.
+
+Existing `Map<String, dynamic>` templates can render, but variables are not inferred.
