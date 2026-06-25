@@ -17,147 +17,41 @@ export default function renderOTPEmail({
   name,
   otpCode,
   companyName = "Your Company",
-  expiryMinutes = 5,
-  purpose = "sign in"
+  expiryMinutes = 10,
+  purpose = "sign in",
 }: Params) {
   return (
-    `<!DOCTYPE html>
+`<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Your verification code</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=fallback');
-  </style>
 </head>
-<body style="margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; line-height: 1.6;">
-  <div style="max-width: 600px; margin: 40px auto; padding: 0 20px;">
-    <!-- Main container -->
-    <div style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); border: 1px solid rgb(226 232 240); overflow: hidden;">
-
-      <!-- Header -->
-      <div style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); padding: 48px 40px 32px; text-align: center; border-bottom: 1px solid rgb(226 232 240);">
-        <div style="width: 56px; height: 56px; background-color: #10b981; border-radius: 12px; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0;">
-            <rect x="3" y="7" width="18" height="12" rx="2"/>
-            <path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/>
-            <line x1="12" y1="11" x2="12" y2="17"/>
-            <line x1="9" y1="14" x2="15" y2="14"/>
-          </svg>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; line-height: 1.6;">
+  <div style="max-width: 600px; margin: 32px auto; padding: 0 20px;">
+    <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden;">
+      <div style="padding: 32px 28px 24px; text-align: center; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+        <div style="width: 48px; height: 48px; background-color: #0f172a; border-radius: 10px; margin: 0 auto 16px; line-height: 48px; text-align: center;">
+          <span style="color: #ffffff; font-size: 18px; font-weight: 700;">#</span>
         </div>
-        <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #0f172a; letter-spacing: -0.025em;">Your verification code</h1>
-        <p style="margin: 12px 0 0; font-size: 16px; color: #64748b; font-weight: 400;">Secure access to ${companyName}</p>
+        <h1 style="margin: 0; font-size: 22px; font-weight: 600; color: #0f172a; letter-spacing: -0.02em;">Verification code</h1>
+        <p style="margin: 8px 0 0; font-size: 14px; color: #64748b;">Use this code to ${purpose}.</p>
       </div>
-
-      <!-- Content -->
-      <div style="padding: 40px; background-color: #ffffff;">
-        <p style="margin: 0 0 24px; font-size: 16px; color: #475569; line-height: 1.6;">
-          Hi ${name},
-        </p>
-
-        <p style="margin: 0 0 32px; font-size: 16px; color: #475569; line-height: 1.6;">
-          Use the verification code below to ${purpose} to ${companyName}. This code provides an extra layer of security for your account.
-        </p>
-
-        <!-- OTP Code Display -->
-        <div style="background-color: #f0fdf4; border: 2px solid #10b981; border-radius: 12px; padding: 32px; margin: 32px 0; text-align: center;">
-          <p style="margin: 0 0 16px; font-size: 14px; color: #047857; font-weight: 600; text-transform: uppercase; letter-spacing: 0.025em;">One-Time Password</p>
-          <div style="font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace; font-size: 36px; font-weight: 700; color: #10b981; letter-spacing: 12px; margin: 0; line-height: 1;">
-            ${otpCode}
-          </div>
-          <p style="margin: 16px 0 0; font-size: 13px; color: #059669; font-weight: 500;">
-            Expires in ${expiryMinutes} minutes
-          </p>
+      <div style="padding: 28px;">
+        <p style="margin: 0 0 16px; font-size: 15px; color: #475569;">Hi ${name},</p>
+        <p style="margin: 0 0 20px; font-size: 15px; color: #475569;">Enter this one-time code in ${companyName}. It expires in ${expiryMinutes} minutes.</p>
+        <div style="background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; text-align: center; margin: 0 0 20px;">
+          <p style="margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em;">Code</p>
+          <p style="margin: 0; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 32px; font-weight: 700; color: #0f172a; letter-spacing: 0.2em;">${otpCode}</p>
         </div>
-
-        <p style="margin: 32px 0 0; font-size: 14px; color: #64748b; line-height: 1.6;">
-          Enter this code in the application to complete your ${purpose}. The code is case-sensitive.
-        </p>
-
-        <!-- Security instructions -->
-        <div style="background-color: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; margin: 32px 0 0;">
-          <div style="display: flex; gap: 12px; align-items: start;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
-              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/>
-              <line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-            <div>
-              <h4 style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: #991b1b;">Security Instructions</h4>
-              <p style="margin: 0; font-size: 13px; color: #7f1d1d; line-height: 1.5;">
-                Never share this code with anyone. ${companyName} staff will never ask you for your verification code.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- If you didn't request section -->
-        <div style="margin: 40px 0 0; padding-top: 32px; border-top: 1px solid rgb(226 232 240);">
-          <h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 600; color: #0f172a;">Didn't request this?</h3>
-          <p style="margin: 0 0 16px; font-size: 14px; color: #64748b; line-height: 1.6;">
-            If you didn't try to ${purpose}, please ignore this email. Someone might have entered your email address by mistake.
-          </p>
-          <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.6;">
-            If you're concerned about your account security, <a href="#" style="color: #10b981; text-decoration: underline; font-weight: 500;">change your password</a> and <a href="#" style="color: #10b981; text-decoration: underline; font-weight: 500;">contact support</a>.
-          </p>
-        </div>
-
-        <!-- Tips for better security -->
-        <div style="margin: 32px 0 0; padding-top: 24px; border-top: 1px solid rgb(226 232 240);">
-          <h3 style="margin: 0 0 16px; font-size: 16px; font-weight: 600; color: #0f172a;">Quick Tips</h3>
-
-          <div style="display: grid; gap: 12px;">
-            <div style="display: flex; gap: 10px; align-items: start;">
-              <div style="width: 18px; height: 18px; background-color: #e0f2fe; border-radius: 4px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center;">
-                <span style="font-size: 12px; font-weight: 700; color: #0284c7;">1</span>
-              </div>
-              <div>
-                <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5;">Use the code immediately as it expires quickly</p>
-              </div>
-            </div>
-
-            <div style="display: flex; gap: 10px; align-items: start;">
-              <div style="width: 18px; height: 18px; background-color: #e0f2fe; border-radius: 4px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center;">
-                <span style="font-size: 12px; font-weight: 700; color: #0284c7;">2</span>
-              </div>
-              <div>
-                <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5;">Type the code manually for better accuracy</p>
-              </div>
-            </div>
-
-            <div style="display: flex; gap: 10px; align-items: start;">
-              <div style="width: 18px; height: 18px; background-color: #e0f2fe; border-radius: 4px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center;">
-                <span style="font-size: 12px; font-weight: 700; color: #0284c7;">3</span>
-              </div>
-              <div>
-                <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.5;">Keep this email open until you've successfully verified</p>
-              </div>
-            </div>
-          </div>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+          <p style="margin: 0; font-size: 13px; color: #64748b;">Never share this code. ${companyName} will never ask for it by email or phone.</p>
         </div>
       </div>
-
-      <!-- Footer -->
-      <div style="background-color: #f8fafc; padding: 32px 40px; border-top: 1px solid rgb(226 232 240);">
-        <p style="margin: 0 0 16px; font-size: 14px; color: #64748b; line-height: 1.5;">
-          Need help? Our support team is available 24/7 to assist you with any security concerns or account issues.
-        </p>
-
-        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
-          <a href="#" style="color: #10b981; text-decoration: none; font-size: 14px; font-weight: 500;">Contact Support</a>
-          <a href="#" style="color: #10b981; text-decoration: none; font-size: 14px; font-weight: 500;">Security Center</a>
-          <a href="#" style="color: #10b981; text-decoration: none; font-size: 14px; font-weight: 500;">Account Settings</a>
-        </div>
-
-        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgb(226 232 240);">
-          <p style="margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
-            © 2024 ${companyName}. All rights reserved.
-          </p>
-          <p style="margin: 8px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
-            ${process.env.PUBLIC_BASE_URL || 'https://example.com'}
-          </p>
-        </div>
+      <div style="background-color: #f8fafc; padding: 20px 28px; border-top: 1px solid #e2e8f0; text-align: center;">
+        <p style="margin: 0; font-size: 12px; color: #94a3b8;">© ${new Date().getFullYear()} ${companyName}</p>
+        <p style="margin: 6px 0 0; font-size: 12px; color: #94a3b8;">${process.env.PUBLIC_BASE_URL || "https://github.com/blankeos/emailfn"}</p>
       </div>
     </div>
   </div>

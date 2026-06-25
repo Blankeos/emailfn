@@ -34,13 +34,18 @@ export function FeaturesFanSection(props: {
   description: JSX.Element
 }) {
   return (
-    <section class="relative border-t border-border bg-[oklch(0.955_0.01_250)] py-20 md:py-28 dark:bg-muted/30">
+    <section class="relative border-border border-t bg-[oklch(0.955_0.01_250)] py-20 md:py-28 dark:bg-muted/30">
       <SectionPattern variant="dots" />
       <div
         aria-hidden
-        class="pointer-events-none absolute left-1/2 top-[38%] hidden h-[min(420px,50vw)] w-[min(900px,95%)] -translate-x-1/2 md:block"
+        class="-translate-x-1/2 pointer-events-none absolute top-[38%] left-1/2 hidden h-[min(420px,50vw)] w-[min(900px,95%)] md:block"
       >
-        <svg class="h-full w-full text-border" viewBox="0 0 900 280" fill="none" preserveAspectRatio="none">
+        <svg
+          class="h-full w-full text-border"
+          viewBox="0 0 900 280"
+          fill="none"
+          preserveAspectRatio="none"
+        >
           <path
             d="M 40 220 Q 450 40 860 220"
             stroke="currentColor"
@@ -63,15 +68,12 @@ export function FeaturesFanSection(props: {
           </p>
         </div>
 
-        <div class="relative mt-14 flex flex-col gap-6 md:mt-20 md:min-h-[320px] md:flex-row md:items-end md:justify-center md:gap-5 lg:gap-8">
+        <div class="relative mt-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-center md:gap-5 lg:gap-8">
           <For each={props.features}>
             {(feature, index) => (
               <RevealOnView
                 delayMs={index() * 100}
-                class={cn(
-                  "w-full md:max-w-[17.5rem] lg:max-w-[19rem]",
-                  featureArc[index()] ?? ""
-                )}
+                class={cn("w-full md:max-w-[17.5rem] lg:max-w-[19rem]", featureArc[index()] ?? "")}
               >
                 <article
                   class={cn(
@@ -81,20 +83,22 @@ export function FeaturesFanSection(props: {
                 >
                   <span
                     aria-hidden
-                    class="pointer-events-none absolute -right-3 -top-4 font-display text-[5rem] font-semibold leading-none text-foreground/[0.04] select-none"
+                    class="-right-3 -top-4 pointer-events-none absolute select-none font-display font-semibold text-[5rem] text-foreground/[0.04] leading-none"
                   >
                     {index() + 1}
                   </span>
                   <div
                     class={cn(
-                      "relative mb-5 inline-flex size-11 items-center justify-center rounded-xl ring-1 ring-inset ring-black/5 dark:ring-white/10",
+                      "relative mb-5 inline-flex size-11 items-center justify-center rounded-xl ring-1 ring-black/5 ring-inset dark:ring-white/10",
                       feature.tint
                     )}
                   >
                     <FeatureIcon icon={feature.icon} />
                   </div>
                   <h3 class="relative font-medium text-foreground">{feature.title}</h3>
-                  <p class="relative mt-3 text-muted-foreground text-sm leading-relaxed">{feature.body}</p>
+                  <p class="relative mt-3 text-muted-foreground text-sm leading-relaxed">
+                    {feature.body}
+                  </p>
                 </article>
               </RevealOnView>
             )}
@@ -138,9 +142,13 @@ export function StepsArcSection(props: {
         <div class="relative mt-16 md:mt-24">
           <div
             aria-hidden
-            class="pointer-events-none absolute left-[8%] right-[8%] top-1/2 hidden -translate-y-1/2 md:block"
+            class="-translate-y-1/2 pointer-events-none absolute top-1/2 right-[8%] left-[8%] hidden md:block"
           >
-            <svg viewBox="0 0 800 120" class="h-24 w-full text-primary/25 dark:text-foreground/15" fill="none">
+            <svg
+              viewBox="0 0 800 120"
+              class="h-24 w-full text-primary/25 dark:text-foreground/15"
+              fill="none"
+            >
               <path
                 d="M 20 90 C 200 10, 600 10, 780 90"
                 stroke="currentColor"
@@ -156,19 +164,19 @@ export function StepsArcSection(props: {
           <ol class="relative grid gap-8 md:grid-cols-3 md:gap-6">
             <For each={props.steps}>
               {(item, index) => (
-                <RevealOnView delayMs={index() * 120} class={cn("md:flex md:flex-col", stepLift[index()] ?? "")}>
+                <RevealOnView
+                  delayMs={index() * 120}
+                  class={cn("md:flex md:flex-col", stepLift[index()] ?? "")}
+                >
                   <li class="relative flex flex-col md:items-center md:text-center">
                     <div class="mb-6 flex items-center gap-4 md:mb-8 md:flex-col md:gap-3">
                       <div class="relative flex size-14 shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-sm md:size-16">
                         <FeatureIcon icon={item.icon} class="size-6" />
-                        <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-border bg-background px-2 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums md:-bottom-3">
+                        <span class="-bottom-2 -translate-x-1/2 md:-bottom-3 absolute left-1/2 rounded-full border border-border bg-background px-2 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
                           {item.step}
                         </span>
                       </div>
-                      <div
-                        aria-hidden
-                        class="h-px flex-1 bg-border md:hidden"
-                      />
+                      <div aria-hidden class="h-px flex-1 bg-border md:hidden" />
                     </div>
                     <h3 class="font-medium text-foreground md:max-w-[14rem]">{item.title}</h3>
                     <p class="mt-2 text-muted-foreground text-sm leading-relaxed md:max-w-[15rem]">

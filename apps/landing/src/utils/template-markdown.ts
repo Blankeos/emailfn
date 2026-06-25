@@ -1,3 +1,5 @@
+import { TEMPLATE_PREVIEW_SITE_URL } from "@/utils/template-github"
+
 const CODE_FENCE =
   /```(?:tsx|ts|typescript)\s*\n([\s\S]*?)```/i
 
@@ -16,13 +18,16 @@ const PREVIEW_DEFAULTS: Record<string, string> = {
   name: "Alex Chen",
   userName: "Alex Chen",
   companyName: "Northline",
-  actionUrl: "https://emailfn.dev",
+  actionUrl: TEMPLATE_PREVIEW_SITE_URL,
   otpCode: "847291",
   expiryMinutes: "10",
   purpose: "sign in",
-  resetUrl: "https://emailfn.dev/reset",
-  verifyUrl: "https://emailfn.dev/verify",
-  magicLinkUrl: "https://emailfn.dev/auth/magic",
+  resetUrl: `${TEMPLATE_PREVIEW_SITE_URL}/reset`,
+  verifyUrl: `${TEMPLATE_PREVIEW_SITE_URL}/verify`,
+  magicLinkUrl: `${TEMPLATE_PREVIEW_SITE_URL}/auth/magic`,
+  verificationUrl: `${TEMPLATE_PREVIEW_SITE_URL}/verify`,
+  verificationCode: "847291",
+  websiteUrl: TEMPLATE_PREVIEW_SITE_URL,
   code: "847291",
   token: "preview-token",
   email: "alex@northline.dev",
@@ -118,7 +123,9 @@ function interpolatePreviewHtml(template: string): string {
     }
 
     const envMatch = trimmed.match(/process\.env\.(\w+)/)
-    if (envMatch) return "https://emailfn.dev"
+    if (envMatch) return TEMPLATE_PREVIEW_SITE_URL
+
+    if (trimmed.includes("getFullYear")) return PREVIEW_DEFAULTS.year
 
     if (trimmed.includes("||")) {
       const parts = trimmed.split("||").map((p) => p.trim())

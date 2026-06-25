@@ -1,6 +1,6 @@
 import { templates } from "@velite"
 import { useClipboard } from "bagon-hooks"
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createMemo, createSignal, Show } from "solid-js"
 import { useMetadata } from "vike-metadata-solid"
 import { usePageContext } from "vike-solid/usePageContext"
 import {
@@ -11,6 +11,7 @@ import {
   IconDeviceMobile,
 } from "@/assets/icons"
 import { CopyCommand } from "@/components/copy-command"
+import { TemplateSourceCode } from "@/components/template-source-code"
 import { BreadcrumbComp } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuComp } from "@/components/ui/dropdown-menu"
@@ -21,6 +22,7 @@ import {
   SUPPORTED_LANGUAGES,
   templateExcerpt,
 } from "@/utils/template-markdown"
+import { templateGithubBlobUrl } from "@/utils/template-github"
 import { withBasePath } from "@/utils/base-path"
 
 export default function TemplateDetailPage() {
@@ -54,8 +56,10 @@ export default function TemplateDetailPage() {
 
   const registryCommand = createMemo(() => {
     const s = slug()
-    return `npx shadcn add https://emailfn.dev/templates/${s}`
+    return `npx shadcn add ${templateGithubBlobUrl(s)}`
   })
+
+  const sourceGithubUrl = createMemo(() => templateGithubBlobUrl(slug()))
 
   const activeLanguage = createMemo(
     () => SUPPORTED_LANGUAGES.find((l) => l.id === language()) ?? SUPPORTED_LANGUAGES[0]
@@ -144,7 +148,17 @@ export default function TemplateDetailPage() {
 
             <section class="mt-12">
               <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="font-medium text-foreground">Source</h2>
+                <div class="flex flex-wrap items-center gap-3">
+                  <h2 class="font-medium text-foreground">Source</h2>
+                  <a
+                    href={sourceGithubUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    View on GitHub
+                  </a>
+                </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <DropdownMenuComp
                     options={SUPPORTED_LANGUAGES.map((lang) => ({
@@ -194,11 +208,7 @@ export default function TemplateDetailPage() {
                   <p class="mt-4 text-muted-foreground text-sm">No TypeScript source found in this template.</p>
                 }
               >
-                {(source) => (
-                  <pre class="mt-4 max-h-[28rem] overflow-auto rounded-lg border border-border bg-[#282c34] p-4 font-mono text-[13px] leading-relaxed text-[#abb2bf]">
-                    <code>{source()}</code>
-                  </pre>
-                )}
+                {(source) => <TemplateSourceCode code={source()} />}
               </Show>
             </section>
 

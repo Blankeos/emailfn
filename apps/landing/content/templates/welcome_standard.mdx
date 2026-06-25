@@ -8,13 +8,14 @@ categories: ["welcome"]
 type Params = {
   name: string;
   companyName?: string;
-  userName?: string;
   actionUrl?: string;
 }
 
-export default function renderWelcomeEmail(params: Params) {
-  const { name, companyName = "Your Company", userName = name, actionUrl = "#" } = params;
-
+export default function renderWelcomeEmail({
+  name,
+  companyName = "Your Company",
+  actionUrl = "#",
+}: Params) {
   return (
 `<!DOCTYPE html>
 <html>
@@ -22,118 +23,29 @@ export default function renderWelcomeEmail(params: Params) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Welcome to ${companyName}</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=fallback');
-  </style>
 </head>
-<body style="margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; line-height: 1.6;">
-  <div style="max-width: 600px; margin: 40px auto; padding: 0 20px;">
-    <!-- Main container with subtle shadow and border -->
-    <div style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); border: 1px solid rgb(226 232 240); overflow: hidden;">
-
-      <!-- Header with subtle gradient -->
-      <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); padding: 48px 40px 32px; text-align: center; border-bottom: 1px solid rgb(226 232 240);">
-        <div style="width: 56px; height: 56px; background-color: #0f172a; border-radius: 12px; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
-          <span style="color: #ffffff; font-size: 24px; font-weight: 700;">${companyName.charAt(0)}</span>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; line-height: 1.6;">
+  <div style="max-width: 600px; margin: 32px auto; padding: 0 20px;">
+    <div style="background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden;">
+      <div style="padding: 32px 28px 24px; text-align: center; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+        <div style="width: 48px; height: 48px; background-color: #0f172a; border-radius: 10px; margin: 0 auto 16px; line-height: 48px; text-align: center;">
+          <span style="color: #ffffff; font-size: 20px; font-weight: 700;">${companyName.charAt(0)}</span>
         </div>
-        <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #0f172a; letter-spacing: -0.025em;">Welcome to ${companyName}</h1>
-        <p style="margin: 12px 0 0; font-size: 16px; color: #64748b; font-weight: 400;">We're excited to have you on board</p>
+        <h1 style="margin: 0; font-size: 22px; font-weight: 600; color: #0f172a; letter-spacing: -0.02em;">Welcome to ${companyName}</h1>
+        <p style="margin: 8px 0 0; font-size: 14px; color: #64748b;">Your account is ready.</p>
       </div>
-
-      <!-- Content section -->
-      <div style="padding: 40px; background-color: #ffffff;">
-        <p style="margin: 0 0 24px; font-size: 16px; color: #475569; line-height: 1.6;">
-          Hi ${name},
-        </p>
-
-        <p style="margin: 0 0 24px; font-size: 16px; color: #475569; line-height: 1.6;">
-          Welcome to ${companyName}! We're thrilled to have you join our community. Your account has been successfully created and you're all set to get started.
-        </p>
-
-        <p style="margin: 0 0 32px; font-size: 16px; color: #475569; line-height: 1.6;">
-          Take a moment to complete your profile and explore all the features we've prepared for you.
-        </p>
-
-        <!-- Primary CTA button -->
-        <div style="text-align: center; margin: 32px 0;">
-          <a href="${actionUrl}" style="display: inline-block; background-color: #0f172a; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 1.4; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transition: all 0.2s ease;">
-            Get Started
-          </a>
-        </div>
-
-        <!-- Feature highlights -->
-        <div style="margin: 40px 0 0; padding-top: 32px; border-top: 1px solid rgb(226 232 240);">
-          <h3 style="margin: 0 0 20px; font-size: 18px; font-weight: 600; color: #0f172a;">What you can do next:</h3>
-
-          <div style="display: grid; gap: 16px;">
-            <div style="display: flex; gap: 12px; align-items: start;">
-              <div style="width: 20px; height: 20px; background-color: #0ea5e9; border-radius: 4px; flex-shrink: 0; margin-top: 2px;"></div>
-              <div>
-                <h4 style="margin: 0 0 4px; font-size: 15px; font-weight: 500; color: #334155;">Complete your profile</h4>
-                <p style="margin: 0; font-size: 14px; color: #64748b; line-height: 1.5;">Add your information to get the most personalized experience</p>
-              </div>
-            </div>
-
-            <div style="display: flex; gap: 12px; align-items: start;">
-              <div style="width: 20px; height: 20px; background-color: #10b981; border-radius: 4px; flex-shrink: 0; margin-top: 2px;"></div>
-              <div>
-                <h4 style="margin: 0 0 4px; font-size: 15px; font-weight: 500; color: #334155;">Explore features</h4>
-                <p style="margin: 0; font-size: 14px; color: #64748b; line-height: 1.5;">Discover all the tools and capabilities available to you</p>
-              </div>
-            </div>
-
-            <div style="display: flex; gap: 12px; align-items: start;">
-              <div style="width: 20px; height: 20px; background-color: #8b5cf6; border-radius: 4px; flex-shrink: 0; margin-top: 2px;"></div>
-              <div>
-                <h4 style="margin: 0 0 4px; font-size: 15px; font-weight: 500; color: #334155;">Join the community</h4>
-                <p style="margin: 0; font-size: 14px; color: #64748b; line-height: 1.5;">Connect with other users and share your experiences</p>
-              </div>
-            </div>
-          </div>
+      <div style="padding: 28px;">
+        <p style="margin: 0 0 16px; font-size: 15px; color: #475569;">Hi ${name},</p>
+        <p style="margin: 0 0 24px; font-size: 15px; color: #475569;">Thanks for joining ${companyName}. Open your dashboard to finish setup and explore what’s available.</p>
+        <div style="text-align: center; margin: 28px 0;">
+          <a href="${actionUrl}" style="display: inline-block; background-color: #0f172a; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600;">Get started</a>
         </div>
       </div>
-
-      <!-- Footer -->
-      <div style="background-color: #f8fafc; padding: 32px 40px; border-top: 1px solid rgb(226 232 240);">
-        <p style="margin: 0 0 16px; font-size: 14px; color: #64748b; line-height: 1.5;">
-          If you have any questions, feel free to reach out to our support team. We're here to help you make the most of ${companyName}.
-        </p>
-
-        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
-          <a href="#" style="color: #0ea5e9; text-decoration: none; font-size: 14px; font-weight: 500;">Documentation</a>
-          <a href="#" style="color: #0ea5e9; text-decoration: none; font-size: 14px; font-weight: 500;">Support</a>
-          <a href="#" style="color: #0ea5e9; text-decoration: none; font-size: 14px; font-weight: 500;">Community</a>
-        </div>
-
-        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgb(226 232 240);">
-          <p style="margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
-            © 2024 ${companyName}. All rights reserved.
-          </p>
-          <p style="margin: 8px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
-            ${process.env.PUBLIC_BASE_URL || 'https://example.com'}
-          </p>
-        </div>
+      <div style="background-color: #f8fafc; padding: 20px 28px; border-top: 1px solid #e2e8f0; text-align: center;">
+        <p style="margin: 0; font-size: 12px; color: #94a3b8;">© ${new Date().getFullYear()} ${companyName}</p>
+        <p style="margin: 6px 0 0; font-size: 12px; color: #94a3b8;">${process.env.PUBLIC_BASE_URL || "https://github.com/blankeos/emailfn"}</p>
       </div>
     </div>
-
-    <!-- Mobile responsive adjustments -->
-    @media only screen and (max-width: 640px) {
-      div[style*="max-width: 600px"] {
-        margin: 20px auto !important;
-      }
-
-      div[style*="padding: 40px"] {
-        padding: 24px !important;
-      }
-
-      div[style*="padding: 48px 40px 32px"] {
-        padding: 32px 24px 24px !important;
-      }
-
-      h1[style*="font-size: 28px"] {
-        font-size: 24px !important;
-      }
-    }
   </div>
 </body>
 </html>`

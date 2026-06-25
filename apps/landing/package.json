@@ -26,6 +26,7 @@
     "@corvu/drawer": "^0.2.4",
     "@kobalte/core": "^0.13.11",
     "@shikijs/rehype": "^3.14.0",
+    "shiki": "^3.14.0",
     "@t3-oss/env-core": "^0.13.10",
     "@tailwindcss/vite": "^4.1.18",
     "bagon-hooks": "^0.0.6",
