@@ -2,7 +2,7 @@
 
 **Emails are just functions that return HTML strings.**
 
-`emailfn` is a tiny dev CLI + live preview for that idea—no React Email, no framework in your app. Same convention whether you're on Svelte, Solid, Vue, or anything else: write functions, ship strings, use whatever mailer you already have.
+`emailfn` is a tiny dev CLI for email live previews for any language—no React Email, no framework. Same convention whether you're on Svelte, Solid, Vue, or anything else: write functions, ship strings, use whatever mailer you already have.
 
 ## Why use it
 

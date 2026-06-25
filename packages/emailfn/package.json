@@ -1,6 +1,6 @@
 {
   "name": "emailfn",
-  "description": "a tiny dev CLI + live preview for email development",
+  "description": "a tiny dev CLI for email live previews for any language",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/cli.js",
