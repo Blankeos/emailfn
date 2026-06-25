@@ -11,23 +11,59 @@ type Fixture = {
 }
 
 const fixtures: Fixture[] = [
-  { adapter: "rust", command: "cargo", dir: "rust-emails", expected: "<h1>Hello CARLO</h1>" },
-  { adapter: "dart", command: "dart", dir: "dart-emails", expected: "<h1>Hello CARLO</h1>" },
-  { adapter: "go", command: "go", dir: "go-emails", expected: "<h1>Hello CARLO</h1>" },
-  { adapter: "java", command: "javac", dir: "java-emails", expected: "<h1>Hello CARLO</h1>" },
+  {
+    adapter: "ts",
+    command: "bun",
+    dir: "typescript-emails",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
+  },
+  {
+    adapter: "rust",
+    command: "cargo",
+    dir: "rust-emails",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
+  },
+  {
+    adapter: "dart",
+    command: "dart",
+    dir: "dart-emails",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
+  },
+  {
+    adapter: "go",
+    command: "go",
+    dir: "go-emails",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
+  },
+  {
+    adapter: "java",
+    command: "javac",
+    dir: "java-emails",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
+  },
   {
     adapter: "csharp",
     command: "dotnet",
     dir: "csharp-emails",
-    expected: "<h1>Hello CARLO</h1>",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
   },
-  { adapter: "php", command: "php", dir: "php-emails", expected: "<h1>Hello CARLO</h1>" },
-  { adapter: "ruby", command: "ruby", dir: "ruby-emails", expected: "<h1>Hello CARLO</h1>" },
+  {
+    adapter: "php",
+    command: "php",
+    dir: "php-emails",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
+  },
+  {
+    adapter: "ruby",
+    command: "ruby",
+    dir: "ruby-emails",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
+  },
   {
     adapter: "python",
     command: "python3",
     dir: "python-emails",
-    expected: "<h1>Hello CARLO</h1>",
+    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
   },
 ]
 
@@ -43,7 +79,11 @@ for (const fixture of fixtures) {
   rmSync(join(dir, ".emailfn"), { recursive: true, force: true })
 
   const adapter = getAdapter(fixture.adapter)
-  const result = await adapter.render(dir, "welcome", { name: " carlo " })
+  const result = await adapter.render(dir, "welcome", {
+    name: " carlo ",
+    count: 3,
+    subscribed: true,
+  })
   rmSync(join(dir, ".emailfn"), { recursive: true, force: true })
 
   if (result.html !== fixture.expected) {
