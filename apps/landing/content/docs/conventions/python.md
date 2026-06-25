@@ -3,8 +3,6 @@ title: Python convention
 description: How emailfn reads Python params, examples, and defaults.
 ---
 
-# Python convention
-
 ## Shape
 
 Use typed keyword arguments on `render`.

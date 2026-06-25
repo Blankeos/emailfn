@@ -3,8 +3,6 @@ title: Rust convention
 description: How emailfn reads Rust params, examples, and defaults.
 ---
 
-# Rust convention
-
 ## Shape
 
 Define `pub struct Props` and render with `Props`.

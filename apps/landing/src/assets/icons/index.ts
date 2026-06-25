@@ -1,4 +1,8 @@
+export { default as IconAnthropic } from "./anthropic"
+export { default as IconGemini } from "./gemini"
 export { default as IconMenu } from "./icon-menu"
+export { default as IconMoonDuo } from "./solar:moon-stars-bold-duotone.svg"
+export { default as IconSunDuo } from "./solar:sun-2-bold-duotone.svg"
 export { default as IconLoading } from "./line-md:loading-loop.svg"
 export { default as IconClaude } from "./ri:claude-line.svg"
 export { default as IconMarkdownLine } from "./ri:markdown-line.svg"

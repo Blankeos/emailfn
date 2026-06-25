@@ -3,8 +3,6 @@ title: Dart convention
 description: How emailfn reads Dart params, examples, and defaults.
 ---
 
-# Dart convention
-
 ## Shape
 
 Define a `Props` class and render with `Props`.

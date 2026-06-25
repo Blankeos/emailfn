@@ -1,149 +1,140 @@
-import { useClipboard } from "bagon-hooks"
+import { For } from "solid-js"
 import { useMetadata } from "vike-metadata-solid"
-import { IconCheck, IconCopy } from "@/assets/icons"
-import { Button } from "@/components/ui/button"
+import { CopyCommand } from "@/components/copy-command"
+import { RevealOnView } from "@/components/reveal-on-view"
+import { buttonVariants } from "@/components/ui/button"
 import getTitle from "@/utils/get-title"
-import { veliteRoute } from "@/velite-route.gen"
+import { cn } from "@/utils/cn"
+import { withBasePath } from "@/utils/base-path"
 
-export default function Page() {
+const features = [
+  {
+    title: "Zero Framework Lock-in",
+    body: "Write pure HTML. Works with any stack — React, Vue, Svelte, Solid, or vanilla.",
+  },
+  {
+    title: "Live Preview",
+    body: "Hot-reload your emails as you code. Built-in viewer with variable editing.",
+  },
+  {
+    title: "Multi-Language",
+    body: "TypeScript, Python, Go, Rust, and more. Same templates, any language.",
+  },
+] as const
+
+const steps = [
+  { step: "01", title: "Write a template", detail: "Author HTML in your repo with typed render functions." },
+  { step: "02", title: "Preview it", detail: "Run the dev server and iterate with live reload." },
+  { step: "03", title: "Ship it", detail: "Export HTML or pull templates into your app via the registry." },
+] as const
+
+export default function LandingPage() {
   useMetadata({
-    title: getTitle("Home"),
+    title: getTitle("Build email templates"),
+    description:
+      "A CLI tool for developing, previewing, and sharing pure HTML email templates with live hot-reload.",
   })
 
-  const { copy, copied } = useClipboard()
-
   return (
-    <>
-      <div class="mx-auto max-w-5xl p-12 py-14">
-        <header class="mb-12 text-center">
-          <h1 class="mb-4 bg-gradient-to-r from-primary to-blue-600 bg-clip-text font-extrabold text-5xl text-transparent">
-            EmailMaker
-          </h1>
-          <p class="mx-auto max-w-2xl text-md text-muted-foreground">
-            Develop pure HTML email templates with live preview, no frameworks needed.
+    <div class="min-h-[calc(100vh-3.5rem)] bg-background">
+      <div
+        aria-hidden
+        class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,oklch(0.55_0.04_80/0.06),transparent)]"
+      />
+
+      <section class="mx-auto max-w-5xl px-4 pb-24 pt-20 md:px-6 md:pt-28">
+        <RevealOnView>
+          <p class="mb-4 font-mono text-muted-foreground text-xs uppercase tracking-[0.2em]">
+            CLI for email templates
           </p>
-        </header>
+          <h1 class="max-w-3xl font-serif text-4xl tracking-tight text-foreground md:text-5xl md:leading-[1.1]">
+            emailfn
+          </h1>
+          <p class="mt-6 max-w-2xl text-lg text-foreground/90 md:text-xl">
+            Build email templates. No framework required.
+          </p>
+          <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            A CLI tool for developing, previewing, and sharing pure HTML email templates with live
+            hot-reload.
+          </p>
 
-        <section class="mb-5">
-          <div class="rounded-xl border bg-card p-6">
-            <div class="flex items-center gap-4">
-              <code class="flex w-max flex-1 items-center justify-center gap-2 rounded-lg bg-muted px-4 py-2 text-sm">
-                npx emailfn dev --dir src/server/lib/emails
-                <button
-                  class="transition active:scale-95"
-                  onClick={() => copy("npx emailfn dev --dir src/server/lib/emails")}
-                >
-                  {copied() ? <IconCheck /> : <IconCopy />}
-                </button>
-              </code>
-            </div>
-            <p class="mt-2 text-center text-amber-400 text-sm">
-              Opens at <code class="rounded px-2 py-1">http://localhost:3333</code>
-            </p>
+          <div class="mt-10 max-w-xl">
+            <CopyCommand command="npx emailfn dev" label="Copy" />
           </div>
-        </section>
 
-        <section class="mb-12 text-center">
-          <div class="inline-flex gap-4">
-            <Button as="a" href={veliteRoute("/docs/overview/introduction")}>
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                />
-              </svg>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a
+              href={withBasePath("/overview/introduction")}
+              class={cn(buttonVariants({ size: "lg" }))}
+            >
               Read the Docs
-            </Button>
-            <Button as="a" href="/templates" variant="secondary">
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-                />
-              </svg>
+            </a>
+            <a
+              href={withBasePath("/templates")}
+              class={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+            >
               View Templates
-            </Button>
+            </a>
           </div>
-        </section>
+        </RevealOnView>
+      </section>
 
-        <section class="mb-12 grid gap-6 md:grid-cols-3">
-          <div class="rounded-xl border bg-card p-6 transition-shadow hover:shadow-md">
-            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <svg
-                class="h-6 w-6 text-primary"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                />
-              </svg>
-            </div>
-            <h3 class="mb-2 font-semibold text-lg">Pure HTML + JS Functions</h3>
-            <p class="text-muted-foreground">
-              Use in React, Solid, Svelte, Vue, or vanilla HTML—no lock-in.
+      <section class="border-t border-border/80 bg-muted/20 py-24">
+        <div class="mx-auto max-w-5xl px-4 md:px-6">
+          <RevealOnView>
+            <h2 class="font-serif text-2xl tracking-tight text-foreground md:text-3xl">Features</h2>
+            <p class="mt-3 max-w-xl text-muted-foreground">
+              Everything you need to treat email like application code.
             </p>
-          </div>
+          </RevealOnView>
 
-          <div class="rounded-xl border bg-card p-6 transition-shadow hover:shadow-md">
-            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10">
-              <svg
-                class="h-6 w-6 text-green-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                />
-              </svg>
-            </div>
-            <h3 class="mb-2 font-semibold text-lg">Live Preview</h3>
-            <p class="text-muted-foreground">
-              See changes instantly as you edit, no manual refresh needed.
-            </p>
+          <div class="mt-12 grid gap-4 md:grid-cols-3">
+            <For each={features}>
+              {(feature, index) => (
+                <RevealOnView delayMs={index() * 80}>
+                  <article class="h-full rounded-lg border border-border bg-card p-6 md:p-8">
+                    <h3 class="font-medium text-foreground">{feature.title}</h3>
+                    <p class="mt-3 text-muted-foreground text-sm leading-relaxed">{feature.body}</p>
+                  </article>
+                </RevealOnView>
+              )}
+            </For>
           </div>
+        </div>
+      </section>
 
-          <div class="rounded-xl border bg-card p-6 transition-shadow hover:shadow-md">
-            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-purple-500/10">
-              <svg
-                class="h-6 w-6 text-purple-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
-                />
-              </svg>
+      <section class="py-24">
+        <div class="mx-auto max-w-5xl px-4 md:px-6">
+          <RevealOnView>
+            <h2 class="font-serif text-2xl tracking-tight text-foreground md:text-3xl">How it works</h2>
+          </RevealOnView>
+          <ol class="mt-12 grid gap-6 md:grid-cols-3">
+            <For each={steps}>
+              {(item, index) => (
+                <RevealOnView delayMs={index() * 80}>
+                  <li class="rounded-lg border border-border bg-background p-6">
+                    <span class="font-mono text-muted-foreground text-xs">{item.step}</span>
+                    <h3 class="mt-2 font-medium text-foreground">{item.title}</h3>
+                    <p class="mt-2 text-muted-foreground text-sm leading-relaxed">{item.detail}</p>
+                  </li>
+                </RevealOnView>
+              )}
+            </For>
+          </ol>
+        </div>
+      </section>
+
+      <section class="border-t border-border/80 py-24">
+        <div class="mx-auto max-w-5xl px-4 md:px-6">
+          <RevealOnView>
+            <h2 class="font-serif text-2xl tracking-tight text-foreground md:text-3xl">Quick install</h2>
+            <p class="mt-3 text-muted-foreground">Start a local preview server in one command.</p>
+            <div class="mt-8 max-w-xl">
+              <CopyCommand command="npx emailfn dev" />
             </div>
-            <h3 class="mb-2 font-semibold text-lg">Minimal Single Binary</h3>
-            <p class="text-muted-foreground">
-              One portable executable—no extra dependencies to install. Only runs in dev.
-            </p>
-          </div>
-        </section>
-      </div>
-    </>
+          </RevealOnView>
+        </div>
+      </section>
+    </div>
   )
 }

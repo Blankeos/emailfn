@@ -3,8 +3,6 @@ title: TypeScript convention
 description: How emailfn reads TypeScript params, examples, and defaults.
 ---
 
-# TypeScript convention
-
 ## Shape
 
 Export a type ending in `Props`, then pass it to the default render function.

@@ -1,31 +1,37 @@
 {
   "compilerOptions": {
-    "strict": true,
-    "allowJs": true,
-    "checkJs": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "sourceMap": true,
+    "target": "ES2020",
+    "useDefineForClassFields": true,
     "module": "ESNext",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
     "noEmit": true,
-    "moduleResolution": "Bundler",
-    "target": "ES2022",
-    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["./src/*"],
       "@velite": ["./.velite"]
     },
     "types": [
-      "@types/bun", // Remove when Node
+      "@types/bun",
       "vite-plugin-solid-svg/types-component-solid",
       "vite/client",
       "vike-solid/client",
       ".velite/**/*"
-    ],
-    "jsx": "preserve",
-    "jsxImportSource": "solid-js"
+    ]
   },
-  "exclude": ["dist"]
+  "include": ["src", "scripts"],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    }
+  ]
 }

@@ -1,0 +1,6 @@
+{
+  "name": "generate-template-languages",
+  "description": "Generate equivalent email templates in all supported languages from TypeScript source",
+  "run": "bun run .crabcode/commands/generate-template-languages.ts",
+  "usage": "crabcode generate-template-languages [--template <slug>] [--dry-run]"
+}

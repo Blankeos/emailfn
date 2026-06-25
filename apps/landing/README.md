@@ -1,50 +1,22 @@
-# 🐇 Solid Hop
+# gittydocs (ejected)
 
-💙 A **minimal** and **unopinionated** Vike + Solid + Hono starter.
+This is built on top of the Solid Launch template:
+https://github.com/blankeos/solid-launch
 
-❤️ We love Vike and Solid, but it might be overwhelming to setup. The goal of this starter is to get you up and running quickly with good defaults without getting in the way of your opinions.
+Gittydocs is essentially a repackaged docs template. So you could use it without the template. If you're reading this, you're using the ejected version for more granular customizations.
 
-This is more or less what you would get from a starter with `create next-app` or `create svelte` or `create solid`.
+### Structure (high level)
 
-If you want a more opinionated and fully-featured boilerplate instead: http://github.com/blankeos/solid-launch
+**Gittydocs stuff**
 
-## Tech Stack:
+- `docs/` – your content (follows https://gittydocs.carlo.tl) linked via env `GITTYDOCS_SOURCE`
+- `src/gittydocs/` – gittydocs code (components, contexts, hooks, lib, styles)
+- `src/pages/(docs)/` – Vike routes for documentation pages at `/*`
+- `scripts/gen-velite-routes.ts` and `scripts/prepare-docs.ts` - Scripts that are used to build your docs
 
-1. Vike + Hono - For SSR + Your own Server.
-2. SolidJS
-3. Bun (Can swap this with Node easily if you want).
-4. Tools: Biome
+**Regular vike stuff**
 
-## Quick Start
+- `src/pages/` – Vike pages
+- Shared code from the template stays put
 
-1. Get template
-
-```sh
-npx degit https://github.com/blankeos/solid-hop <your-app-name>
-```
-
-1. Install
-
-```sh
-bun install
-```
-
-3. Run dev server
-
-```sh
-bun dev
-```
-
-## Building and Deployment
-
-1. Build
-
-```sh
-bun run build
-```
-
-2. Wherever you deploy, just run make sure that this is ran:
-
-```sh
-bun run preview # Just runs server.ts
-```
+If you are ejecting or customizing, start in `src/gittydocs/` and keep the Vike files in place.

@@ -1,6 +1,12 @@
-export const privateEnv = {
-  /** Development | Production */
-  PORT: (process.env.PORT || 3000) as number,
-  /** Development | Production */
-  NODE_ENV: (process.env.NODE_ENV ?? "development") as "development" | "production" | "test",
-}
+import { createEnv } from "@t3-oss/env-core"
+import z from "zod"
+
+export const privateEnv = createEnv({
+  runtimeEnv: process.env,
+  server: {
+    /** Development|Prod. Port of the app. */
+    PORT: z.number().default(3000),
+    /** Development|Prod. */
+    NODE_ENV: z.enum(["development", "production"]).default("development"),
+  },
+})

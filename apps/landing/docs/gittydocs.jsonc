@@ -1,0 +1,23 @@
+{
+  "$schema": "https://gittydocs.dev/schemas/config.json",
+  "title": "emailfn",
+  "description": "Email template development toolkit",
+  "logo": {
+    "text": "emailfn"
+  },
+  "nav": [
+    { "type": "link", "href": "/", "label": "Home" },
+    { "type": "link", "href": "/templates", "label": "Templates" },
+    { "type": "separator" },
+    { "type": "category", "label": "Docs", "items": "docs" }
+  ],
+  "github": {
+    "repo": "https://github.com/your-org/emailfn",
+    "label": "Star on GitHub"
+  },
+  "editPageBase": "https://github.com/your-org/emailfn/edit/main/apps/landing/content",
+  "search": true,
+  "theme": {
+    "preset": "default"
+  }
+}

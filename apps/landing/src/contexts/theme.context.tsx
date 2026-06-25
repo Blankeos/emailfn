@@ -1,25 +1,36 @@
 import { useLocalStorage } from "bagon-hooks"
 import {
   type Accessor,
-  createContext,
   createEffect,
   createSignal,
   type FlowComponent,
   type Setter,
-  useContext,
 } from "solid-js"
+import { gittydocsConfig } from "@/gittydocs/lib/docs/config.gen"
+import { createStrictContext } from "@/utils/create-strict-context"
 
 /**
  * Blocking Theme Script (for `<head>`)
  *
  * This script must be inlined in `<head>` and should be blocking to prevent
- * flash of incorrect theme (FOUC). It runs synchronously before the page renders.
+ * flash of incorrect theme (FOUT). It runs synchronously before the page renders.
  */
 export const themeInitScript = `
 (function() {
+  const presetTheme = ${JSON.stringify(gittydocsConfig?.theme?.preset ?? null)}
+  if (presetTheme && presetTheme !== "default") {
+    document.documentElement.setAttribute("data-theme", presetTheme)
+  } else {
+    document.documentElement.removeAttribute("data-theme")
+  }
   const themes = ["light", "dark"]
   const themeKey = "app-theme"
-  const savedTheme = localStorage.getItem(themeKey)
+  let savedTheme = null
+  try {
+    savedTheme = JSON.parse(localStorage.getItem(themeKey) || 'null')
+  } catch (e) {
+    savedTheme = null
+  }
   const theme = savedTheme && themes.includes(savedTheme) ? savedTheme :
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 
@@ -32,9 +43,8 @@ export const themeInitScript = `
   })
 })()
 `
-
 // ===========================================================================
-// Context
+// Context & Hook
 // ===========================================================================
 
 export const themes = ["light", "dark", "system"] as const
@@ -48,17 +58,9 @@ export type ThemeContextValue = {
   toggleTheme: () => void
 }
 
-const ThemeContext = createContext({
-  theme: () => "light",
-  setTheme: () => {},
-  inferredTheme: () => "light",
-  toggleTheme: () => {},
-} as ThemeContextValue)
+const [useThemeContext, Provider] = createStrictContext<ThemeContextValue>("ThemeContext")
 
-// ===========================================================================
-// Hook
-// ===========================================================================
-export const useThemeContext = () => useContext(ThemeContext)
+export { useThemeContext }
 
 // ===========================================================================
 // Provider
@@ -66,7 +68,7 @@ export const useThemeContext = () => useContext(ThemeContext)
 export const ThemeContextProvider: FlowComponent = (props) => {
   const [theme, setTheme] = useLocalStorage<Theme>({
     key: "app-theme",
-    defaultValue: "system",
+    defaultValue: "light",
   })
 
   /** For logic that relies on literally just `light` or `dark` themes (i.e. CodeMirror). Also infers system. */
@@ -103,7 +105,7 @@ export const ThemeContextProvider: FlowComponent = (props) => {
   }
 
   return (
-    <ThemeContext.Provider
+    <Provider
       value={{
         theme,
         setTheme,
@@ -112,6 +114,6 @@ export const ThemeContextProvider: FlowComponent = (props) => {
       }}
     >
       {props.children}
-    </ThemeContext.Provider>
+    </Provider>
   )
 }

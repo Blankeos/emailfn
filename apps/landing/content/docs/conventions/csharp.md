@@ -3,8 +3,6 @@ title: C# convention
 description: How emailfn reads C# params, examples, and defaults.
 ---
 
-# C# convention
-
 ## Shape
 
 Use a props class named `<Template>Props` and a template class with a static `Render` method.

@@ -3,8 +3,6 @@ title: Java convention
 description: How emailfn reads Java params, examples, and defaults.
 ---
 
-# Java convention
-
 ## Shape
 
 Use a template class named after the file, a nested `Props` class, and a static `render` method.

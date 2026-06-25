@@ -3,8 +3,6 @@ title: Ruby convention
 description: How emailfn reads Ruby params, examples, and defaults.
 ---
 
-# Ruby convention
-
 ## Shape
 
 Use keyword arguments on `render`.

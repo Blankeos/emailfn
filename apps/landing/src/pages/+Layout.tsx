@@ -1,95 +1,78 @@
-import { IconMoon, IconSun } from "@/assets/icons"
-import { MainSearch } from "@/components/main-search"
-import { Button } from "@/components/ui/button"
-import { SearchContextProvider } from "@/contexts/search.context"
-import { ThemeContextProvider, themeInitScript, useThemeContext } from "@/contexts/theme.context"
-import { getRoute } from "@/route-tree.gen"
+import type { FlowProps } from "solid-js"
+import { Show } from "solid-js"
+
 import "@/styles/app.css"
-import "@/styles/prose.css"
-import { createSignal, type FlowProps } from "solid-js"
+import "@/styles/bprogress.css"
+import "@/gittydocs/styles/prose.css"
+
+import { Toaster } from "solid-sonner"
 import { useMetadata } from "vike-metadata-solid"
 import { usePageContext } from "vike-solid/usePageContext"
-import { cn } from "@/utils/cn"
-import getTitle from "@/utils/get-title"
-import { isLinkActive } from "@/utils/is-link-active"
-import { veliteRoute } from "@/velite-route.gen"
+import { SiteNav } from "@/components/site-nav"
+import { ThemeContextProvider, themeInitScript, useThemeContext } from "@/contexts/theme.context"
+import { DocsProvider } from "@/gittydocs/components/docs/docs-provider"
+import { gittydocsConfig } from "@/gittydocs/lib/docs/config.gen"
+import { themeCssHref } from "@/gittydocs/lib/themes/theme-source.gen"
+import { withBasePath, stripBasePath } from "@/utils/base-path"
+
+const faviconHref = resolveAssetHref(gittydocsConfig?.site?.favicon)
+const socialBannerHref = resolveAssetHref(gittydocsConfig?.site?.socialBanner)
 
 useMetadata.setGlobalDefaults({
-  title: getTitle("EmailMaker"),
-  description: "Develop and test email templates with hot reload and web interface.",
+  title: "emailfn",
+  description: "A CLI tool for developing, previewing, and sharing pure HTML email templates.",
+  openGraph: socialBannerHref ? { images: socialBannerHref } : undefined,
+  twitter: socialBannerHref
+    ? {
+        card: "summary_large_image",
+        images: socialBannerHref,
+      }
+    : undefined,
+  viewport: {
+    width: "device-width",
+    initialScale: 1,
+  },
   otherJSX: () => (
     <>
       <script innerHTML={themeInitScript} />
+      <script src="https://tweakcn.com/live-preview.min.js"></script>
+      {faviconHref ? <link rel="icon" href={faviconHref} /> : null}
+      {themeCssHref ? <link rel="stylesheet" href={withBasePath(themeCssHref)} /> : null}
     </>
   ),
 })
 
-function ThemeToggle() {
-  const { inferredTheme, toggleTheme } = useThemeContext()
-
-  return (
-    <Button variant="secondary" size="icon" onClick={toggleTheme}>
-      {inferredTheme() === "light" ? <IconSun class="h-5 w-5" /> : <IconMoon class="h-5 w-5" />}
-    </Button>
-  )
+function isDocsRoute(pathname: string) {
+  if (pathname === "/") return false
+  const docPrefixes = ["/overview", "/getting-started", "/conventions", "/docs"]
+  return docPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 }
 
 export default function RootLayout(props: FlowProps) {
   const pageContext = usePageContext()
+  const pathname = () => stripBasePath(pageContext.urlPathname || "/")
+  const showMarketingNav = () => !isDocsRoute(pathname())
 
   return (
-    <SearchContextProvider>
-      <ThemeContextProvider>
-        <div class="min-h-screen bg-background">
-          <nav class="sticky top-0 z-50 border-border border-b bg-background">
-            <div class="container mx-auto flex items-center justify-between px-4 py-3">
-              <div class="flex items-center space-x-6">
-                <a href="/" class="font-bold text-lg text-primary">
-                  emailfn
-                </a>
-                <div class="hidden items-center space-x-6 md:flex">
-                  <a
-                    href={veliteRoute("/docs/overview/introduction")}
-                    tabIndex="0"
-                    class={cn(
-                      "text-foreground transition-colors hover:text-primary",
-                      isLinkActive(getRoute("/docs"), pageContext.urlPathname) && "text-blue-500"
-                    )}
-                  >
-                    Docs
-                  </a>
-                  <a
-                    href={getRoute("/templates")}
-                    tabIndex="0"
-                    class={cn(
-                      "text-foreground transition-colors hover:text-primary",
-                      isLinkActive(getRoute("/templates"), pageContext.urlPathname) &&
-                        "text-blue-500"
-                    )}
-                  >
-                    Templates
-                  </a>
-                </div>
-              </div>
-              <div class="flex items-center space-x-4">
-                <MainSearch />
-                <ThemeToggle />
-              </div>
-            </div>
-          </nav>
-          <div class="">{props.children}</div>
-        </div>
-      </ThemeContextProvider>
-    </SearchContextProvider>
+    <ThemeContextProvider>
+      <DocsProvider>
+        <Show when={showMarketingNav()}>
+          <SiteNav />
+        </Show>
+        {props.children}
+        <_Toaster />
+      </DocsProvider>
+    </ThemeContextProvider>
   )
 }
 
-function Counter() {
-  const [count, setCount] = createSignal(0)
+function _Toaster() {
+  const { inferredTheme } = useThemeContext()
+  return <Toaster theme={inferredTheme()} richColors />
+}
 
-  return (
-    <button type="button" onClick={() => setCount((count) => count + 1)}>
-      Root Counter {count()}
-    </button>
-  )
+function resolveAssetHref(asset?: string | null) {
+  if (!asset) return null
+  if (/^(https?:)?\/\//i.test(asset) || asset.startsWith("data:")) return asset
+  return withBasePath(asset)
 }

@@ -1,4 +1,12 @@
-export const publicEnv = {
-  /** Development | Production */
-  PUBLIC_BASE_URL: import.meta.env.PUBLIC_BASE_URL || "http://localhost:3000",
-}
+import { createEnv } from "@t3-oss/env-core"
+import z from "zod"
+
+export const publicEnv = createEnv({
+  runtimeEnv: import.meta.env,
+  clientPrefix: "PUBLIC_",
+  client: {},
+  server: {
+    /** Development|Prod. */
+    NODE_ENV: z.enum(["development", "production"]).default("development"),
+  },
+})

@@ -1,41 +1,41 @@
 import fs from "fs"
 import path from "path"
 
-interface Doc {
-  slug: string
-  title: string
-  metadata: {
-    readingTime: number
-    wordCount: number
-  }
-  content: string
-  excerpt: string
+interface DocEntry {
   slugAsParams: string
 }
 
-function generateStaticRoutes() {
-  const docsPath = path.join(".velite", "docs.json")
-  const docs: Doc[] = JSON.parse(fs.readFileSync(docsPath, "utf-8"))
+const docsPath = path.join(".velite", "docs.json")
+const templatesPath = path.join(".velite", "templates.json")
 
-  const routeEntries = docs.map((doc) => {
-    const routePath = `/${doc.slug}`
-    return `  '${routePath}'`
-  })
+const docs: DocEntry[] = fs.existsSync(docsPath)
+  ? JSON.parse(fs.readFileSync(docsPath, "utf-8"))
+  : []
 
-  const outputFile = path.join("src", "velite-route.gen.ts")
-  const outputContent = `export const veliteRoutes = [
-${routeEntries.join(",\n")}
-] as const;
+const templates: DocEntry[] = fs.existsSync(templatesPath)
+  ? JSON.parse(fs.readFileSync(templatesPath, "utf-8"))
+  : []
 
-export function veliteRoute(slug: VeliteRoute) {
-  return slug
-}
+const docRoutes = docs.map((doc) => toRoutePath(doc.slugAsParams))
+const templateRoutes = templates.map((tpl) => `/templates/${tpl.slugAsParams}`)
+const uniqueRoutes = Array.from(new Set(["/", "/templates", ...docRoutes, ...templateRoutes])).sort()
 
-export type VeliteRoute = typeof veliteRoutes[number];
+const outputFile = path.join("src", "velite-route.gen.ts")
+const outputContent = `export const veliteRoutes = ${JSON.stringify(uniqueRoutes, null, 2)} as const
+
+export type VeliteRoute = typeof veliteRoutes[number]
 `
 
-  fs.writeFileSync(outputFile, outputContent, "utf-8")
-  console.log(`[ROUTES] Generated ${routeEntries.length} static routes`)
-}
+fs.writeFileSync(outputFile, outputContent, "utf-8")
+console.log(`[ROUTES] Generated ${uniqueRoutes.length} static routes (${docRoutes.length} docs, ${templateRoutes.length} templates)`)
 
-generateStaticRoutes()
+function toRoutePath(slug: string) {
+  let route = slug.replace(/^\/?/, "")
+  if (route.endsWith("/index") || route === "index") {
+    route = route.replace(/\/?index$/, "") || "/"
+  }
+  if (route.endsWith("/readme") || route.toLowerCase() === "readme") {
+    route = route.replace(/\/?readme$/, "") || "/"
+  }
+  return route.startsWith("/") ? route : `/${route}`
+}

@@ -3,8 +3,6 @@ title: Go convention
 description: How emailfn reads Go params, examples, and defaults.
 ---
 
-# Go convention
-
 ## Shape
 
 Define a typed props struct and pass it to `Render<Name>`.

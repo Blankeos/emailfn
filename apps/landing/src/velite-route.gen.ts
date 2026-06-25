@@ -1,21 +1,25 @@
 export const veliteRoutes = [
-  '/docs/conventions/csharp',
-  '/docs/conventions/dart',
-  '/docs/conventions/go',
-  '/docs/conventions',
-  '/docs/conventions/java',
-  '/docs/conventions/php',
-  '/docs/conventions/python',
-  '/docs/conventions/ruby',
-  '/docs/conventions/rust',
-  '/docs/conventions/typescript',
-  '/docs/getting-started/quickstart',
-  '/docs/overview/cli',
-  '/docs/overview/introduction'
-] as const;
+  "/",
+  "/conventions",
+  "/conventions/csharp",
+  "/conventions/dart",
+  "/conventions/go",
+  "/conventions/java",
+  "/conventions/php",
+  "/conventions/python",
+  "/conventions/ruby",
+  "/conventions/rust",
+  "/conventions/typescript",
+  "/getting-started/quickstart",
+  "/overview/cli",
+  "/overview/introduction",
+  "/templates",
+  "/templates/email-footer_standard",
+  "/templates/email-verification_standard",
+  "/templates/forgot-password_standard",
+  "/templates/magic-link_standard",
+  "/templates/otp_standard",
+  "/templates/welcome_standard"
+] as const
 
-export function veliteRoute(slug: VeliteRoute) {
-  return slug
-}
-
-export type VeliteRoute = typeof veliteRoutes[number];
+export type VeliteRoute = typeof veliteRoutes[number]

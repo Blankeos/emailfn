@@ -3,8 +3,6 @@ title: Email conventions
 description: The template shapes emailfn can understand during local preview.
 ---
 
-# Email conventions
-
 `emailfn dev` works best when each template follows a small language convention.
 
 You can deviate from these conventions. Your template can still render if the adapter can call it, but emailfn may not infer variables, examples, defaults, or typed controls for live preview.

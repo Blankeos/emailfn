@@ -3,8 +3,6 @@ title: PHP convention
 description: How emailfn reads PHP params, examples, and defaults.
 ---
 
-# PHP convention
-
 ## Shape
 
 Use a top-level `render` function with typed parameters.

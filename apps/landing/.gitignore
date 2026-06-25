@@ -1,3 +1,5 @@
+# boilerplate from @blankeos/solid-launch
+
 # Logs
 logs
 *.log
@@ -10,6 +12,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.velite
+content
 *.local
 
 # Editor directories and files
@@ -24,4 +28,13 @@ dist-ssr
 *.sw?
 
 .env
-.velite
+
+# Store docker-compose.local.yaml volumes here.
+/data
+
+# database
+local.db
+local.db-journal
+
+public/static
+public/llms
