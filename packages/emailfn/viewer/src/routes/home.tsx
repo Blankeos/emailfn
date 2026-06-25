@@ -33,6 +33,8 @@ export default function Home() {
   const [isPreviewLoading, setIsPreviewLoading] = createSignal(false)
   const [params, setParams] = createSignal<Record<string, any>>({})
   const [paramsReadyForTemplate, setParamsReadyForTemplate] = createSignal<string | null>(null)
+  const [showSidebar, setShowSidebar] = createSignal(false)
+  const [isMobileView, setIsMobileView] = createSignal(false)
   const { ref } = useElementSize()
   let previewRequestId = 0
 
@@ -60,6 +62,12 @@ export default function Home() {
   })
 
   onMount(() => {
+    const mq = window.matchMedia("(max-width: 767px)")
+    const updateMobile = () => setIsMobileView(mq.matches)
+    updateMobile()
+    mq.addEventListener("change", updateMobile)
+    onCleanup(() => mq.removeEventListener("change", updateMobile))
+
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
     const ws = new WebSocket(`${protocol}//${window.location.host}`)
     ws.onmessage = async (msg) => {
@@ -141,6 +149,7 @@ export default function Home() {
         setParams({})
         setParamsReadyForTemplate(null)
       }
+      if (isMobileView()) setShowSidebar(false)
     }
   }
 
@@ -215,7 +224,23 @@ export default function Home() {
           duration: 4000,
         }}
       />
-      <aside class="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+      <Show when={isMobileView() && showSidebar()}>
+        <button
+          type="button"
+          class="fixed inset-0 z-40 bg-black/50 md:hidden"
+          aria-label="Close menu"
+          onClick={() => setShowSidebar(false)}
+        />
+      </Show>
+      <aside
+        class={`flex shrink-0 flex-col border-r border-sidebar-border bg-sidebar ${
+          isMobileView()
+            ? showSidebar()
+              ? "fixed left-0 top-0 z-50 h-full w-64"
+              : "hidden"
+            : "relative w-60"
+        }`}
+      >
         <div class="border-b border-sidebar-border px-4 py-4">
           <div class="flex items-center gap-2.5">
             <span class="flex size-8 items-center justify-center rounded-md border border-border bg-card">
@@ -279,6 +304,26 @@ export default function Home() {
       <div class="flex min-w-0 flex-1 flex-col">
         <header class="flex shrink-0 items-center justify-between gap-4 border-b border-border bg-card/80 px-4 py-2.5 backdrop-blur-sm">
           <div class="flex min-w-0 items-center gap-2">
+            <Button
+              variant="ghost"
+              size="xs"
+              class="h-8 w-8 shrink-0 px-0 md:hidden"
+              aria-label="Open templates"
+              onClick={() => setShowSidebar(true)}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                class="size-5"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </Button>
             <Show when={selectedTemplate()}>
               <div class="flex min-w-0 items-center gap-2">
                 <span class="truncate font-mono text-xs text-muted-foreground">
@@ -309,20 +354,20 @@ export default function Home() {
               <Button
                 variant={previewMode() === "desktop" ? "default" : "ghost"}
                 size="xs"
-                class="h-7 gap-1.5 px-2.5 shadow-none"
+                class="h-7 gap-1.5 px-2.5 shadow-none max-[479px]:gap-0 max-[479px]:px-2"
                 onClick={() => setPreviewMode("desktop")}
               >
                 <IconDeviceLaptop class="size-3.5" />
-                Desktop
+                <span class="max-[479px]:hidden">Desktop</span>
               </Button>
               <Button
                 variant={previewMode() === "mobile" ? "default" : "ghost"}
                 size="xs"
-                class="h-7 gap-1.5 px-2.5 shadow-none"
+                class="h-7 gap-1.5 px-2.5 shadow-none max-[479px]:gap-0 max-[479px]:px-2"
                 onClick={() => setPreviewMode("mobile")}
               >
                 <IconDeviceMobile class="size-3.5" />
-                Mobile
+                <span class="max-[479px]:hidden">Mobile</span>
               </Button>
             </div>
 
@@ -410,16 +455,16 @@ export default function Home() {
               }
               contentProps={{ class: "p-4" }}
             >
-              <Button size="sm" class="h-8 gap-1.5">
+              <Button size="sm" class="h-8 gap-1.5 max-[479px]:gap-0 max-[479px]:px-2">
                 <IconSendMail class="size-4" />
-                Send
+                <span class="max-[479px]:hidden">Send</span>
               </Button>
             </PopoverComp>
           </div>
         </header>
 
         <main class="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
-          <div class="flex min-h-0 flex-1 items-center justify-center p-6">
+          <div class="flex min-h-0 flex-1 items-center justify-center p-3 md:p-6">
             <Show
               when={selectedTemplate()}
               fallback={

@@ -62,6 +62,9 @@ Same idea everywhere: a function (or module) that returns an HTML string. Use `-
 - [x] 🐹 **Go** — `.go` templates via generated harness
 - [x] 💎 **Ruby** — `.rb` templates via generated harness
 - [x] 🎯 **Dart** — `.dart` templates via generated harness
+- [x] ☕ **Java** — `.java` templates via generated harness
+- [x] 🟣 **C#** — `.cs` templates via generated harness
+- [x] 🐘 **PHP** — `.php` templates via generated harness
 
 > More? Open an issue or PR for another adapter.
 >

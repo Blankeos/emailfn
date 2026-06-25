@@ -110,7 +110,7 @@ export function VariableEditor(props: VariableEditorProps) {
               </p>
             }
           >
-            <div class="mx-auto max-w-3xl space-y-4">
+            <div class="mx-auto max-w-full space-y-4 md:max-w-3xl">
               <For each={Object.entries(schema()!)}>
                 {([key, def]) => (
                   <ParamInput
@@ -139,10 +139,10 @@ interface ParamInputProps {
 function ParamInput(props: ParamInputProps) {
   const id = `param-${props.name}`
   return (
-    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-4 border-b border-border pb-4 last:border-0 last:pb-0">
+    <div class="grid grid-cols-1 items-center gap-4 border-b border-border pb-4 min-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] last:border-0 last:pb-0">
       <label for={id} class="flex min-w-0 flex-col gap-1">
         <span class="truncate text-xs font-medium text-foreground">{props.name}</span>
-        <span class="w-fit rounded border border-border bg-[#e1f3fe] px-1.5 py-0.5 font-mono text-[10px] text-[#1f6c9f] dark:bg-[#1a2a33] dark:text-[#8ec8f0]">
+        <span class="w-fit rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
           {props.def.type}
         </span>
       </label>
