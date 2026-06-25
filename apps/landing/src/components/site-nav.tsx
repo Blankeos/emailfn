@@ -1,5 +1,6 @@
 import { Show } from "solid-js"
 import { usePageContext } from "vike-solid/usePageContext"
+import { IconSendMail } from "@/assets/icons"
 import IconMoon from "@/assets/icons/icon-moon"
 import IconSun from "@/assets/icons/icon-sun"
 import { Button } from "@/components/ui/button"
@@ -30,8 +31,11 @@ export function SiteNav() {
       <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-6 px-4 md:px-6">
         <a
           href={withBasePath("/")}
-          class="font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80"
+          class="flex items-center gap-2 font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80"
         >
+          <span class="flex size-8 items-center justify-center rounded-lg border border-border bg-muted text-foreground">
+            <IconSendMail class="size-4" />
+          </span>
           emailfn
         </a>
 
@@ -41,7 +45,7 @@ export function SiteNav() {
           </a>
           <a
             href={withBasePath("/overview/introduction")}
-            class={navLinkClass("/overview/introduction")}
+            class={cn(navLinkClass("/overview/introduction"), "hidden sm:inline-flex")}
           >
             Docs
           </a>

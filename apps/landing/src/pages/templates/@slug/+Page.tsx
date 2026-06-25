@@ -66,7 +66,7 @@ export default function TemplateDetailPage() {
       when={template()}
       fallback={
         <div class="mx-auto max-w-5xl px-4 py-20 md:px-6">
-          <h1 class="font-serif text-2xl text-foreground">Template not found</h1>
+          <h1 class="font-display text-2xl font-semibold text-foreground">Template not found</h1>
           <p class="mt-2 text-muted-foreground">
             <a href={withBasePath("/templates")} class="text-primary hover:underline">
               Back to templates
@@ -86,7 +86,7 @@ export default function TemplateDetailPage() {
             />
 
             <header class="mt-8 border-b border-border pb-8">
-              <h1 class="font-serif text-3xl tracking-tight text-foreground md:text-4xl">{t().title}</h1>
+              <h1 class="font-display text-3xl font-semibold tracking-[-0.02em] text-foreground md:text-4xl">{t().title}</h1>
               <p class="mt-4 max-w-2xl text-muted-foreground leading-relaxed">{templateExcerpt(t())}</p>
             </header>
 

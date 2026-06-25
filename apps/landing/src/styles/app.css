@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap");
 
 @import "tailwindcss";
 @import "../gittydocs/styles/themes/slate.css";
@@ -42,27 +42,28 @@ input::-ms-clear {
 /** Theming */
 @layer base {
   :root {
-    --font-sans: "Geist", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    --font-serif: "Geist", "Times New Roman", serif;
-    --font-mono: "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.27 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.27 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.27 0 0);
-    --primary: oklch(62.3% 0.214 259.815);
-    --primary-foreground: white;
-    --secondary: oklch(0.97 0 264.54);
-    --secondary-foreground: oklch(0.45 0.03 256.8);
-    --muted: oklch(0.98 0 247.84);
-    --muted-foreground: oklch(0.55 0.02 264.36);
-    --accent: oklch(95% 0.05 259.815);
-    --accent-foreground: var(--primary);
+    --font-sans: "DM Sans", "Segoe UI", system-ui, sans-serif;
+    --font-display: "Instrument Sans", "DM Sans", system-ui, sans-serif;
+    --font-serif: var(--font-display);
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --background: oklch(0.968 0.008 250);
+    --foreground: oklch(0.2 0.025 255);
+    --card: oklch(0.995 0.004 255);
+    --card-foreground: oklch(0.22 0.02 255);
+    --popover: oklch(1 0.002 255);
+    --popover-foreground: oklch(0.22 0.02 255);
+    --primary: oklch(0.28 0.03 255);
+    --primary-foreground: oklch(0.99 0.004 255);
+    --secondary: oklch(0.96 0.006 255);
+    --secondary-foreground: oklch(0.35 0.02 255);
+    --muted: oklch(0.94 0.01 250);
+    --muted-foreground: oklch(0.45 0.025 255);
+    --accent: oklch(0.94 0.008 255);
+    --accent-foreground: oklch(0.28 0.03 255);
     --destructive: oklch(0.64 0.21 25.33);
     --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.93 0.01 264.53);
-    --input: oklch(0.93 0.01 264.53);
+    --border: oklch(0.88 0.012 255);
+    --input: oklch(0.91 0.008 255);
     --ring: var(--primary);
     --chart-1: oklch(0.77 0.16 70.08);
     --chart-2: oklch(0.67 0.16 58.32);
@@ -110,24 +111,24 @@ input::-ms-clear {
   }
 
   .dark {
-    --background: oklch(0.2 0 0);
-    --foreground: oklch(0.92 0 0);
-    --card: oklch(0.27 0 0);
-    --card-foreground: oklch(0.92 0 0);
-    --popover: oklch(0.27 0 0);
-    --popover-foreground: oklch(0.92 0 0);
-    --primary: oklch(62.3% 0.214 259.815);
-    --primary-foreground: white;
-    --secondary: oklch(0.27 0 0);
-    --secondary-foreground: oklch(0.92 0 0);
-    --muted: oklch(0.27 0 0);
-    --muted-foreground: oklch(0.72 0 0);
-    --accent: oklch(95% 0.05 259.815);
-    --accent-foreground: var(--primary);
+    --background: oklch(0.17 0.015 255);
+    --foreground: oklch(0.93 0.01 255);
+    --card: oklch(0.21 0.018 255);
+    --card-foreground: oklch(0.93 0.01 255);
+    --popover: oklch(0.21 0.018 255);
+    --popover-foreground: oklch(0.93 0.01 255);
+    --primary: oklch(0.93 0.01 255);
+    --primary-foreground: oklch(0.17 0.015 255);
+    --secondary: oklch(0.26 0.018 255);
+    --secondary-foreground: oklch(0.9 0.01 255);
+    --muted: oklch(0.26 0.018 255);
+    --muted-foreground: oklch(0.65 0.02 255);
+    --accent: oklch(0.28 0.02 255);
+    --accent-foreground: oklch(0.93 0.01 255);
     --destructive: oklch(0.64 0.21 25.33);
     --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.37 0 0);
-    --input: oklch(0.37 0 0);
+    --border: oklch(0.32 0.02 255);
+    --input: oklch(0.32 0.02 255);
     --ring: var(--primary);
     --chart-1: oklch(0.84 0.16 84.43);
     --chart-2: oklch(0.67 0.16 58.32);
@@ -148,7 +149,7 @@ input::-ms-clear {
     /* Sidebars */
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary: oklch(0.75 0.02 255);
     --sidebar-primary-foreground: oklch(0.985 0 0);
     --sidebar-accent: oklch(0.269 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
@@ -169,7 +170,7 @@ input::-ms-clear {
 }
 
 @theme {
-  --font-geist: "Geist", "sans-serif";
+  --font-geist: "DM Sans", sans-serif;
   --default-border-width: 0.5px;
   /* --font-sans: Inter, sans-serif; */
   /* --font-serif: Source Serif 4, serif; */
@@ -219,6 +220,7 @@ input::-ms-clear {
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-serif: var(--font-serif);
+  --font-display: var(--font-display);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -453,4 +455,48 @@ input::-ms-clear {
 mark {
   background: var(--color-primary);
   color: var(--primary-foreground);
+}
+
+/* Landing page background patterns */
+.landing-pattern-grid {
+  background-image:
+    linear-gradient(oklch(0.35 0.02 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.35 0.02 255 / 0.07) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: center top;
+}
+
+.dark .landing-pattern-grid {
+  background-image:
+    linear-gradient(oklch(0.85 0.02 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.85 0.02 255 / 0.06) 1px, transparent 1px);
+}
+
+.landing-pattern-dots {
+  background-image: radial-gradient(oklch(0.4 0.02 255 / 0.22) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .landing-pattern-dots {
+  background-image: radial-gradient(oklch(0.75 0.02 255 / 0.15) 1px, transparent 1px);
+}
+
+.landing-pattern-diagonal {
+  background-image: repeating-linear-gradient(
+    115deg,
+    transparent,
+    transparent 48px,
+    oklch(0.4 0.02 255 / 0.04) 48px,
+    oklch(0.4 0.02 255 / 0.04) 49px
+  );
+}
+
+.landing-pattern-lines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 31px,
+    oklch(0.4 0.02 255 / 0.06) 31px,
+    oklch(0.4 0.02 255 / 0.06) 32px
+  );
 }

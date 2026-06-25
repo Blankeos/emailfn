@@ -19,7 +19,7 @@ export default function TemplatesGalleryPage() {
     <div class="min-h-[calc(100vh-3.5rem)] bg-background">
       <div class="mx-auto max-w-5xl px-4 py-16 md:px-6 md:py-20">
         <RevealOnView>
-          <h1 class="font-serif text-3xl tracking-tight text-foreground md:text-4xl">Email Templates</h1>
+          <h1 class="font-display text-3xl font-semibold tracking-[-0.02em] text-foreground md:text-4xl">Email Templates</h1>
           <p class="mt-4 max-w-2xl text-muted-foreground leading-relaxed">
             A curated set of common email templates ready to use.
           </p>

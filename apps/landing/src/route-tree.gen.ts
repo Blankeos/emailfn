@@ -14,7 +14,8 @@ export type { PageRoute, UseParamsResult };
 const pageRoutes = [
   "/",
   "/@",
-  "/templates"
+  "/templates",
+  "/templates/@slug"
 ] as const;
 
 type PageRoute = typeof pageRoutes[number];
