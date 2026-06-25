@@ -19,8 +19,6 @@
 brew install blankeos/tap/emailfn       # Homebrew (macOS/Linux)
 npm install -g emailfn                  # or npm
 bun install -g emailfn                  # or bun
-cargo binstall emailfn                  # or cargo-binstall (prebuilt binary, faster)
-cargo install emailfn                   # or cargo (build from source)
 curl -sSL https://raw.githubusercontent.com/Blankeos/emailfn/main/install.sh | sh # or linux/macos (via curl)
 ```
 
