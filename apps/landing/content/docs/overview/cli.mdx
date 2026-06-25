@@ -1,86 +1,42 @@
 ---
-title: CLI Usage
+title: CLI
+description: Commands and options for the emailfn CLI.
 ---
 
-Here are the available commands and flags on the emailfn cli.
+The CLI has two commands today. Almost all day-to-day work is `emailfn dev`.
 
-## Commands
+## `emailfn dev`
 
-### `emailfn dev`
+Start the preview server with live reload.
 
-Start the preview server:
 ```bash
 emailfn dev
 ```
 
-You can customize the directory it watches:
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `-d, --dir <dir>` | `./src/emails` | Folder scanned for templates |
+| `-p, --port <port>` | `3333` | HTTP port for the viewer |
+| `-a, --adapter <name>` | auto-detect | Force `ts`, `rust`, `python`, `go`, `ruby`, `dart`, `java`, `csharp`, or `php` |
+
+Examples:
+
 ```bash
-emailfn dev --dir emails
+emailfn dev --dir ./emails
+emailfn dev --port 8080 --adapter python
 ```
 
+Open the URL printed in the terminal (default `http://localhost:3333`). If `--dir` does not exist, the CLI exits with a short error — create the folder or point `--dir` at your templates.
 
-The default is `./emails`. The server opens at http://localhost:3000 and live-reloads as you edit templates.
+Non-TypeScript adapters generate a small harness under `.emailfn/` in your template directory on demand; you do not run a separate build step.
 
-You can also customize the port:
+## `emailfn build`
+
+Placeholder for future harness packaging. Today harnesses are created automatically when you run `dev`.
+
+## Version
+
 ```bash
-emailfn dev --port 8080
+emailfn -V
+emailfn --version
 ```
-
-Nothing more to it ✨
-
-----
-
-# Markdown Plugin Test 🚀
-
-## 1. GFM Features
-
-### Task List
-- [x] Support for completed items
-- [ ] Support for incomplete items
-- [x] Inline **formatting** inside tasks
-
-### Tables
-| Name      | Age | Role        |
-|------------|-----|-------------|
-| Alice 🧠   | 24  | Developer   |
-| Bob 😎     | 29  | Designer    |
-| Carol 🐍   | 32  | Data Scientist |
-
-### Strikethrough
-This feature ~~should~~ works fine.
-
-### Autolinks
-https://example.com
-
-hello@world.com
-
----
-
-## 2. Math Support (remark-math + rehype-katex)
-
-Inline math:
-Einstein’s equation: $E = mc^2$
-
-Block math:
-$$
-\int_0^{\infty} e^{-x^2} \, dx = \frac{\sqrt{\pi}}{2}
-$$
-
-Another example:
-$$
-f(x) = \frac{1}{\sigma\sqrt{2\pi}} e^{-\frac{1}{2}\left(\frac{x-\mu}{\sigma}\right)^2}
-$$
-
-
----
-
-## 3. Code Highlighting (rehype-shiki)
-
-Here’s a JavaScript snippet:
-
-```js
-// Example of syntax highlighting
-function greet(name) {
-  console.log(`Hello, ${name}! 👋`);
-}
-greet("World");

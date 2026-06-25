@@ -1,42 +1,52 @@
 ---
 title: Quickstart
+description: Run the preview server and add your first template.
 ---
 
-EmailMaker is literally just a CLI tool + a helpful [templates](/templates) database. Running the CLI is as easy as:
+## 1. Install
 
 ```sh
-emailfn dev --dir src/server/lib/emails
-# 👉 Open in http://localhost:3333
+bun install -g emailfn
+# or: npm install -g emailfn
 ```
 
-That's literally it! 🎉
+From this repo you can also run the package CLI directly after `bun install` in `packages/emailfn`.
 
-This provides the same local development experience you'd expect from React Email, including live reloading and preview capabilities.
+## 2. Start preview
 
-> 📝 I do recommend putting this script in `package.json` for ease of use.
+Point `--dir` at the folder where you keep templates (default `./src/emails`):
 
+```sh
+emailfn dev --dir ./src/emails
+```
 
-#### Create a template
+Open **http://localhost:3333**. Add a script in `package.json` if you like:
 
-Create a plain JS/TS file that exports a function returning an HTML string:
-
-```js
-// src/server/lib/emails/welcome.js
-export default function Welcome({ name }) {
-  return `
-    <!doctype html>
-    <html>
-      <body>
-        <h1>Welcome, ${name}!</h1>
-      </body>
-    </html>
-  `;
+```json
+{
+  "scripts": {
+    "emails": "emailfn dev --dir ./src/emails"
+  }
 }
 ```
 
-The js/ts file...
-- Must default export the template.
-- Must return a string.
-- Can take in any parameter you want.
-- Can contain any "server-side" data you want.
-- And yes, you can also nest different functions together (i.e. a footer template, etc.)
+## 3. Add a template
+
+Create a `.ts` file with a default export that returns HTML. For the variable panel and examples in the viewer, use a `*Props` type in the same file — full rules are in [Conventions](/conventions).
+
+```ts
+export type WelcomeProps = {
+  /** @example "Friend" */
+  name: string
+}
+
+export default function welcome(params: WelcomeProps) {
+  return `<!doctype html><html><body><h1>Welcome, ${params.name}!</h1></body></html>`
+}
+```
+
+Save the file; the preview reloads. Pick the file in the sidebar, tweak variables, and send a test message from the viewer when you need a real inbox check.
+
+## 4. Go deeper
+
+Quickstart is enough to be productive. When you add more templates or switch languages, read [Email conventions](/conventions) so `emailfn` can infer props, preview defaults, and typed controls consistently.

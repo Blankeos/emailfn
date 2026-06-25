@@ -1,37 +1,25 @@
 ---
-title: Overview
+title: Introduction
+description: What emailfn is and when to use it.
 ---
 
-# EmailMaker
+# emailfn
 
-Build and send emails using plain HTML and TypeScript.
+**Emails as functions that return HTML strings** — a small dev CLI with live preview, no React Email and no mail framework in your app.
 
 ## Why
 
-Simplicity... So I just made this because I wanted develop emails without using React. Installing react and react.email just for a Svelte, Vue, SolidJS project felt weird.
+You already have a backend (Svelte, Solid, Vue, whatever). Pulling in React just for templates feels wrong. SMTP and your provider’s SDK are enough to send mail; the hard part is iterating on HTML. `emailfn dev` gives you a file tree, variable editor, hot reload, and optional test sends — while templates stay plain functions in the language you use in production.
 
-Emails are simple, they were literally invented before the internet came to be. You can develop them with the simplest tech possible. Especially with AI nowadays, you can develop email templates super super quickly.
+## What you get
 
-I made this little tool to do just that, without installing anything. Plain javascript functions returning HTML templates.
+- **Live preview** — edit a template, see it immediately in the browser.
+- **Typed variables** — when you follow [conventions](/conventions), the viewer builds controls from your props and JSDoc.
+- **Multi-language** — TypeScript first; other languages via `--adapter` and the same shape idea.
+- **Bun-native** — `.ts` templates run directly; install the CLI globally or from the monorepo.
 
-We also have a templates database so you can reuse existing templates and customize them as much as you can. Notably it will be harder to look read than React but at the end of the day, it's simple.
+## Next
 
-## Features
-
-- **Zero Dependencies** 📦: No need for React, Vue, js framework, or Resend. Designed to work with the most bare-bones tech: HTML, JS, and SMTP (or any email sdk your provider supports).
-- **AI-Friendly** 🤖: Designed to work seamlessly with AI assistance for email creation
-- **Live Reloading** ⚡: See your changes instantly as you develop
-- **Plain HTML** 📄: Write JavaScript functions that return HTML strings
-- **TypeScript Support** 🔷: Full type safety for your email templates
-- **Built with Bun** 🥟: Runs any `.ts` and `.js` seamlessly (hopefully)
-
-## Architecture
-
-The monorepo structure contains:
-- CLI tool for email template development
-- Landing page application for marketing and documentation
-
-## Long Term Support
-
-Built for modern email development with simplicity and developer experience in mind.
-If development stops for this... You'll still be able to write HTML just fine.
+1. [Quickstart](/getting-started/quickstart) — install, run `emailfn dev`, add your first file.
+2. [CLI](/overview/cli) — flags you’ll actually use.
+3. [Conventions](/conventions) — how to name props, `@example`, and `@default` so preview stays in sync.
