@@ -5,6 +5,7 @@ import { resolve } from "node:path"
 import commander from "commander"
 import { adapters, detectAdapter, getAdapter } from "./adapters/index"
 import { checkTemplates } from "./core/check"
+import { openBrowser } from "./core/openBrowser"
 import { startServer } from "./server"
 
 const { Command, InvalidOptionArgumentError, Option } = commander
@@ -49,7 +50,8 @@ program
       "Template adapter to use. Auto-detected when omitted."
     ).choices(adapterNames)
   )
-  .action(async (options: { dir: string; port: number; adapter?: string }) => {
+  .option("-o, --open", "Open the preview URL in your default browser")
+  .action(async (options: { dir: string; port: number; adapter?: string; open?: boolean }) => {
     const dir = resolve(options.dir)
 
     if (!existsSync(dir)) {
@@ -62,7 +64,13 @@ program
     process.env.EMAILFN_DEV = "true"
 
     try {
-      await startServer(dir, options.port, adapter)
+      const running = await startServer(dir, options.port, adapter)
+      if (options.open) {
+        const url = `http://localhost:${running.port}`
+        if (!openBrowser(url)) {
+          console.warn(`Could not open a browser automatically. Open ${url} manually.`)
+        }
+      }
     } catch (error) {
       const code = (error as NodeJS.ErrnoException)?.code
       if (code === "EADDRINUSE") {
