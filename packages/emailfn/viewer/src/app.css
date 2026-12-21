@@ -3,6 +3,9 @@
 
 @import "tailwindcss";
 
+/* The theme is toggled with a `.dark` class on <html>, not the OS color scheme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 html {
   color-scheme: light;
 }
@@ -53,7 +56,7 @@ input {
     --secondary: #f0efec;
     --secondary-foreground: #4a4a48;
     --muted: #f0efec;
-    --muted-foreground: #787774;
+    --muted-foreground: #6b6a67;
     --accent: #ebeae6;
     --accent-foreground: #1a1a1a;
     --destructive: oklch(0.64 0.21 25.33);

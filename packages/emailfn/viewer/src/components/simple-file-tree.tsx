@@ -339,7 +339,7 @@ export const SimpleFileTree = <TMeta,>(props: {
           aria-current={props.initialNode?.type === "file" && isSelected() ? "true" : undefined}
           title={props.initialNode?.path}
           class={cn(
-            "flex w-full min-w-max shrink-0 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]",
+            "flex w-full min-w-max shrink-0 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-2.5 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] md:py-1.5",
             isSelected() && "border-border bg-foreground text-background hover:bg-foreground/90"
           )}
           style={{ "padding-left": `${leftOffset() + depth() * 12 + 8}px` }}

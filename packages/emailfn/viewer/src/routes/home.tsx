@@ -765,7 +765,7 @@ export default function Home() {
           <button
             ref={sidebarCloseRef}
             type="button"
-            class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+            class="flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
             aria-label="Close templates sidebar"
             onClick={closeMobileSidebar}
           >
@@ -808,7 +808,7 @@ export default function Home() {
                   selectSearchResult(target)
                 }
               }}
-              class="h-8 w-full rounded-md border border-input bg-background pr-8 pl-8 text-xs outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-search-cancel-button]:appearance-none"
+              class="h-10 w-full rounded-md border border-input bg-background pr-9 pl-8 text-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring md:h-8 md:pr-8 [&::-webkit-search-cancel-button]:appearance-none"
             />
             <Show
               when={searchQuery()}
@@ -820,7 +820,7 @@ export default function Home() {
             >
               <button
                 type="button"
-                class="-translate-y-1/2 absolute top-1/2 right-1.5 flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="-translate-y-1/2 absolute top-1/2 right-1.5 flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-5"
                 aria-label="Clear search"
                 onClick={() => setSearchQuery("")}
               >
@@ -832,7 +832,7 @@ export default function Home() {
             <Button
               variant="outline"
               size="sm"
-              class="h-8 w-full justify-center gap-1.5 border-dashed bg-transparent text-muted-foreground text-xs shadow-none hover:text-foreground"
+              class="h-10 w-full justify-center gap-1.5 border-dashed bg-transparent text-muted-foreground text-xs shadow-none hover:text-foreground md:h-8"
               onClick={() => setShowNewTemplate(true)}
             >
               <IconPlus class="size-3.5" />
@@ -881,7 +881,7 @@ export default function Home() {
                               data-sidebar-path={file.path}
                               title={file.path}
                               aria-current={selectedPath() === file.path ? "true" : undefined}
-                              class={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                              class={`flex w-full items-center gap-2 rounded-md px-2 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:py-1.5 ${
                                 selectedPath() === file.path
                                   ? "bg-foreground text-background"
                                   : "text-sidebar-foreground hover:bg-sidebar-accent"
@@ -936,7 +936,7 @@ export default function Home() {
           <Button
             size="sm"
             variant="ghost"
-            class="h-8 w-full justify-start gap-2 px-2 text-muted-foreground hover:text-foreground"
+            class="h-10 w-full justify-start gap-2 px-2 text-muted-foreground hover:text-foreground md:h-8"
             onClick={toggleTheme}
           >
             <Show when={inferredTheme() === "light"}>
@@ -951,7 +951,7 @@ export default function Home() {
           <Button
             size="sm"
             variant="ghost"
-            class="h-8 w-full justify-start gap-2 px-2 text-muted-foreground hover:text-foreground"
+            class="h-10 w-full justify-start gap-2 px-2 text-muted-foreground hover:text-foreground md:h-8"
             as="a"
             href="https://github.com/Blankeos/emailfn#readme"
             target="_blank"
@@ -973,7 +973,7 @@ export default function Home() {
               }}
               variant="ghost"
               size="xs"
-              class="h-8 w-8 shrink-0 px-0 md:hidden"
+              class="h-10 w-10 shrink-0 px-0 md:hidden"
               aria-label="Open templates sidebar"
               aria-controls="templates-sidebar"
               aria-expanded={isMobileDrawerOpen()}
@@ -1041,7 +1041,7 @@ export default function Home() {
               <Button
                 variant={viewMode() === "preview" ? "default" : "ghost"}
                 size="xs"
-                class="h-7 gap-1.5 px-2 shadow-none sm:px-2.5"
+                class="h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 sm:w-auto sm:px-2.5"
                 aria-pressed={viewMode() === "preview"}
                 aria-label="Preview"
                 title="Preview"
@@ -1053,7 +1053,7 @@ export default function Home() {
               <Button
                 variant={viewMode() === "html" ? "default" : "ghost"}
                 size="xs"
-                class="h-7 gap-1.5 px-2 shadow-none sm:px-2.5"
+                class="h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 sm:w-auto sm:px-2.5"
                 aria-pressed={viewMode() === "html"}
                 aria-label="HTML source"
                 title="HTML source"
@@ -1066,13 +1066,13 @@ export default function Home() {
 
             <Show when={viewMode() === "preview"}>
               <fieldset
-                class="m-0 flex min-w-0 rounded-md border border-border p-0.5"
+                class="m-0 hidden min-w-0 rounded-md border border-border p-0.5 sm:flex"
                 aria-label="Preview viewport"
               >
                 <Button
                   variant={previewMode() === "desktop" ? "default" : "ghost"}
                   size="xs"
-                  class="h-7 gap-1.5 px-2 shadow-none md:px-2.5"
+                  class="h-10 gap-1.5 px-2.5 shadow-none lg:h-7"
                   aria-pressed={previewMode() === "desktop"}
                   aria-label="Desktop preview"
                   title="Desktop preview"
@@ -1084,7 +1084,7 @@ export default function Home() {
                 <Button
                   variant={previewMode() === "mobile" ? "default" : "ghost"}
                   size="xs"
-                  class="h-7 gap-1.5 px-2 shadow-none md:px-2.5"
+                  class="h-10 gap-1.5 px-2.5 shadow-none lg:h-7"
                   aria-pressed={previewMode() === "mobile"}
                   aria-label="Mobile preview"
                   title="Mobile preview"
@@ -1099,7 +1099,7 @@ export default function Home() {
             <Button
               variant="ghost"
               size="xs"
-              class="h-8 w-8 shrink-0 px-0 text-muted-foreground hover:text-foreground"
+              class="h-10 w-10 shrink-0 px-0 text-muted-foreground hover:text-foreground md:h-8 md:w-8"
               aria-label="Refresh preview"
               aria-keyshortcuts="R"
               title="Refresh preview (R)"
@@ -1109,7 +1109,10 @@ export default function Home() {
             </Button>
 
             <PopoverComp
-              triggerClass={buttonVariants({ size: "sm", class: "h-8 gap-1.5 px-2 md:px-3" })}
+              triggerClass={buttonVariants({
+                size: "sm",
+                class: "h-10 w-10 gap-1.5 px-0 sm:h-8 sm:w-auto sm:px-2.5 md:px-3",
+              })}
               triggerProps={{ "aria-label": "Send test email", title: "Send test email" }}
               contentProps={{ class: "w-[min(20rem,calc(100vw-1.5rem))] p-4" }}
               content={
@@ -1129,7 +1132,7 @@ export default function Home() {
                         id="test-to"
                         type="email"
                         placeholder="preview@example.com"
-                        class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring placeholder:text-muted-foreground/70 focus-visible:ring-1"
+                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring placeholder:text-muted-foreground focus-visible:ring-1 sm:h-9"
                         value={recipientEmail()}
                         onInput={(e) => setRecipientEmail(e.currentTarget.value)}
                       />
@@ -1145,7 +1148,7 @@ export default function Home() {
                         id="test-subject"
                         type="text"
                         placeholder="Subject"
-                        class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring focus-visible:ring-1"
+                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring focus-visible:ring-1 sm:h-9"
                         value={emailSubject()}
                         onInput={(e) => setEmailSubject(e.currentTarget.value)}
                       />
@@ -1299,7 +1302,7 @@ export default function Home() {
                       <Button
                         size="xs"
                         variant="outline"
-                        class="h-7 gap-1.5 px-2"
+                        class="h-9 gap-1.5 px-2.5 sm:h-7"
                         onClick={copyHtml}
                         disabled={!previewHtml()}
                         aria-label="Copy HTML"
@@ -1312,7 +1315,7 @@ export default function Home() {
                       <Button
                         size="xs"
                         variant="outline"
-                        class="h-7 gap-1.5 px-2"
+                        class="h-9 gap-1.5 px-2.5 sm:h-7"
                         onClick={downloadHtml}
                         disabled={!previewHtml()}
                         aria-label="Download HTML"
@@ -1418,7 +1421,7 @@ function RenderErrorCard(props: { message: string; onRetry: () => void }) {
         <Button
           size="xs"
           variant="outline"
-          class="h-7 shrink-0 gap-1.5 px-2"
+          class="h-9 shrink-0 gap-1.5 px-2.5 sm:h-7"
           onClick={props.onRetry}
         >
           <IconRefresh class="size-3.5" />

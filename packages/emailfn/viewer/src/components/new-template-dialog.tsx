@@ -113,7 +113,7 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
           </div>
           <button
             type="button"
-            class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+            class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 sm:size-7"
             aria-label="Close dialog"
             disabled={isSubmitting()}
             onClick={requestClose}
@@ -142,7 +142,7 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
                 setName(e.currentTarget.value)
                 setError(null)
               }}
-              class="h-9 w-full rounded-md border border-input bg-background px-3 font-mono text-xs outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring aria-invalid:border-destructive"
+              class="h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring aria-invalid:border-destructive sm:h-9"
             />
             <p class="text-[11px] text-muted-foreground">
               Creates{" "}
@@ -209,13 +209,13 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
             type="button"
             variant="ghost"
             size="sm"
-            class="h-8"
+            class="h-10 sm:h-8"
             disabled={isSubmitting()}
             onClick={requestClose}
           >
             Cancel
           </Button>
-          <Button type="submit" size="sm" class="h-8" disabled={isSubmitting()}>
+          <Button type="submit" size="sm" class="h-10 sm:h-8" disabled={isSubmitting()}>
             <Show when={isSubmitting()} fallback={<IconFilePlus class="size-3.5" />}>
               <IconLoading class="size-3.5 animate-spin" />
             </Show>

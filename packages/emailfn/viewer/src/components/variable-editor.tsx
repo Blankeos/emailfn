@@ -173,11 +173,11 @@ export function VariableEditor(props: VariableEditorProps) {
 
   return (
     <div class="flex flex-col">
-      <div class="flex h-10 shrink-0 select-none items-center justify-between border-border border-t bg-card px-3 md:px-4">
+      <div class="flex h-11 shrink-0 select-none items-center justify-between border-border border-t bg-card px-3 md:h-10 md:px-4">
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="flex h-7 items-center gap-2 rounded-md px-1.5 font-medium text-foreground text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            class="flex h-9 items-center gap-2 rounded-md px-1.5 font-medium text-foreground text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:h-7"
             aria-expanded={isOpen()}
             aria-controls="variables-panel"
             onClick={() => setIsOpen((open) => !open)}
@@ -201,7 +201,7 @@ export function VariableEditor(props: VariableEditorProps) {
         <Show when={isOpen() && entries().length > 0}>
           <button
             type="button"
-            class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-[11px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+            class="inline-flex h-9 items-center gap-1.5 rounded-md px-2 font-medium text-[11px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 md:h-7"
             onClick={resetParams}
             disabled={!isDirty()}
             title="Reset variables to their examples and defaults"
@@ -222,7 +222,7 @@ export function VariableEditor(props: VariableEditorProps) {
           aria-valuenow={Math.round(panelHeight())}
           aria-valuetext={`${Math.round(panelHeight())} pixels`}
           tabIndex={0}
-          class="group after:-translate-x-1/2 after:-translate-y-1/2 relative m-0 h-2 w-full cursor-row-resize touch-none border-0 border-border border-t bg-card outline-none after:absolute after:top-1/2 after:left-1/2 after:h-0.5 after:w-9 after:rounded-full after:bg-border hover:after:bg-muted-foreground/50 focus-visible:bg-accent focus-visible:after:bg-foreground"
+          class="group after:-translate-x-1/2 after:-translate-y-1/2 relative m-0 h-3 w-full shrink-0 cursor-row-resize touch-none border-0 border-border border-t bg-card outline-none after:absolute after:top-1/2 after:left-1/2 after:h-0.5 after:w-9 after:rounded-full after:bg-border hover:after:bg-muted-foreground/50 focus-visible:bg-accent focus-visible:after:bg-foreground md:h-2"
           onPointerDown={startResize}
           onKeyDown={handleResizeKeyDown}
         />
@@ -322,7 +322,7 @@ function ParamInput(props: ParamInputProps) {
           {props.def.type}
         </span>
         <Show when={props.def.optional}>
-          <span class="text-[10px] text-muted-foreground/80">optional</span>
+          <span class="text-[10px] text-muted-foreground">optional</span>
         </Show>
       </div>
 
@@ -333,7 +333,7 @@ function ParamInput(props: ParamInputProps) {
               id={id()}
               type="button"
               class={cn(
-                "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-md border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                "after:-inset-2.5 relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-md border outline-none transition-colors after:absolute after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 props.value
                   ? "border-foreground bg-foreground"
                   : "border-input bg-muted hover:bg-muted/80"
@@ -364,7 +364,7 @@ function ParamInput(props: ParamInputProps) {
               const next = e.currentTarget.valueAsNumber
               props.onChange(Number.isNaN(next) ? 0 : next)
             }}
-            class="h-9 w-full max-w-[9rem] rounded-md border border-input bg-card px-2.5 text-right font-mono text-xs tabular-nums outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+            class="h-10 w-full max-w-[9rem] rounded-md border border-input bg-card px-2.5 text-right font-mono text-xs tabular-nums outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring sm:h-9"
           />
         </Show>
 
@@ -375,7 +375,7 @@ function ParamInput(props: ParamInputProps) {
             value={typeof props.value === "string" ? props.value : ""}
             onInput={(e) => props.onChange(e.currentTarget.value)}
             placeholder={placeholder()}
-            class="h-9 w-full rounded-md border border-input bg-card px-3 font-mono text-xs outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+            class="h-10 w-full rounded-md border border-input bg-card px-3 font-mono text-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring sm:h-9"
           />
         </Show>
 
