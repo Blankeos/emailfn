@@ -1,23 +1,33 @@
-﻿# gittydocs
+# emailfn
 
-> Simple, fast docs from your Markdown.
+> A tiny dev CLI for live previews of email templates written as plain functions that return HTML — in TypeScript, Python, Go, Rust, Ruby, Dart, Java, C#, and PHP. No React Email, no framework.
 
-Paths are site-relative. Use {origin}{path}, not /llms.txt{path}.
-Per-page markdown lives at /llms/... by default.
+Paths below are site-relative; append them to the docs site origin.
 
-## Table of Contents
+## Docs
 
-### Docs
-- [Introduction](/llms/index.md): Turn a GitHub folder of Markdown/MDX into a fast, searchable docs site.
-- [Motivation](/llms/motivation.md): Why gittydocs exists.
-- [AI Docs Prompt](/llms/ai-docs-prompt.md): Let an LLM write your docs for you with our llms.txt.
-- [Configuration ⚙️](/llms/configuration.md): Everything you need to configure gittydocs from top-to-bottom (like a cheatsheet)
-- [CLI](/llms/cli.md): Scaffold, develop, build, and deploy with the gittydocs CLI.
-- [Theming](/llms/theming.md): Customize app.css, choose a preset, and add custom CSS.
+- [Introduction](/overview/introduction): What emailfn is and when to use it.
+- [Quickstart](/getting-started/quickstart): Run the preview server, add a template, and tour the viewer.
+- [CLI](/overview/cli): `emailfn dev`, `emailfn check` (including `--json`), options, and exit codes.
+- [Email conventions](/conventions): How props, `@example`, and `@default` are inferred.
+- [TypeScript](/conventions/typescript)
+- [Python](/conventions/python)
+- [Go](/conventions/go)
+- [Rust](/conventions/rust)
+- [Ruby](/conventions/ruby)
+- [Java](/conventions/java)
+- [C#](/conventions/csharp)
+- [Dart](/conventions/dart)
+- [PHP](/conventions/php)
 
-### Deploy
-- [Deployment Overview](/llms/deploy/index.md): Pick a deployment path and understand the build output.
-- [GitHub Pages 🚀](/llms/deploy/github-pages.md): Deploy your docs to GitHub Pages.
-- [Vercel ▲](/llms/deploy/vercel.md): Deploy your docs to Vercel.
-- [Cloudflare Pages ☁️](/llms/deploy/cloudflare.md): Deploy your docs to Cloudflare Pages.
-- [Netlify 🌐](/llms/deploy/netlify.md): Deploy your docs to Netlify.
+## Commands
+
+```sh
+emailfn dev [--dir ./src/emails] [--port 3333] [--adapter <name>] [--open]
+emailfn check [--dir ./src/emails] [--adapter <name>] [--json]
+```
+
+- `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted.
+- `emailfn check` renders every template once and exits non-zero if any fail.
+- Viewer shortcuts: `/` or `⌘K` search, `↑`/`↓`/`Home`/`End` sidebar rows, `←`/`→` collapse/expand folders, `Enter` select, `Esc` clear or close, `R` refresh preview.
+- Deep link: `/?template=welcome`.

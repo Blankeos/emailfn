@@ -172,5 +172,9 @@ function normalizeSourcePath(sourcePath: string, docsPath: string) {
   if (normalizedSource.startsWith(withPrefix)) {
     return normalizedSource.slice(withPrefix.length)
   }
+  // Velite reports source paths relative to the content root (e.g. `docs/conventions/typescript.md`).
+  if (normalizedDocsPath.endsWith("/docs") && normalizedSource.startsWith("docs/")) {
+    return normalizedSource.slice("docs/".length)
+  }
   return normalizedSource
 }

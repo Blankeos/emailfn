@@ -21,13 +21,13 @@ import getTitle from "@/utils/get-title"
 const features = [
   {
     title: "Zero Framework Lock-in",
-    body: "Write pure HTML. Works with any stack — React, Vue, Svelte, Solid, or vanilla.",
+    body: "Write plain functions that return HTML. Works with any stack — React, Vue, Svelte, Solid, or vanilla.",
     icon: IconLockOpen,
     tint: "bg-muted text-foreground",
   },
   {
     title: "Live Preview",
-    body: "Hot-reload your emails as you code. Built-in viewer with variable editing.",
+    body: "Hot-reload your emails as you code. Edit variables, inspect the HTML source, and check desktop or mobile views.",
     icon: IconBolt,
     tint: "bg-muted text-foreground",
   },
@@ -55,7 +55,7 @@ const steps = [
   {
     step: "03",
     title: "Ship it",
-    detail: "Export HTML or pull templates into your app via the registry.",
+    detail: "Copy or download the rendered HTML, or send a test email to check it in a real inbox.",
     icon: IconRocket,
   },
 ] as const
@@ -77,7 +77,7 @@ export default function LandingPage() {
             Live email previews. <span class="text-foreground/60">Any language.</span>
           </h1>
           <p class="mt-4 max-w-md text-base text-muted-foreground md:text-lg">
-            HTML templates with hot reload.
+            Plain functions that return HTML — preview, edit variables, and test-send from one local viewer.
           </p>
 
           <div class="mt-8 max-w-xl rounded-xl border border-border bg-card p-1 shadow-[0_1px_2px_oklch(0.2_0.02_255/0.06),0_8px_24px_-4px_oklch(0.2_0.02_255/0.08)] dark:bg-card/60 dark:shadow-sm">
@@ -108,7 +108,7 @@ export default function LandingPage() {
               <div class="overflow-hidden rounded-xl border border-border/60 bg-muted/30">
                 <img
                   src={withBasePath("/screenshot.jpg")}
-                  alt="Emailfn preview viewer with live template reload"
+                  alt="Emailfn dev viewer showing the welcome template, variables panel, and rendered email preview"
                   width={1440}
                   height={900}
                   class="block h-auto w-full"
@@ -118,7 +118,7 @@ export default function LandingPage() {
               </div>
             </div>
             <figcaption class="mt-4 text-center text-muted-foreground text-sm">
-              Live preview and variable editing in the dev viewer.
+              Live preview, variables, and test sends in the local dev viewer.
             </figcaption>
           </figure>
         </RevealOnView>
@@ -155,6 +155,12 @@ export default function LandingPage() {
                 </h2>
                 <p class="mt-3 text-muted-foreground">
                   Start a local preview server in one command.
+                </p>
+                <p class="mt-2 text-muted-foreground text-sm">
+                  Validate every template with{" "}
+                  <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.8em] text-foreground">
+                    npx emailfn check
+                  </code>
                 </p>
               </div>
               <div class="w-full max-w-md shrink-0">
