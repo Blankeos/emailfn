@@ -62,11 +62,11 @@ Package-level scripts:
 
 - `bun run --filter emailfn build` — Vite viewer build to `packages/emailfn/dist/` and compiled
   binary at `packages/emailfn/emailfn` (`build:bin`). `build:vite` only rebuilds the viewer.
-- `bun run --filter emailfn lint` / `lint:fix` — Biome for the CLI package. Pre-existing
-  warnings/format diffs remain in a few adapter/core files, so this is not a green gate yet.
-  Do not run root `biome check .`: nested project configs make that error.
-- `@emailfn/landing` also defines `check` (`tsc --noemit`), but it currently errors on the
-  `.velite/**/*` entry in `compilerOptions.types`; rely on `bun run build` instead.
+- `bun run --filter emailfn lint` / `lint:fix` — Biome check for the CLI package (currently
+  clean; `lint:fix` applies safe formatting/import fixes). Do not run root `biome check .`:
+  nested project configs make that error.
+- `bun run --filter @emailfn/landing check` — builds Velite data (`.velite/`) then runs
+  `tsc --noemit` against `apps/landing`.
 
 CLI usage:
 
@@ -153,7 +153,8 @@ WebSocket `reload`. Keep accessibility and API contract behavior covered by
 
 - TypeScript, ESM, strict mode; package code uses relative imports between local modules.
 - Formatting/linting is Biome (`biome.json` at root, per-package configs). Match surrounding
-  style; avoid adding new lint disable comments unless unavoidable.
+  style and run `bun run --filter emailfn lint` (and `bun run --filter @emailfn/landing check`)
+  before shipping; avoid adding new lint disable comments unless unavoidable.
 - Keep tests hermetic: use temp dirs and `startServer(..., { viewerDistPath })` over fixed ports.
 - Commit messages: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`). No AI/agent
   attribution trailers or generated-with lines. Ship changes as the `Blankeos` GitHub identity.
