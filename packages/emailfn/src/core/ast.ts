@@ -26,7 +26,9 @@ let initPromise: Promise<void> | null = null
 const languagePromises = new Map<AstLanguage, Promise<Language>>()
 
 async function initParserRuntime() {
-  initPromise ??= Parser.init({ locateFile: () => require.resolve("web-tree-sitter/web-tree-sitter.wasm") })
+  initPromise ??= Parser.init({
+    locateFile: () => require.resolve("web-tree-sitter/web-tree-sitter.wasm"),
+  })
   await initPromise
 }
 
@@ -89,7 +91,7 @@ export function firstChildOfType(node: SyntaxNode, type: string) {
 }
 
 export function previousNamedSibling(node: SyntaxNode) {
-  let sibling = node.previousNamedSibling
+  const sibling = node.previousNamedSibling
   return sibling ?? null
 }
 

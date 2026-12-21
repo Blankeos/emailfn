@@ -63,11 +63,13 @@ function extractConstructorDefaults(source: string, classBody: any) {
   const defaults = new Map<string, string>()
   for (const declaration of childrenOfType(classBody, "declaration")) {
     const constructors = descendants(declaration).filter(
-      (node) => node.type === "constructor_signature" || node.type === "constant_constructor_signature"
+      (node) =>
+        node.type === "constructor_signature" || node.type === "constant_constructor_signature"
     )
-    for (const constructor of constructors) {
-      const containers = descendants(constructor).filter(
-        (node) => node.type === "formal_parameter_list" || node.type === "optional_formal_parameters"
+    for (const ctor of constructors) {
+      const containers = descendants(ctor).filter(
+        (node) =>
+          node.type === "formal_parameter_list" || node.type === "optional_formal_parameters"
       )
       for (const container of containers) {
         const children = container.namedChildren

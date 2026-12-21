@@ -22,7 +22,10 @@ export const goAdapter = createGeneratedHarnessAdapter({
     const files = rootGoFiles(dir)
     const selectedFunc = `Render${pascalCase(templateNameFromPath(emailPath))}`
     const schema = await extractGoParams(emailPath)
-    const propsType = Object.keys(schema).length > 0 ? await findGoRenderPropsType(emailPath, selectedFunc) : "map[string]any"
+    const propsType =
+      Object.keys(schema).length > 0
+        ? await findGoRenderPropsType(emailPath, selectedFunc)
+        : "map[string]any"
 
     for (const file of files) {
       cpSync(file.path, join(runDir, `${file.name}.go`))

@@ -1,4 +1,4 @@
-import { descendants, extractDocTag, nodeText, parseSource, splitTopLevel } from "../../core/ast"
+import { descendants, nodeText, parseSource, splitTopLevel } from "../../core/ast"
 import { parseDefaultValue } from "../../core/params"
 import type { ParamDef, ParamsSchema } from "../../types"
 import { normalizeBoolLiterals } from "../literals"
@@ -8,11 +8,15 @@ type ParamType = ParamDef["type"]
 export async function extractPythonParams(filePath: string): Promise<ParamsSchema> {
   const { source, root } = await parseSource("python", filePath)
   const renderFn = descendants(root).find(
-    (node) => node.type === "function_definition" && nodeText(source, node.childForFieldName("name")).trim() === "render"
+    (node) =>
+      node.type === "function_definition" &&
+      nodeText(source, node.childForFieldName("name")).trim() === "render"
   )
   if (!renderFn) return {}
 
-  const paramsNode = renderFn.childForFieldName("parameters") ?? renderFn.namedChildren.find((node: any) => node.type === "parameters")
+  const paramsNode =
+    renderFn.childForFieldName("parameters") ??
+    renderFn.namedChildren.find((node: any) => node.type === "parameters")
   const header = nodeText(source, paramsNode).replace(/^\(|\)$/g, "")
   if (!header || /^\s*props\s*(?::[^=]+)?\s*$/.test(header.trim())) return {}
 

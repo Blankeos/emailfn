@@ -30,11 +30,12 @@ export const rustAdapter = createGeneratedHarnessAdapter({
   buildHarness(dir, emailPath, params) {
     const files = rootRustFiles(dir)
     const selected = templateNameFromPath(emailPath)
-    const manifestPath = absolutePath(writeHarness(
-      dir,
-      "rust",
-      "Cargo.toml",
-      `[package]
+    const manifestPath = absolutePath(
+      writeHarness(
+        dir,
+        "rust",
+        "Cargo.toml",
+        `[package]
 name = "emailfn_generated"
 version = "0.0.0"
 edition = "2021"
@@ -43,7 +44,8 @@ edition = "2021"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 `
-    ))
+      )
+    )
 
     const modules = files
       .map((file) => {

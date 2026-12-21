@@ -7,12 +7,16 @@ type ParamType = ParamDef["type"]
 export async function extractRustParams(filePath: string): Promise<ParamsSchema> {
   const { source, root } = await parseSource("rust", filePath)
   const propsStruct = descendants(root).find(
-    (node) => node.type === "struct_item" && nodeText(source, node.childForFieldName("name")).trim() === "Props"
+    (node) =>
+      node.type === "struct_item" &&
+      nodeText(source, node.childForFieldName("name")).trim() === "Props"
   )
   if (!propsStruct) return {}
 
   const schema: ParamsSchema = {}
-  for (const field of descendants(propsStruct).filter((node) => node.type === "field_declaration")) {
+  for (const field of descendants(propsStruct).filter(
+    (node) => node.type === "field_declaration"
+  )) {
     const name = nodeText(source, field.childForFieldName("name")).trim()
     if (!name) continue
     const type = mapRustType(nodeText(source, field.childForFieldName("type")))

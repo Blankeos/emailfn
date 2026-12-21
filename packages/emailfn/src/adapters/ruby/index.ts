@@ -12,7 +12,8 @@ export const rubyAdapter = createGeneratedHarnessAdapter({
   async buildHarness(dir, emailPath, params) {
     const harnessDir = createHarnessRunDir(dir, "ruby")
     const schema = await extractRubyParams(emailPath)
-    const renderCall = Object.keys(schema).length > 0 ? "render(**props.transform_keys(&:to_sym))" : "render(props)"
+    const renderCall =
+      Object.keys(schema).length > 0 ? "render(**props.transform_keys(&:to_sym))" : "render(props)"
     const harnessPath = join(harnessDir, "main.rb")
     writeFileSync(
       harnessPath,

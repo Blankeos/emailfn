@@ -20,7 +20,8 @@ export const pythonAdapter = createGeneratedHarnessAdapter({
     const moduleName = safeModuleName(templateNameFromPath(emailPath))
     const harnessDir = createHarnessRunDir(dir, "python")
     const schema = await extractPythonParams(emailPath)
-    const renderCall = Object.keys(schema).length > 0 ? "module.render(**props)" : "module.render(props)"
+    const renderCall =
+      Object.keys(schema).length > 0 ? "module.render(**props)" : "module.render(props)"
     const harnessPath = join(harnessDir, "main.py")
     writeFileSync(
       harnessPath,

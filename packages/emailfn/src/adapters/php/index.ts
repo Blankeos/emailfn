@@ -13,7 +13,10 @@ export const phpAdapter = createGeneratedHarnessAdapter({
     const harnessDir = createHarnessRunDir(dir, "php")
     const schema = await extractPhpParams(emailPath)
     const args = Object.keys(schema)
-      .map((name) => `${name}: ($props[${jsString(name)}] ?? throw new InvalidArgumentException(${jsString(`Missing param: ${name}`)}))`)
+      .map(
+        (name) =>
+          `${name}: ($props[${jsString(name)}] ?? throw new InvalidArgumentException(${jsString(`Missing param: ${name}`)}))`
+      )
       .join(", ")
     const renderCall = Object.keys(schema).length > 0 ? `render(${args})` : "render($props)"
     const harnessPath = join(harnessDir, "main.php")

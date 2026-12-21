@@ -11,7 +11,11 @@ export type HarnessSpec = {
   extensions: string[]
   extractParams?: (filePath: string) => ParamsSchema | Promise<ParamsSchema>
   serializeRenders?: boolean
-  buildHarness(dir: string, filename: string, params: Record<string, unknown>): HarnessCommand | Promise<HarnessCommand>
+  buildHarness(
+    dir: string,
+    filename: string,
+    params: Record<string, unknown>
+  ): HarnessCommand | Promise<HarnessCommand>
 }
 
 function ensureHarnessGitignore(dir: string) {

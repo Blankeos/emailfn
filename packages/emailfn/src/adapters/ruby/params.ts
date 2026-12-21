@@ -5,11 +5,14 @@ import type { ParamDef, ParamsSchema } from "../../types"
 export async function extractRubyParams(filePath: string): Promise<ParamsSchema> {
   const { source, root } = await parseSource("ruby", filePath)
   const renderMethod = descendants(root).find(
-    (node) => node.type === "method" && nodeText(source, node.childForFieldName("name")).trim() === "render"
+    (node) =>
+      node.type === "method" && nodeText(source, node.childForFieldName("name")).trim() === "render"
   )
   if (!renderMethod) return {}
 
-  const paramsNode = renderMethod.childForFieldName("parameters") ?? renderMethod.namedChildren.find((node: any) => node.type === "method_parameters")
+  const paramsNode =
+    renderMethod.childForFieldName("parameters") ??
+    renderMethod.namedChildren.find((node: any) => node.type === "method_parameters")
   const header = nodeText(source, paramsNode).replace(/^\(|\)$/g, "")
   if (!header || /^\s*props\s*$/.test(header.trim())) return {}
 
@@ -23,7 +26,11 @@ export async function extractRubyParams(filePath: string): Promise<ParamsSchema>
     if (!match) continue
     const [, name, rawDefault] = match
     const exampleRaw = examples[name]
-    const type = rawDefault.trim() ? inferLiteralType(rawDefault) : exampleRaw ? inferLiteralType(exampleRaw) : "string"
+    const type = rawDefault.trim()
+      ? inferLiteralType(rawDefault)
+      : exampleRaw
+        ? inferLiteralType(exampleRaw)
+        : "string"
     const def: ParamDef = { type }
     if (rawDefault.trim()) {
       const value = parseDefaultValue(rawDefault, type)

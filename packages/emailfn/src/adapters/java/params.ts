@@ -7,7 +7,9 @@ type ParamType = ParamDef["type"]
 export async function extractJavaParams(filePath: string): Promise<ParamsSchema> {
   const { source, root } = await parseSource("java", filePath)
   const propsClass = descendants(root).find(
-    (node) => node.type === "class_declaration" && nodeText(source, node.childForFieldName("name")) === "Props"
+    (node) =>
+      node.type === "class_declaration" &&
+      nodeText(source, node.childForFieldName("name")) === "Props"
   )
   if (!propsClass) return {}
 
@@ -17,7 +19,9 @@ export async function extractJavaParams(filePath: string): Promise<ParamsSchema>
   const schema: ParamsSchema = {}
   for (const field of body.namedChildren.filter((node: any) => node.type === "field_declaration")) {
     const type = mapJavaType(nodeText(source, field.childForFieldName("type")))
-    for (const declarator of field.namedChildren.filter((node: any) => node.type === "variable_declarator")) {
+    for (const declarator of field.namedChildren.filter(
+      (node: any) => node.type === "variable_declarator"
+    )) {
       const name = nodeText(source, declarator.childForFieldName("name")).trim()
       if (!name) continue
 
@@ -49,7 +53,22 @@ export async function extractJavaParams(filePath: string): Promise<ParamsSchema>
 
 function mapJavaType(raw: string): ParamType {
   const type = raw.trim().replace(/<.*$/, "")
-  if (["byte", "short", "int", "long", "float", "double", "Integer", "Long", "Float", "Double", "Number"].includes(type)) return "number"
+  if (
+    [
+      "byte",
+      "short",
+      "int",
+      "long",
+      "float",
+      "double",
+      "Integer",
+      "Long",
+      "Float",
+      "Double",
+      "Number",
+    ].includes(type)
+  )
+    return "number"
   if (["boolean", "Boolean"].includes(type)) return "boolean"
   return "string"
 }

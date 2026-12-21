@@ -12,5 +12,5 @@ export default function Template() {
     }
   })
 
-  return <iframe src={src} class="preview" />
+  return <iframe src={src} class="preview" title="Email preview" />
 }

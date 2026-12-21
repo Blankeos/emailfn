@@ -10,13 +10,17 @@ export async function extractGoParams(filePath: string): Promise<ParamsSchema> {
   const { source, root } = await parseSource("go", filePath)
   const propsType = findGoRenderPropsTypeFromAst(source, root, filePath)
   const typeSpec = descendants(root).find(
-    (node) => node.type === "type_spec" && nodeText(source, node.childForFieldName("name")).trim() === propsType
+    (node) =>
+      node.type === "type_spec" &&
+      nodeText(source, node.childForFieldName("name")).trim() === propsType
   )
   if (!typeSpec) return {}
 
   const schema: ParamsSchema = {}
   for (const field of descendants(typeSpec).filter((node) => node.type === "field_declaration")) {
-    const nameNode = field.childForFieldName("name") ?? field.namedChildren.find((node: any) => node.type === "field_identifier")
+    const nameNode =
+      field.childForFieldName("name") ??
+      field.namedChildren.find((node: any) => node.type === "field_identifier")
     const rawFieldName = nodeText(source, nameNode).trim()
     if (!rawFieldName) continue
 
@@ -25,17 +29,23 @@ export async function extractGoParams(filePath: string): Promise<ParamsSchema> {
     const name = extractGoTag(tag, "json")?.split(",")[0] || lowerFirst(rawFieldName)
     if (name === "-") continue
 
-    const typeNode = field.childForFieldName("type") ?? field.namedChildren.find((node: any) => node.type !== "field_identifier" && node.type !== "raw_string_literal")
+    const typeNode =
+      field.childForFieldName("type") ??
+      field.namedChildren.find(
+        (node: any) => node.type !== "field_identifier" && node.type !== "raw_string_literal"
+      )
     const type = mapGoType(nodeText(source, typeNode))
     const def: ParamDef = { type }
 
-    const defaultRaw = extractGoTag(tag, "default") ?? extractDocTag(commentsBefore(source, field), "default")
+    const defaultRaw =
+      extractGoTag(tag, "default") ?? extractDocTag(commentsBefore(source, field), "default")
     if (defaultRaw !== undefined) {
       const value = parseDefaultValue(defaultRaw, type)
       if (value !== undefined) def.default = value
     }
 
-    const exampleRaw = extractGoTag(tag, "example") ?? extractDocTag(commentsBefore(source, field), "example")
+    const exampleRaw =
+      extractGoTag(tag, "example") ?? extractDocTag(commentsBefore(source, field), "example")
     if (exampleRaw !== undefined) {
       const value = parseDefaultValue(exampleRaw, type)
       if (value !== undefined) def.example = value
@@ -52,14 +62,23 @@ export async function findGoRenderPropsType(filePath: string, renderName: string
   return findGoRenderPropsTypeFromAst(source, root, filePath, renderName)
 }
 
-function findGoRenderPropsTypeFromAst(source: string, root: any, filePath: string, explicitRenderName?: string) {
+function findGoRenderPropsTypeFromAst(
+  source: string,
+  root: any,
+  filePath: string,
+  explicitRenderName?: string
+) {
   const template = basename(filePath, extname(filePath))
   const renderName = explicitRenderName ?? `Render${pascalCase(template)}`
   const fn = descendants(root).find(
-    (node) => node.type === "function_declaration" && nodeText(source, node.childForFieldName("name")).trim() === renderName
+    (node) =>
+      node.type === "function_declaration" &&
+      nodeText(source, node.childForFieldName("name")).trim() === renderName
   )
   const param = fn ? descendants(fn).find((node) => node.type === "parameter_declaration") : null
-  const typeNode = param?.childForFieldName("type") ?? param?.namedChildren.find((node: any) => node.type === "type_identifier")
+  const typeNode =
+    param?.childForFieldName("type") ??
+    param?.namedChildren.find((node: any) => node.type === "type_identifier")
   return nodeText(source, typeNode).trim() || "Props"
 }
 
