@@ -114,6 +114,13 @@ export default function Home() {
   let hasAutoSelected = false
   let searchInputRef: HTMLInputElement | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
+  let sidebarRef: HTMLElement | undefined
+  let sidebarScrollRef: HTMLDivElement | undefined
+  let sidebarCloseRef: HTMLButtonElement | undefined
+  let menuButtonRef: HTMLButtonElement | undefined
+  let lastFocusedBeforeDrawer: HTMLElement | null = null
+  let drawerWasOpen = false
+  let focusNewTemplateAfterCreate = false
 
   const { fileStructure, expandedFolders, loadingPaths, ...fileTreeProps } = useSimpleFileTree({
     query: {
@@ -180,6 +187,7 @@ export default function Home() {
     setEmailStreamParts([])
     if (options.updateUrl !== false) updateTemplateUrl(node.path)
     if (isMobileView()) setShowSidebar(false)
+    else requestAnimationFrame(() => scrollSidebarRowIntoView(node.path))
   }
 
   // Auto-select the template from the URL, or the first template in the tree. Also keeps the
@@ -221,6 +229,125 @@ export default function Home() {
     }
 
     if (fallback) applySelection(fallback)
+  })
+
+  const isMobileDrawerOpen = () => isMobileView() && showSidebar()
+
+  function sidebarRows() {
+    if (!sidebarScrollRef) return []
+    return Array.from(sidebarScrollRef.querySelectorAll<HTMLElement>("[data-sidebar-row]"))
+  }
+
+  function sidebarRowFor(path: string | null) {
+    if (!sidebarScrollRef || !path) return null
+    return sidebarScrollRef.querySelector<HTMLElement>(
+      `[data-sidebar-row][data-sidebar-path="${CSS.escape(path)}"]`
+    )
+  }
+
+  function focusSidebarRow(path: string | null) {
+    const row = sidebarRowFor(path)
+    if (!row) return false
+    row.focus()
+    row.scrollIntoView({ block: "nearest" })
+    return true
+  }
+
+  function scrollSidebarRowIntoView(path: string) {
+    sidebarRowFor(path)?.scrollIntoView({ block: "nearest" })
+  }
+
+  function moveSidebarFocus(from: EventTarget | null, direction: 1 | -1 | "first" | "last") {
+    const rows = sidebarRows()
+    if (rows.length === 0) return false
+    const current = from instanceof Element ? from.closest<HTMLElement>("[data-sidebar-row]") : null
+    const currentIndex = current ? rows.indexOf(current) : -1
+    let nextIndex: number
+    if (direction === "first") nextIndex = 0
+    else if (direction === "last") nextIndex = rows.length - 1
+    else if (currentIndex === -1) nextIndex = direction === 1 ? 0 : rows.length - 1
+    else nextIndex = Math.min(rows.length - 1, Math.max(0, currentIndex + direction))
+    const next = rows[nextIndex]
+    next?.focus()
+    next?.scrollIntoView({ block: "nearest" })
+    return true
+  }
+
+  function handleSidebarKeyDown(e: KeyboardEvent) {
+    if (e.key === "Tab" && isMobileDrawerOpen() && sidebarRef) {
+      const focusables = Array.from(
+        sidebarRef.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.getClientRects().length > 0)
+      if (focusables.length === 0) return
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+      if (e.shiftKey && (active === first || !sidebarRef.contains(active))) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+  }
+
+  function handleSidebarScrollKeyDown(e: KeyboardEvent) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    const direction =
+      e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowUp"
+          ? -1
+          : e.key === "Home"
+            ? "first"
+            : e.key === "End"
+              ? "last"
+              : null
+    if (direction === null) return
+    if (moveSidebarFocus(e.target, direction)) e.preventDefault()
+  }
+
+  function selectSearchResult(file: FileNode) {
+    handleTemplateSelect(file)
+    setSearchQuery("")
+    if (isMobileView()) return
+    queueMicrotask(() => {
+      if (!focusSidebarRow(file.path)) {
+        requestAnimationFrame(() => focusSidebarRow(file.path))
+      }
+    })
+  }
+
+  // Move focus into the mobile drawer when it opens and hand it back to the trigger when it closes.
+  createEffect(() => {
+    const mobile = isMobileView()
+    const open = showSidebar()
+    if (mobile && open) {
+      if (!drawerWasOpen) {
+        const active = document.activeElement
+        lastFocusedBeforeDrawer =
+          active instanceof HTMLElement && active !== document.body ? active : null
+      }
+      drawerWasOpen = true
+      requestAnimationFrame(() => {
+        if (isMobileView() && showSidebar() && !sidebarRef?.contains(document.activeElement)) {
+          sidebarCloseRef?.focus()
+        }
+      })
+      return
+    }
+    if (drawerWasOpen) {
+      drawerWasOpen = false
+      const previous =
+        lastFocusedBeforeDrawer?.isConnected && lastFocusedBeforeDrawer.getClientRects().length > 0
+          ? lastFocusedBeforeDrawer
+          : menuButtonRef
+      lastFocusedBeforeDrawer = null
+      requestAnimationFrame(() => previous?.focus())
+    }
   })
 
   // After creating a template, select it as soon as the refreshed tree contains it.
@@ -306,10 +433,22 @@ export default function Home() {
   }
 
   async function refreshTemplates() {
+    const focusedPath =
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.matches("[data-sidebar-row]")
+        ? document.activeElement.getAttribute("data-sidebar-path")
+        : null
     try {
       await fileTreeProps.refetch()
     } catch {
       // Keep the previous tree if a refresh fails; the next save will try again.
+      return
+    }
+    // Refreshing rebuilds the tree rows, which drops focus to <body>. Put it back on the same row.
+    if (focusedPath) {
+      requestAnimationFrame(() => {
+        if (!document.activeElement?.closest("[data-sidebar-row]")) focusSidebarRow(focusedPath)
+      })
     }
   }
 
@@ -317,13 +456,25 @@ export default function Home() {
     toast.success(`Created ${templateKey}.ts`)
     setSearchQuery("")
     setViewMode("preview")
+    focusNewTemplateAfterCreate = true
     await refreshTemplates()
     setPendingSelectPath(pathFromKey(templateKey))
   }
 
+  // Wait for the dialog's own close (and its focus restoration) before moving focus to the new row.
+  function handleNewTemplateDialogClosed() {
+    if (!focusNewTemplateAfterCreate) return
+    focusNewTemplateAfterCreate = false
+    if (isMobileView()) return
+    requestAnimationFrame(() => focusSidebarRow(selectedPath()))
+  }
+
   onMount(() => {
     const mq = window.matchMedia("(max-width: 767px)")
-    const updateMobile = () => setIsMobileView(mq.matches)
+    const updateMobile = () => {
+      setIsMobileView(mq.matches)
+      if (!mq.matches) setShowSidebar(false)
+    }
     updateMobile()
     mq.addEventListener("change", updateMobile)
 
@@ -359,15 +510,24 @@ export default function Home() {
     connect()
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return
       const key = e.key.toLowerCase()
       const isShortcut = (e.metaKey || e.ctrlKey) && key === "k"
       const isSlash = e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey
+
+      if (e.key === "Escape" && isMobileView() && showSidebar() && !isEditableTarget(e.target)) {
+        setShowSidebar(false)
+        return
+      }
 
       if (isShortcut || (isSlash && !isEditableTarget(e.target))) {
         e.preventDefault()
         if (isMobileView()) {
           setShowSidebar(true)
-          queueMicrotask(() => searchInputRef?.focus())
+          requestAnimationFrame(() => {
+            searchInputRef?.focus()
+            searchInputRef?.select()
+          })
         } else {
           searchInputRef?.focus()
           searchInputRef?.select()
@@ -489,14 +649,21 @@ export default function Home() {
       <Show when={isMobileView() && showSidebar()}>
         <button
           type="button"
+          tabIndex={-1}
           class="fixed inset-0 z-40 bg-black/50 md:hidden"
           aria-label="Close templates sidebar"
           onClick={closeMobileSidebar}
         />
       </Show>
 
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the aside becomes a modal dialog while the mobile drawer is open. */}
       <aside
+        ref={sidebarRef}
+        id="templates-sidebar"
         aria-label="Templates sidebar"
+        role={isMobileDrawerOpen() ? "dialog" : undefined}
+        aria-modal={isMobileDrawerOpen() ? true : undefined}
+        onKeyDown={handleSidebarKeyDown}
         class={`flex shrink-0 flex-col border-sidebar-border border-r bg-sidebar ${
           isMobileView()
             ? showSidebar()
@@ -516,6 +683,7 @@ export default function Home() {
             <p class="text-[11px] text-muted-foreground">Local email preview</p>
           </div>
           <button
+            ref={sidebarCloseRef}
             type="button"
             class="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
             aria-label="Close templates sidebar"
@@ -537,8 +705,27 @@ export default function Home() {
               onInput={(e) => setSearchQuery(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
-                  setSearchQuery("")
-                  e.currentTarget.blur()
+                  e.preventDefault()
+                  e.stopPropagation()
+                  if (searchQuery()) {
+                    setSearchQuery("")
+                  } else if (isMobileView()) {
+                    closeMobileSidebar()
+                  } else if (!focusSidebarRow(selectedPath())) {
+                    e.currentTarget.blur()
+                  }
+                  return
+                }
+                if (e.key === "ArrowDown") {
+                  if (moveSidebarFocus(null, "first")) e.preventDefault()
+                  return
+                }
+                if (e.key === "Enter") {
+                  const results = searchResults()
+                  if (results.length === 0) return
+                  e.preventDefault()
+                  const target = results.find((file) => file.path === selectedPath()) ?? results[0]
+                  selectSearchResult(target)
                 }
               }}
               class="h-8 w-full rounded-md border border-input bg-background pr-8 pl-8 text-xs outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-search-cancel-button]:appearance-none"
@@ -586,7 +773,12 @@ export default function Home() {
             </Show>
           </div>
 
-          <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move focus between the native row buttons. */}
+          <div
+            ref={sidebarScrollRef}
+            class="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+            onKeyDown={handleSidebarScrollKeyDown}
+          >
             <Show when={!isLoadingTemplates()} fallback={<SidebarLoading />}>
               <Show when={allFiles().length > 0} fallback={<SidebarEmpty />}>
                 <Show
@@ -605,16 +797,16 @@ export default function Home() {
                           {(file) => (
                             <button
                               type="button"
+                              data-sidebar-row="true"
+                              data-sidebar-path={file.path}
+                              title={file.path}
                               aria-current={selectedPath() === file.path ? "true" : undefined}
                               class={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                                 selectedPath() === file.path
                                   ? "bg-foreground text-background"
                                   : "text-sidebar-foreground hover:bg-sidebar-accent"
                               }`}
-                              onClick={() => {
-                                handleTemplateSelect(file)
-                                setSearchQuery("")
-                              }}
+                              onClick={() => selectSearchResult(file)}
                             >
                               <IconFileTextSpark class="size-3.5 shrink-0 opacity-70" />
                               <span class="min-w-0 flex-1">
@@ -692,14 +884,19 @@ export default function Home() {
         </div>
       </aside>
 
-      <div class="flex min-w-0 flex-1 flex-col">
+      <div class="flex min-w-0 flex-1 flex-col" inert={isMobileDrawerOpen() ? true : undefined}>
         <header class="flex h-14 shrink-0 items-center justify-between gap-3 border-border border-b bg-card/80 px-3 backdrop-blur-sm md:px-4">
           <div class="flex min-w-0 flex-1 items-center gap-2">
             <Button
+              ref={(el: HTMLButtonElement) => {
+                menuButtonRef = el
+              }}
               variant="ghost"
               size="xs"
               class="h-8 w-8 shrink-0 px-0 md:hidden"
               aria-label="Open templates sidebar"
+              aria-controls="templates-sidebar"
+              aria-expanded={isMobileDrawerOpen()}
               onClick={() => setShowSidebar(true)}
             >
               <svg
@@ -1055,6 +1252,7 @@ export default function Home() {
         open={showNewTemplate()}
         starters={serverInfo()?.starters ?? []}
         onClose={() => setShowNewTemplate(false)}
+        onAfterClose={handleNewTemplateDialogClosed}
         onCreated={handleTemplateCreated}
       />
     </div>

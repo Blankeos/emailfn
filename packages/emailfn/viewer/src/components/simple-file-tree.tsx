@@ -333,11 +333,26 @@ export const SimpleFileTree = <TMeta,>(props: {
       <Show when={!isRoot() || showRoot()}>
         <button
           type="button"
+          data-sidebar-row="true"
+          data-sidebar-path={props.initialNode?.path}
+          aria-expanded={props.initialNode?.type === "folder" ? isExpanded() : undefined}
+          aria-current={props.initialNode?.type === "file" && isSelected() ? "true" : undefined}
+          title={props.initialNode?.path}
           class={cn(
-            "flex w-full min-w-max shrink-0 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent active:scale-[0.99]",
+            "flex w-full min-w-max shrink-0 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]",
             isSelected() && "border-border bg-foreground text-background hover:bg-foreground/90"
           )}
           style={{ "padding-left": `${leftOffset() + depth() * 12 + 8}px` }}
+          onKeyDown={(e) => {
+            if (e.metaKey || e.ctrlKey || e.altKey || props.initialNode?.type !== "folder") return
+            if (e.key === "ArrowRight" && !isExpanded()) {
+              e.preventDefault()
+              props.toggleFolder(props.initialNode.path)
+            } else if (e.key === "ArrowLeft" && isExpanded()) {
+              e.preventDefault()
+              props.toggleFolder(props.initialNode.path)
+            }
+          }}
           onClick={() => {
             if (props.initialNode) {
               props.onFolderOrFileSelect?.(props.initialNode)

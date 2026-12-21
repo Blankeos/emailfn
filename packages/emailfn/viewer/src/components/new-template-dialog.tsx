@@ -13,6 +13,8 @@ interface NewTemplateDialogProps {
   open: boolean
   starters: Starter[]
   onClose: () => void
+  /** Called after the dialog has closed, once native focus restoration has finished. */
+  onAfterClose?: () => void
   onCreated: (template: string) => void | Promise<void>
 }
 
@@ -76,7 +78,10 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
       ref={dialogRef}
       class="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px] open:animate-flyUpAndScale"
       aria-labelledby="new-template-title"
-      onClose={() => props.onClose()}
+      onClose={() => {
+        props.onClose()
+        props.onAfterClose?.()
+      }}
       onClick={(e) => {
         if (e.target === dialogRef && !isSubmitting()) dialogRef.close()
       }}
