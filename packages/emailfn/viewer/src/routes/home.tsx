@@ -19,6 +19,7 @@ import {
   IconLoading,
   IconMoon,
   IconPlus,
+  IconRefresh,
   IconSearch,
   IconSendMail,
   IconSun,
@@ -110,6 +111,7 @@ export default function Home() {
   const [serverInfo, setServerInfo] = createSignal<ServerInfo | null>(null)
   const [showNewTemplate, setShowNewTemplate] = createSignal(false)
   const [copied, setCopied] = createSignal(false)
+  const [statusMessage, setStatusMessage] = createSignal("")
   let previewRequestId = 0
   let hasAutoSelected = false
   let searchInputRef: HTMLInputElement | undefined
@@ -384,6 +386,12 @@ export default function Home() {
     onCleanup(() => debouncedFetchPreview.cancel())
   })
 
+  function announcePreviewStatus(message: string) {
+    // Clear first so repeated outcomes ("Preview updated") are still announced.
+    setStatusMessage("")
+    requestAnimationFrame(() => setStatusMessage(message))
+  }
+
   async function fetchPreview(
     template: string,
     currentParams: Record<string, unknown>,
@@ -403,14 +411,17 @@ export default function Home() {
       if (!res.ok || data?.error || typeof data?.html !== "string") {
         setPreviewError(data?.error || `Render failed (${res.status})`)
         setPreviewHtml(null)
+        announcePreviewStatus("Preview failed to render")
       } else {
         setPreviewHtml(data.html)
         setPreviewError(null)
+        announcePreviewStatus("Preview updated")
       }
     } catch (error) {
       if (requestId !== previewRequestId) return
       setPreviewError(error instanceof Error ? error.message : String(error))
       setPreviewHtml(null)
+      announcePreviewStatus("Preview failed to render")
     } finally {
       if (requestId === previewRequestId) setIsPreviewLoading(false)
     }
@@ -430,6 +441,12 @@ export default function Home() {
     if (!path || keyFromPath(path) !== templateName) return
     setParams(nextParams)
     setParamsReadyForTemplate(templateName)
+  }
+
+  function refreshPreview() {
+    // Refetch templates too, in case a new file was added but the HMR socket missed it.
+    setReloadKey((k) => k + 1)
+    void refreshTemplates()
   }
 
   async function refreshTemplates() {
@@ -517,6 +534,19 @@ export default function Home() {
 
       if (e.key === "Escape" && isMobileView() && showSidebar() && !isEditableTarget(e.target)) {
         setShowSidebar(false)
+        return
+      }
+
+      const isRefreshKey =
+        key === "r" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isEditableTarget(e.target) &&
+        !(e.target instanceof Element && e.target.closest('[role="dialog"]'))
+      if (isRefreshKey) {
+        e.preventDefault()
+        refreshPreview()
         return
       }
 
@@ -640,6 +670,9 @@ export default function Home() {
 
   return (
     <div class="flex h-screen bg-background text-foreground">
+      <output class="sr-only" aria-live="polite" aria-atomic="true">
+        {statusMessage()}
+      </output>
       <Toaster
         position="bottom-right"
         toastOptions={{
@@ -932,7 +965,7 @@ export default function Home() {
                   <span
                     class="inline-flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground"
                     title="Updating preview"
-                    aria-live="polite"
+                    aria-hidden="true"
                   >
                     <IconLoading class="size-3.5 animate-spin" />
                     <span class="hidden sm:inline">Updating</span>
@@ -1004,6 +1037,18 @@ export default function Home() {
                 </Button>
               </fieldset>
             </Show>
+
+            <Button
+              variant="ghost"
+              size="xs"
+              class="h-8 w-8 shrink-0 px-0 text-muted-foreground hover:text-foreground"
+              aria-label="Refresh preview"
+              aria-keyshortcuts="R"
+              title="Refresh preview (R)"
+              onClick={refreshPreview}
+            >
+              <IconRefresh class={`size-4 ${isPreviewLoading() ? "animate-spin" : ""}`} />
+            </Button>
 
             <PopoverComp
               triggerClass={buttonVariants({ size: "sm", class: "h-8 gap-1.5 px-2 md:px-3" })}
@@ -1134,7 +1179,9 @@ export default function Home() {
                 >
                   <Show
                     when={!previewError()}
-                    fallback={<RenderErrorCard message={previewError()!} />}
+                    fallback={
+                      <RenderErrorCard message={previewError()!} onRetry={refreshPreview} />
+                    }
                   >
                     <Show
                       when={previewHtml()}
@@ -1282,19 +1329,28 @@ function SidebarEmpty() {
   )
 }
 
-function RenderErrorCard(props: { message: string }) {
+function RenderErrorCard(props: { message: string; onRetry: () => void }) {
   return (
     <div class="w-full max-w-2xl overflow-hidden rounded-lg border border-destructive/25 bg-card shadow-sm">
       <div class="flex items-start gap-3 border-destructive/20 border-b bg-destructive/10 px-4 py-3">
         <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-destructive/15 text-destructive">
           <IconAlertTriangle class="size-4" />
         </span>
-        <div class="min-w-0 space-y-0.5">
+        <div class="min-w-0 flex-1 space-y-0.5">
           <p class="font-medium text-sm">Template failed to render</p>
           <p class="text-[11px] text-muted-foreground leading-relaxed">
             Fix the error in your editor and save — the preview reloads automatically.
           </p>
         </div>
+        <Button
+          size="xs"
+          variant="outline"
+          class="h-7 shrink-0 gap-1.5 px-2"
+          onClick={props.onRetry}
+        >
+          <IconRefresh class="size-3.5" />
+          Retry
+        </Button>
       </div>
       <pre class="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-[11px] text-destructive leading-relaxed dark:text-red-300">
         {props.message}
