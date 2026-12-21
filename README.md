@@ -8,7 +8,7 @@
 
 - [x] **Plain functions** — default export returns HTML; your stack stays boring on purpose.
 - [x] **Live preview** — nested file tree, search (`/` or `⌘K`), variables from `*Props` types + `@default`/`@example` JSDoc, and WebSocket reload that also picks up imported helpers.
-- [x] **Preview tools** — desktop and mobile frames, rendered HTML source with copy/download, deep links (`?template=…`), and one-click template starters.
+- [x] **Preview tools** — desktop and mobile frames, HTML source with line numbers and copy/download, deep links (`?template=…`, plus a copy-link button), manual refresh (`R`), and one-click template starters (TypeScript).
 - [x] **Test in a real inbox** — one-click Ethereal sends from the viewer (zero SMTP setup for dev).
 - [x] **AI-friendly** — small files, obvious contract; coding agents can write templates without learning a mail framework.
 - [x] **No config file** — `emailfn dev --dir …` and you're done.
@@ -52,9 +52,9 @@ export default function welcome(params: WelcomeEmailProps) {
 
 Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input in the Variables panel.
 
-3. Use the viewer — pick or search a template, tweak variables, flip between desktop/mobile and preview/HTML, copy or download the rendered HTML, and send a test email when you need a real inbox check. Use **New template** to start from a Welcome, Verification code, Password reset, or Blank starter.
+3. Use the viewer — pick or search a template, tweak variables, flip between desktop/mobile and preview/HTML (with line numbers), copy or download the rendered HTML, press `R` to refresh, and send a test email when you need a real inbox check. Use **New template** (TypeScript adapter) to start from a Welcome, Verification code, Password reset, or Blank starter.
 
-> Saving any template or shared helper reloads the preview automatically. The selected template is kept in the URL, so refreshing the page returns to the same email.
+> Saving any template or shared helper reloads the preview automatically. The selected template is kept in the URL, so refreshing the page returns to the same email. On narrow screens the sidebar opens as a dismissible drawer, and failed renders show a **Retry** button.
 
 ### Shared helpers and partials
 
@@ -94,8 +94,12 @@ In the viewer:
 | Shortcut | Action |
 |----------|--------|
 | `/` or `⌘K` / `Ctrl+K` | Focus template search |
-| `Esc` | Clear search / close popover |
-| Drag or ↑/↓ on the panel separator | Resize the Variables panel |
+| `↑` / `↓` / `Home` / `End` | Move focus through sidebar rows |
+| `←` / `→` | Collapse / expand a focused folder |
+| `Enter` in search | Select the matching (or first) template |
+| `Esc` | Clear search / return focus to sidebar / close mobile drawer or dialog |
+| `R` | Refresh templates and preview (ignored while typing) |
+| Drag, `↑`/`↓`, or `Home`/`End` on the panel separator | Resize the Variables panel |
 
 ## Development
 

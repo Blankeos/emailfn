@@ -49,11 +49,18 @@ Save the file; the preview reloads. Pick the file in the sidebar, tweak variable
 
 ## 4. Around the viewer
 
-- **Search** templates with `/` or `⌘K`, or click **New template** to start from a starter (Welcome, Verification code, Password reset, or Blank).
-- **Preview / HTML** switches between the rendered email and its source. From HTML you can copy it or download a `.html` file.
-- **Desktop / Mobile** previews the email at phone width. The selected template is stored in the URL (`?template=…`), so refreshes and bookmarks keep it.
-- **Variables** shows typed controls from your `*Props` type, including JSDoc descriptions. Drag the separator (or focus it and use arrow keys) to resize the panel; **Reset** restores examples and defaults.
-- **Send** delivers a test message through Ethereal and gives you a browser preview link.
+- **Templates sidebar** — click a template, or move focus through rows with `↑`/`↓`, jump with `Home`/`End`, and collapse or expand a focused folder with `←`/`→`. `Enter` or `Space` activates the focused row.
+- **Search** — press `/` or `⌘K` (`Ctrl+K`). `Enter` in the search box selects the currently selected template if it matches, otherwise the first result, and clears the query. `Esc` clears the query first; press it again to return focus to the selected template (or close the sidebar on mobile).
+- **New template** (TypeScript adapter only) creates a `.ts` file from a starter — Welcome, Verification code, Password reset, or Blank. Names can include folders, like `marketing/launch`.
+- **Preview / HTML** switches between the rendered email and its source. HTML shows line numbers and a line/byte count, with copy and `.html` download buttons.
+- **Desktop / Mobile** previews the email at phone width; the choice is remembered in the browser.
+- **Refresh** — press `R` or click the refresh button to reload templates and re-render even if a watcher event was missed. Shortcuts are ignored while typing in an input or when a dialog is open.
+- **Deep links** — the selected template is stored in the URL (`?template=…`), so refreshes and bookmarks keep it, and the link button in the header copies a deep link.
+- **Variables** shows typed controls from your `*Props` type, including JSDoc descriptions. Toggle the panel open or closed and drag the separator (or focus it and use `↑`/`↓`, `Home`/`End`) to resize; both the open state and height are remembered. **Reset** restores examples and defaults.
+- **Send** delivers a test message through Ethereal using your current variables, with an optional recipient and subject, and gives you a browser preview link.
+- **Errors** — a failed render shows an error card with **Retry**, and preview status changes are announced to screen readers.
+
+On narrow screens the sidebar is a drawer: open it from the menu button and dismiss it with `Esc`, the backdrop, or the close button. While open, `Tab` stays inside it, and focus returns to the menu button when it closes.
 
 Saving any template or shared helper refreshes the preview automatically.
 
