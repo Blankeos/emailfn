@@ -1290,7 +1290,10 @@ export default function Home() {
                     <div class="flex min-w-0 flex-1 items-center gap-2">
                       <IconCode class="size-3.5 shrink-0 text-muted-foreground" />
                       <span class="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
-                        {selectedKey() ? `${selectedKey()}.ts` : "No template"} → HTML
+                        {selectedKey()
+                          ? `${selectedKey()}${serverInfo()?.extensions[0] ?? ".ts"}`
+                          : "No template"}{" "}
+                        → HTML
                       </span>
                       <Show when={previewHtml() && !previewError()}>
                         <span class="shrink-0 font-mono text-[10px] text-muted-foreground">
