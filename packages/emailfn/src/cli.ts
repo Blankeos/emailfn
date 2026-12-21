@@ -20,6 +20,11 @@ function parsePort(value: string) {
   return port
 }
 
+function fail(message: string): never {
+  console.error(message)
+  process.exit(1)
+}
+
 const program = new Command()
 
 program
@@ -34,21 +39,36 @@ program
   .option("-d, --dir <dir>", "Directory containing email templates", "./src/emails")
   .option("-p, --port <port>", "Port for the preview server", parsePort, 3333)
   .addOption(
-    new Option("-a, --adapter <adapter>", "Template adapter to use. Auto-detected when omitted.")
-      .choices(adapterNames)
+    new Option(
+      "-a, --adapter <adapter>",
+      "Template adapter to use. Auto-detected when omitted."
+    ).choices(adapterNames)
   )
   .action(async (options: { dir: string; port: number; adapter?: string }) => {
     const dir = resolve(options.dir)
 
     if (!existsSync(dir)) {
-      program.error(
+      fail(
         `Directory does not exist: ${dir}\nCreate it or use --dir to point to your email templates.`
       )
     }
 
-    const adapter = options.adapter ? getAdapter(options.adapter) : (detectAdapter(dir) ?? getAdapter("ts"))
+    const adapter = options.adapter
+      ? getAdapter(options.adapter)
+      : (detectAdapter(dir) ?? getAdapter("ts"))
     process.env.EMAILFN_DEV = "true"
-    await startServer(dir, options.port, adapter)
+
+    try {
+      await startServer(dir, options.port, adapter)
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException)?.code
+      if (code === "EADDRINUSE") {
+        fail(
+          `Port ${options.port} is already in use.\nTry a different port with --port ${options.port + 1}.`
+        )
+      }
+      throw error
+    }
   })
 
 program

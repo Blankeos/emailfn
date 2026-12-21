@@ -12,7 +12,7 @@ export const gittydocsConfig: DocsConfig | null = {
     "favicon": null,
     "socialBanner": null,
     "repo": {
-      "owner": "your-org",
+      "owner": "Blankeos",
       "name": "emailfn",
       "ref": "main",
       "docsPath": "apps/landing/content/docs"
@@ -89,8 +89,8 @@ export const gittydocsConfig: DocsConfig | null = {
     }
   ],
   "links": {
-    "github": "https://github.com/your-org/emailfn",
-    "issues": "https://github.com/your-org/emailfn/issues"
+    "github": "https://github.com/Blankeos/emailfn",
+    "issues": "https://github.com/Blankeos/emailfn/issues"
   },
   "theme": {
     "preset": "default"

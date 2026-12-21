@@ -1,123 +1,255 @@
 import { Collapsible } from "@kobalte/core/collapsible"
-import { createSignal, createResource, Show, For, createEffect } from "solid-js"
+import { createEffect, createSignal, For, Show } from "solid-js"
+import { IconAdjustments, IconChevronRight, IconLoading, IconRotateCcw } from "../assets/icons"
 import type { ParamsSchema } from "../types"
-import { IconAdjustments, IconChevronRight } from "../assets/icons"
 import { cn } from "../utils/cn"
 
 interface VariableEditorProps {
+  /** Canonical template key, e.g. `welcome` or `marketing/launch`. */
   templateName: string | null
-  onParamsChange: (params: Record<string, any>) => void
+  onParamsChange: (params: Record<string, unknown>, templateName: string) => void
+}
+
+const MIN_HEIGHT = 140
+const MAX_HEIGHT = 440
+const HEIGHT_STORAGE_KEY = "emailfn:variables-height"
+
+function initialValues(schema: ParamsSchema): Record<string, unknown> {
+  const values: Record<string, unknown> = {}
+  for (const [key, def] of Object.entries(schema)) {
+    values[key] =
+      def.example ?? def.default ?? (def.type === "string" ? "" : def.type === "number" ? 0 : false)
+  }
+  return values
+}
+
+function readStoredHeight() {
+  try {
+    const raw = window.localStorage.getItem(HEIGHT_STORAGE_KEY)
+    const value = raw ? Number(raw) : Number.NaN
+    if (Number.isFinite(value)) return Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, value))
+  } catch {
+    // localStorage can be unavailable in private/locked-down contexts.
+  }
+  return 220
 }
 
 export function VariableEditor(props: VariableEditorProps) {
   const [isOpen, setIsOpen] = createSignal(true)
-  const [panelHeight, setPanelHeight] = createSignal(220)
+  const [panelHeight, setPanelHeight] = createSignal(readStoredHeight())
+  const [schema, setSchema] = createSignal<ParamsSchema | null>(null)
+  const [schemaError, setSchemaError] = createSignal<string | null>(null)
+  const [isLoading, setIsLoading] = createSignal(false)
+  const [paramValues, setParamValues] = createSignal<Record<string, unknown>>({})
+  const [initialParams, setInitialParams] = createSignal<Record<string, unknown>>({})
+  let schemaRequestId = 0
 
-  function startResize(e: MouseEvent) {
+  createEffect(() => {
+    const name = props.templateName
+    const requestId = ++schemaRequestId
+
+    setSchema(null)
+    setSchemaError(null)
+
+    if (!name) {
+      setIsLoading(false)
+      setParamValues({})
+      setInitialParams({})
+      return
+    }
+
+    setIsLoading(true)
+
+    fetch(`/api/params?template=${encodeURIComponent(name)}`)
+      .then(async (res) => {
+        const data = await res.json().catch(() => null)
+        if (!res.ok) {
+          throw new Error(data?.error || `Could not load variables (${res.status})`)
+        }
+        return data as ParamsSchema
+      })
+      .then((nextSchema) => {
+        if (requestId !== schemaRequestId) return
+        const init = initialValues(nextSchema ?? {})
+        setSchema(nextSchema ?? {})
+        setParamValues(init)
+        setInitialParams(init)
+        props.onParamsChange(init, name)
+      })
+      .catch((error) => {
+        if (requestId !== schemaRequestId) return
+        const message = error instanceof Error ? error.message : String(error)
+        setSchema({})
+        setSchemaError(message)
+        setParamValues({})
+        setInitialParams({})
+        // Still let the preview render with template defaults so the error stays actionable.
+        props.onParamsChange({}, name)
+      })
+      .finally(() => {
+        if (requestId === schemaRequestId) setIsLoading(false)
+      })
+  })
+
+  function updateParam(key: string, value: unknown) {
+    const next = { ...paramValues(), [key]: value }
+    setParamValues(next)
+    if (props.templateName) props.onParamsChange(next, props.templateName)
+  }
+
+  function resetParams() {
+    const next = { ...initialParams() }
+    setParamValues(next)
+    if (props.templateName) props.onParamsChange(next, props.templateName)
+  }
+
+  function saveHeight(value: number) {
+    try {
+      window.localStorage.setItem(HEIGHT_STORAGE_KEY, String(value))
+    } catch {
+      // ignore
+    }
+  }
+
+  function startResize(e: PointerEvent) {
     e.preventDefault()
     const startY = e.clientY
     const startHeight = panelHeight()
 
-    const onMove = (event: MouseEvent) => {
+    const onMove = (event: PointerEvent) => {
       const delta = startY - event.clientY
-      const nextHeight = Math.min(420, Math.max(120, startHeight + delta))
+      const nextHeight = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, startHeight + delta))
       setPanelHeight(nextHeight)
     }
 
     const onUp = () => {
-      window.removeEventListener("mousemove", onMove)
-      window.removeEventListener("mouseup", onUp)
+      window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointercancel", onUp)
+      saveHeight(panelHeight())
     }
 
-    window.addEventListener("mousemove", onMove)
-    window.addEventListener("mouseup", onUp)
+    window.addEventListener("pointermove", onMove)
+    window.addEventListener("pointerup", onUp)
+    window.addEventListener("pointercancel", onUp)
   }
 
-  const [schemaData] = createResource(
-    () => props.templateName,
-    async (name) => {
-      if (!name) return null
-      const res = await fetch(`/api/params?template=${name}`)
-      if (!res.ok) return null
-      return (await res.json()) as ParamsSchema
-    }
-  )
+  function handleResizeKeyDown(e: KeyboardEvent) {
+    let next: number | null = null
+    if (e.key === "ArrowUp") next = panelHeight() + 16
+    else if (e.key === "ArrowDown") next = panelHeight() - 16
+    else if (e.key === "Home") next = MIN_HEIGHT
+    else if (e.key === "End") next = MAX_HEIGHT
+    if (next === null) return
 
-  const [paramValues, setParamValues] = createSignal<Record<string, any>>({})
-
-  createEffect(() => {
-    const s = schemaData()
-    if (s) {
-      const init: Record<string, any> = {}
-      for (const [key, def] of Object.entries(s)) {
-        init[key] = def.example ?? def.default ?? (def.type === "string" ? "" : def.type === "number" ? 0 : false)
-      }
-      setParamValues(init)
-      props.onParamsChange(init)
-    }
-  })
-
-  function updateParam(key: string, value: any) {
-    setParamValues((prev) => ({ ...prev, [key]: value }))
-    props.onParamsChange({ ...paramValues(), [key]: value })
+    e.preventDefault()
+    const clamped = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, next))
+    setPanelHeight(clamped)
+    saveHeight(clamped)
   }
 
-  const schema = () => schemaData()
-  const params = () => paramValues()
+  const entries = () => Object.entries(schema() ?? {})
+  const isDirty = () => JSON.stringify(paramValues()) !== JSON.stringify(initialParams())
 
   return (
     <Collapsible open={isOpen()} onOpenChange={setIsOpen}>
-      <div
-        class="flex cursor-row-resize items-center justify-between border-t border-border bg-card px-4 py-2"
-        style={{ "user-select": "none" }}
-        onMouseDown={startResize}
-      >
+      <div class="flex h-10 shrink-0 select-none items-center justify-between border-border border-t bg-card px-3 md:px-4">
         <div class="flex items-center gap-2">
-          <Collapsible.Trigger class="flex items-center gap-2 text-xs font-medium text-foreground hover:opacity-80">
+          <Collapsible.Trigger class="flex h-7 items-center gap-2 rounded-md px-1.5 font-medium text-foreground text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
             <IconChevronRight
-              class={cn("size-3.5 text-muted-foreground transition-transform", isOpen() && "rotate-90")}
+              class={cn(
+                "size-3.5 text-muted-foreground transition-transform duration-150",
+                isOpen() && "rotate-90"
+              )}
             />
             <IconAdjustments class="size-3.5 text-muted-foreground" />
-            Variables
+            <span>Variables</span>
           </Collapsible.Trigger>
-          <Show when={schema() && Object.keys(schema()!).length > 0}>
+          <Show when={entries().length > 0}>
             <span class="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-              {Object.keys(schema()!).length}
+              {entries().length}
             </span>
           </Show>
         </div>
+
+        <Show when={isOpen() && entries().length > 0}>
+          <button
+            type="button"
+            class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-[11px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+            onClick={resetParams}
+            disabled={!isDirty()}
+            title="Reset variables to their examples and defaults"
+          >
+            <IconRotateCcw class="size-3.5" />
+            Reset
+          </button>
+        </Show>
       </div>
 
       <Collapsible.Content>
+        <hr
+          aria-orientation="horizontal"
+          aria-label="Resize variables panel"
+          aria-valuemin={MIN_HEIGHT}
+          aria-valuemax={MAX_HEIGHT}
+          aria-valuenow={Math.round(panelHeight())}
+          tabIndex={0}
+          class="group after:-translate-x-1/2 after:-translate-y-1/2 relative m-0 h-2 w-full cursor-row-resize touch-none border-0 border-border border-t bg-card outline-none after:absolute after:top-1/2 after:left-1/2 after:h-0.5 after:w-9 after:rounded-full after:bg-border hover:after:bg-muted-foreground/50 focus-visible:bg-accent focus-visible:after:bg-foreground"
+          onPointerDown={startResize}
+          onKeyDown={handleResizeKeyDown}
+        />
+
         <div
-          class="overflow-y-auto border-t border-border bg-background px-4 py-4"
+          class="max-h-[45vh] overflow-y-auto border-border border-t bg-background px-4 py-4 md:max-h-none"
           style={{ height: `${panelHeight()}px` }}
         >
-          <Show
-            when={schema() && Object.keys(schema()!).length > 0}
-            fallback={
-              <p class="py-6 text-center text-xs text-muted-foreground">
-                <Show
-                  when={props.templateName}
-                  fallback="Select a template to edit variables"
-                >
-                  No params schema. Export a type ending in{" "}
-                  <code class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-                    Props
-                  </code>
-                  .
-                </Show>
-              </p>
-            }
-          >
+          <Show when={isLoading()}>
+            <div class="flex h-full items-center justify-center gap-2 text-muted-foreground text-xs">
+              <IconLoading class="size-3.5 animate-spin" />
+              Loading variables…
+            </div>
+          </Show>
+
+          <Show when={!isLoading() && schemaError()}>
+            <div class="flex h-full flex-col items-center justify-center gap-1.5 text-center">
+              <p class="font-medium text-destructive text-xs">Could not load variables</p>
+              <p class="max-w-md font-mono text-[11px] text-muted-foreground">{schemaError()}</p>
+            </div>
+          </Show>
+
+          <Show when={!isLoading() && !schemaError() && entries().length === 0}>
+            <div class="flex h-full flex-col items-center justify-center gap-2 text-center">
+              <Show
+                when={props.templateName}
+                fallback={
+                  <p class="text-muted-foreground text-xs">Select a template to edit variables</p>
+                }
+              >
+                <p class="font-medium text-xs">No variables yet</p>
+                <p class="max-w-sm text-muted-foreground text-xs leading-relaxed">
+                  Add a{" "}
+                  <code class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+                    *Props
+                  </code>{" "}
+                  type with{" "}
+                  <code class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+                    @example
+                  </code>{" "}
+                  to get controls here.
+                </p>
+              </Show>
+            </div>
+          </Show>
+
+          <Show when={!isLoading() && !schemaError() && entries().length > 0}>
             <div class="mx-auto max-w-full space-y-4 md:max-w-3xl">
-              <For each={Object.entries(schema()!)}>
+              <For each={entries()}>
                 {([key, def]) => (
                   <ParamInput
                     name={key}
                     def={def}
-                    value={params()[key]}
-                    onChange={(v) => updateParam(key, v)}
+                    value={paramValues()[key]}
+                    onChange={(value) => updateParam(key, value)}
                   />
                 )}
               </For>
@@ -131,63 +263,97 @@ export function VariableEditor(props: VariableEditorProps) {
 
 interface ParamInputProps {
   name: string
-  def: { type: "string" | "number" | "boolean"; default?: any; example?: any }
-  value: any
-  onChange: (value: any) => void
+  def: {
+    type: "string" | "number" | "boolean"
+    default?: string | number | boolean
+    example?: string | number | boolean
+    description?: string
+    optional?: boolean
+  }
+  value: unknown
+  onChange: (value: unknown) => void
 }
 
 function ParamInput(props: ParamInputProps) {
-  const id = `param-${props.name}`
+  const id = () => `param-${props.name.replace(/[^a-zA-Z0-9_-]/g, "-")}`
+  const placeholder = () => {
+    const def = props.def
+    if (def.example !== undefined) return `Example: ${String(def.example)}`
+    if (def.default !== undefined) return `Default: ${String(def.default)}`
+    return "Enter value…"
+  }
+
   return (
-    <div class="grid grid-cols-1 items-center gap-4 border-b border-border pb-4 min-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] last:border-0 last:pb-0">
-      <label for={id} class="flex min-w-0 flex-col gap-1">
-        <span class="truncate text-xs font-medium text-foreground">{props.name}</span>
+    <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2 border-border border-b pb-4 last:border-0 last:pb-0 min-[560px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div class="flex min-w-0 flex-wrap items-center gap-1.5 min-[560px]:pt-2">
+        <label for={id()} class="min-w-0 truncate font-medium text-foreground text-xs">
+          {props.name}
+        </label>
         <span class="w-fit rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
           {props.def.type}
         </span>
-      </label>
+        <Show when={props.def.optional}>
+          <span class="text-[10px] text-muted-foreground/80">optional</span>
+        </Show>
+      </div>
 
-      <Show when={props.def.type === "boolean"}>
-        <button
-          id={id}
-          type="button"
-          class={`relative ml-auto inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-md border transition-colors ${
-            props.value
-              ? "border-foreground bg-foreground"
-              : "border-input bg-muted hover:bg-muted/80"
-          }`}
-          onClick={() => props.onChange(!props.value)}
-          role="switch"
-          aria-checked={props.value}
-        >
-          <span
-            class={`inline-block size-4 transform rounded-sm bg-background shadow-sm transition-transform ${
-              props.value ? "translate-x-[22px]" : "translate-x-1"
-            }`}
+      <div class="min-w-0 space-y-1.5">
+        <Show when={props.def.type === "boolean"}>
+          <div class="flex items-center gap-2.5">
+            <button
+              id={id()}
+              type="button"
+              class={cn(
+                "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-md border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                props.value
+                  ? "border-foreground bg-foreground"
+                  : "border-input bg-muted hover:bg-muted/80"
+              )}
+              onClick={() => props.onChange(!props.value)}
+              role="switch"
+              aria-checked={Boolean(props.value)}
+            >
+              <span
+                class={cn(
+                  "inline-block size-4 transform rounded-sm bg-background shadow-sm transition-transform",
+                  props.value ? "translate-x-[22px]" : "translate-x-1"
+                )}
+              />
+            </button>
+            <span class="font-mono text-[11px] text-muted-foreground">
+              {props.value ? "true" : "false"}
+            </span>
+          </div>
+        </Show>
+
+        <Show when={props.def.type === "number"}>
+          <input
+            id={id()}
+            type="number"
+            value={typeof props.value === "number" ? props.value : 0}
+            onInput={(e) => {
+              const next = e.currentTarget.valueAsNumber
+              props.onChange(Number.isNaN(next) ? 0 : next)
+            }}
+            class="h-9 w-full max-w-[9rem] rounded-md border border-input bg-card px-2.5 text-right font-mono text-xs tabular-nums outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
           />
-        </button>
-      </Show>
+        </Show>
 
-      <Show when={props.def.type === "number"}>
-        <input
-          id={id}
-          type="number"
-          value={props.value ?? 0}
-          onInput={(e) => props.onChange(Number(e.currentTarget.value))}
-          class="ml-auto h-9 w-full max-w-[8rem] rounded-md border border-input bg-card px-2 text-right font-mono text-xs tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        />
-      </Show>
+        <Show when={props.def.type === "string"}>
+          <input
+            id={id()}
+            type="text"
+            value={typeof props.value === "string" ? props.value : ""}
+            onInput={(e) => props.onChange(e.currentTarget.value)}
+            placeholder={placeholder()}
+            class="h-9 w-full rounded-md border border-input bg-card px-3 font-mono text-xs outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+          />
+        </Show>
 
-      <Show when={props.def.type === "string"}>
-        <input
-          id={id}
-          type="text"
-          value={props.value ?? ""}
-          onInput={(e) => props.onChange(e.currentTarget.value)}
-          placeholder={props.def.example ? `Example: ${props.def.example}` : props.def.default ? `Default: ${props.def.default}` : "Enter value…"}
-          class="h-9 w-full rounded-md border border-input bg-card px-3 font-mono text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        />
-      </Show>
+        <Show when={props.def.description}>
+          <p class="text-[11px] text-muted-foreground leading-relaxed">{props.def.description}</p>
+        </Show>
+      </div>
     </div>
   )
 }

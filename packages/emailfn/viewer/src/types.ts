@@ -10,6 +10,20 @@ export type ParamDef = {
   default?: string | number | boolean
   example?: string | number | boolean
   description?: string
+  optional?: boolean
 }
 
 export type ParamsSchema = Record<string, ParamDef>
+
+export type ServerInfo = {
+  adapter: string
+  extensions: string[]
+  canCreateTemplates: boolean
+  starters: { id: string; label: string; description: string }[]
+}
+
+export type RenderResponse = {
+  html?: string
+  contentType?: string
+  error?: string
+}

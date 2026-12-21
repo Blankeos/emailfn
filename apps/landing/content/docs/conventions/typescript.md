@@ -40,3 +40,29 @@ newUser: boolean
 ```
 
 Supported types: `string`, `number`, `boolean`.
+
+## Descriptions
+
+The first line of a JSDoc block is shown under the input in the Variables panel.
+
+```ts
+/**
+ * Where the main button should take the recipient.
+ * @default "https://example.com"
+ */
+actionUrl: string
+```
+
+Mark a field optional in the type (`note?: string`) to show an `optional` hint.
+
+## Shared partials and helpers
+
+Import shared helpers from relative files as usual. Imports are re-bundled on every render, so editing a helper also refreshes the preview. Prefix helper files or folders with `_` (for example `_footer.ts` or `_partials/button.ts`) to keep them out of the template list.
+
+```ts
+import footer from "../_footer"
+
+export default function launch() {
+  return `<main>…</main>${footer()}`
+}
+```

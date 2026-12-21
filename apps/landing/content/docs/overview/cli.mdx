@@ -26,7 +26,9 @@ emailfn dev --dir ./emails
 emailfn dev --port 8080 --adapter python
 ```
 
-Open the URL printed in the terminal (default `http://localhost:3333`). If `--dir` does not exist, the CLI exits with a short error — create the folder or point `--dir` at your templates.
+Open the URL printed in the terminal (default `http://localhost:3333`). If `--dir` does not exist or the port is already in use, the CLI exits with a short error — create the folder, choose another `--port`, or point `--dir` at your templates.
+
+The preview server binds to `127.0.0.1` only. Nested folders work and are addressed by relative key (`marketing/launch`). Files and folders whose names start with `_` are treated as shared partials: import them from templates, but they are not listed as templates themselves.
 
 Non-TypeScript adapters generate a small harness under `.emailfn/` in your template directory on demand; you do not run a separate build step.
 

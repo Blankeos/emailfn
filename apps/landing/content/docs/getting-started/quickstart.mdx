@@ -47,6 +47,16 @@ export default function welcome(params: WelcomeProps) {
 
 Save the file; the preview reloads. Pick the file in the sidebar, tweak variables, and send a test message from the viewer when you need a real inbox check.
 
-## 4. Go deeper
+## 4. Around the viewer
+
+- **Search** templates with `/` or `⌘K`, or click **New template** to start from a starter (Welcome, Verification code, Password reset, or Blank).
+- **Preview / HTML** switches between the rendered email and its source. From HTML you can copy it or download a `.html` file.
+- **Desktop / Mobile** previews the email at phone width. The selected template is stored in the URL (`?template=…`), so refreshes and bookmarks keep it.
+- **Variables** shows typed controls from your `*Props` type, including JSDoc descriptions. Drag the separator (or focus it and use arrow keys) to resize the panel; **Reset** restores examples and defaults.
+- **Send** delivers a test message through Ethereal and gives you a browser preview link.
+
+Saving any template or shared helper refreshes the preview automatically.
+
+## 5. Go deeper
 
 Quickstart is enough to be productive. When you add more templates or switch languages, read [Email conventions](/conventions) so `emailfn` can infer props, preview defaults, and typed controls consistently.

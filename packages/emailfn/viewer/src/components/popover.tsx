@@ -41,12 +41,25 @@ export const PopoverComp: Component<
     contentProps?: ComponentProps<typeof PopoverContent>
     children: JSX.Element
     arrow?: boolean
+    triggerClass?: string
+    triggerProps?: ComponentProps<typeof PopoverTrigger>
+    disabled?: boolean
   }
 > = (props) => {
-  const [local, rest] = splitProps(props, ["children", "content", "contentProps", "arrow"])
+  const [local, rest] = splitProps(props, [
+    "children",
+    "content",
+    "contentProps",
+    "arrow",
+    "triggerClass",
+    "triggerProps",
+    "disabled",
+  ])
   return (
     <Popover {...rest}>
-      <PopoverTrigger>{local.children}</PopoverTrigger>
+      <PopoverTrigger class={local.triggerClass} disabled={local.disabled} {...local.triggerProps}>
+        {local.children}
+      </PopoverTrigger>
       <PopoverContent {...local.contentProps}>
         <Show when={local.arrow === true}>
           <PopoverPrimitive.Arrow />

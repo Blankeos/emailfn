@@ -12,10 +12,10 @@
     { "type": "category", "label": "Docs", "items": "docs" }
   ],
   "github": {
-    "repo": "https://github.com/your-org/emailfn",
+    "repo": "https://github.com/Blankeos/emailfn",
     "label": "Star on GitHub"
   },
-  "editPageBase": "https://github.com/your-org/emailfn/edit/main/apps/landing/content",
+  "editPageBase": "https://github.com/Blankeos/emailfn/edit/main/apps/landing/content",
   "search": true,
   "theme": {
     "preset": "default"

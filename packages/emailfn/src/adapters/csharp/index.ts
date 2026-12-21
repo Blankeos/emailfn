@@ -1,7 +1,13 @@
 import { cpSync, readdirSync, writeFileSync } from "node:fs"
 import { extname, join } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
-import { cleanupDir, createHarnessRunDir, jsString, pascalCase, templateNameFromPath } from "../harness"
+import {
+  cleanupDir,
+  createHarnessRunDir,
+  jsString,
+  pascalCase,
+  templateNameFromPath,
+} from "../harness"
 import { extractCsharpParams } from "./params"
 
 function rootCsharpFiles(dir: string) {
@@ -25,7 +31,10 @@ export const csharpAdapter = createGeneratedHarnessAdapter({
     for (const file of rootCsharpFiles(dir)) cpSync(file.path, join(runDir, file.name))
 
     const assignments = Object.entries(schema)
-      .map(([name, def]) => `      ${pascalCase(name)} = ${csharpLiteral(params[name], def.type, name)},`)
+      .map(
+        ([name, def]) =>
+          `      ${pascalCase(name)} = ${csharpLiteral(params[name], def.type, name)},`
+      )
       .join("\n")
 
     writeFileSync(
@@ -34,6 +43,7 @@ export const csharpAdapter = createGeneratedHarnessAdapter({
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
+    <RollForward>LatestMajor</RollForward>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <StartupObject>EmailfnMain</StartupObject>
@@ -71,6 +81,9 @@ ${assignments}
 function csharpLiteral(value: unknown, type: "string" | "number" | "boolean", name: string) {
   if (value === undefined) return `EmailfnMain.Missing<dynamic>(${jsString(name)})`
   if (type === "boolean") return value === true ? "true" : "false"
-  if (type === "number") return Number.isFinite(Number(value)) ? String(Number(value)) : `EmailfnMain.Missing<dynamic>(${jsString(name)})`
+  if (type === "number")
+    return Number.isFinite(Number(value))
+      ? String(Number(value))
+      : `EmailfnMain.Missing<dynamic>(${jsString(name)})`
   return jsString(String(value))
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { Project, SyntaxKind } from "ts-morph"
 import { parseDefaultValue } from "../../core/params"
-import type { ParamsSchema, ParamDef } from "../../types"
+import type { ParamDef, ParamsSchema } from "../../types"
 
 // Reuse project across calls for performance
 let _project: Project | null = null
@@ -32,7 +32,9 @@ function getProject(): Project {
 export function extractParams(filePath: string): ParamsSchema {
   const project = getProject()
   const sourceText = readFileSync(filePath, "utf-8")
-  const sourceFile = project.createSourceFile("__emailfn_temp__.ts", sourceText, { overwrite: true })
+  const sourceFile = project.createSourceFile("__emailfn_temp__.ts", sourceText, {
+    overwrite: true,
+  })
 
   const schema: ParamsSchema = {}
 
@@ -57,11 +59,15 @@ export function extractParams(filePath: string): ParamsSchema {
       const tsType = propType.getText()
       const jsType = mapTsTypeToJs(tsType)
 
-      // Extract @default/@example from JSDoc
+      // Extract description, @default and @example from JSDoc
       let defaultValue: string | number | boolean | undefined
       let exampleValue: string | number | boolean | undefined
+      let description: string | undefined
       const jsdocs = member.getJsDocs()
       for (const doc of jsdocs) {
+        const text = doc.getDescription().trim()
+        if (text) description = text
+
         const tags = doc.getTags()
         for (const tag of tags) {
           if (tag.getTagName() === "default" || tag.getTagName() === "example") {
@@ -80,6 +86,12 @@ export function extractParams(filePath: string): ParamsSchema {
       if (exampleValue !== undefined) {
         def.example = exampleValue
       }
+      if (description) {
+        def.description = description
+      }
+      if (member.hasQuestionToken()) {
+        def.optional = true
+      }
 
       schema[propName] = def
     }
@@ -95,4 +107,3 @@ function mapTsTypeToJs(tsType: string): "string" | "number" | "boolean" {
   if (t === "boolean") return "boolean"
   return "string"
 }
-

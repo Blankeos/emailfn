@@ -15,6 +15,7 @@
     "dev:vite": "nodemon --quiet --watch viewer/src --ext '*' --exec \"vite build viewer\"",
     "dev:cli": "nodemon --quiet --watch src --ext '*' --exec \"bun run src/cli.ts dev\"",
     "iconmate": "iconmate --folder viewer/src/assets/icons",
+    "test": "bun test",
     "lint": "bun run biome check",
     "lint:fix": "bun run biome check --write"
   },

@@ -42,6 +42,8 @@ export type ParamDef = {
   /** UI seed value. Does not imply the param is optional and is not applied at render time. */
   example?: string | number | boolean
   description?: string
+  /** True when the props type marks the field optional (`name?: string`). */
+  optional?: boolean
 }
 
 /** Map of param name → param definition */

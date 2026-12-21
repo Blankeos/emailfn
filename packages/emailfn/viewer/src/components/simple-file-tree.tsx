@@ -1,17 +1,12 @@
 // Written by Carlo, (it's not shadcn).
-/** biome-ignore-all lint/a11y/useKeyWithClickEvents: <explanation> */
-/** biome-ignore-all lint/a11y/noStaticElementInteractions: <explanation> */
+/** biome-ignore-all lint/a11y/useKeyWithClickEvents: tree rows are buttons; folder rows toggle on click */
+/** biome-ignore-all lint/a11y/noStaticElementInteractions: tree wrapper has no click handler */
 // It's a very very simpler implementation of @headless-tree/react.
 // Less boilerplate, much simpler features (i.e. no dragging), much easier to use for our usecase
 
-import { Accessor, createEffect, createResource, createSignal, For, Show } from "solid-js"
+import { type Accessor, createEffect, createResource, createSignal, For, Show } from "solid-js"
 import { createStore } from "solid-js/store"
-import {
-  IconFileTextSpark,
-  IconFolder,
-  IconFolderOpen,
-  IconLoading,
-} from "../assets/icons"
+import { IconFileTextSpark, IconFolder, IconFolderOpen, IconLoading } from "../assets/icons"
 import { cn } from "../utils/cn"
 
 export const _generatePlaceholderData = (): FileNode<unknown> => {
@@ -129,11 +124,9 @@ export const useSimpleFileTree = <TMeta,>(params: {
    * Use `findNodeByPath` on the `fileStructure` to get the most up-to-date version of the node.
    */
   const [selectedNode, setSelectedNode] = createSignal<FileNode<TMeta> | null>(null)
-  const [expandedFolders, setExpandedFolders] = createSignal<Set<string>>(new Set([""]))
-  // New state for tracking loading paths
-  const [loadingPaths, setLoadingPaths] = createSignal<Set<string>>(
-    new Set(["/amalg", "/basic_v1_old"])
-  )
+  const [expandedFolders, setExpandedFolders] = createSignal<Set<string>>(new Set())
+  // Paths with a fetch currently in flight
+  const [loadingPaths, setLoadingPaths] = createSignal<Set<string>>(new Set())
 
   const findNodeByPath = (targetPath: string): FileNode<TMeta> | undefined => {
     if (!fileStructure) {
@@ -254,8 +247,8 @@ export const useSimpleFileTree = <TMeta,>(params: {
   }
 
   // Use createResource for the initial file structure load
-  const [queryData, query] = createResource(
-    () => params.query?.queryInputPath,
+  const [queryData, { refetch }] = createResource(
+    () => (params.query?.enabled === false ? undefined : params.query?.queryInputPath),
     async (queryInputPath) => {
       if (!params.query?.queryFn) {
         // This case indicates a missing queryFn, which `enabled` should prevent or be handled by the caller.
@@ -264,13 +257,14 @@ export const useSimpleFileTree = <TMeta,>(params: {
 
       setLoadingPath(queryInputPath, true)
 
-      const queryResult = await params.query.queryFn(queryInputPath)
-
-      setLoadingPath(queryInputPath, false)
-
-      return {
-        queryInputPath,
-        queryResult,
+      try {
+        const queryResult = await params.query.queryFn(queryInputPath)
+        return {
+          queryInputPath,
+          queryResult,
+        }
+      } finally {
+        setLoadingPath(queryInputPath, false)
       }
     }
   )
@@ -288,13 +282,14 @@ export const useSimpleFileTree = <TMeta,>(params: {
     selectedNode,
     setSelectedNode,
     expandedFolders,
+    setExpandedFolders,
     toggleFolder,
     loadingPaths,
     setLoadingPath,
     findNodeByPath,
     getBreadcrumbs,
     queryData,
-    query: query,
+    refetch,
   }
 }
 
@@ -326,7 +321,9 @@ export const SimpleFileTree = <TMeta,>(props: {
 
   const isRoot = () => depth() === 0
   const isExpanded = () =>
-    isAString(props.initialNode?.path) ? props.expandedFolders().has(props.initialNode!.path) : false
+    isAString(props.initialNode?.path)
+      ? props.expandedFolders().has(props.initialNode!.path)
+      : false
   const isLoading = () =>
     isAString(props.initialNode?.path) ? props.loadingPaths().has(props.initialNode!.path) : false
   const isSelected = () => props.selectedNode()?.path === props.initialNode?.path
@@ -337,9 +334,8 @@ export const SimpleFileTree = <TMeta,>(props: {
         <button
           type="button"
           class={cn(
-            "flex min-w-max shrink-0 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent active:scale-[0.99] w-full",
-            isSelected() &&
-              "border-border bg-foreground text-background hover:bg-foreground/90"
+            "flex w-full min-w-max shrink-0 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent active:scale-[0.99]",
+            isSelected() && "border-border bg-foreground text-background hover:bg-foreground/90"
           )}
           style={{ "padding-left": `${leftOffset() + depth() * 12 + 8}px` }}
           onClick={() => {
@@ -363,10 +359,7 @@ export const SimpleFileTree = <TMeta,>(props: {
               </>
             }
           >
-            <Show
-              when={isExpanded()}
-              fallback={<IconFolder class="size-4 shrink-0" />}
-            >
+            <Show when={isExpanded()} fallback={<IconFolder class="size-4 shrink-0" />}>
               <IconFolderOpen class="size-4 shrink-0" />
             </Show>
           </Show>

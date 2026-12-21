@@ -7,7 +7,8 @@
 ## Why use it
 
 - [x] **Plain functions** — default export returns HTML; your stack stays boring on purpose.
-- [x] **Live preview** — file tree, prop editor from `*Props` types + `@default` JSDoc, WebSocket reload.
+- [x] **Live preview** — nested file tree, search (`/` or `⌘K`), variables from `*Props` types + `@default`/`@example` JSDoc, and WebSocket reload that also picks up imported helpers.
+- [x] **Preview tools** — desktop and mobile frames, rendered HTML source with copy/download, deep links (`?template=…`), and one-click template starters.
 - [x] **Test in a real inbox** — one-click Ethereal sends from the viewer (zero SMTP setup for dev).
 - [x] **AI-friendly** — small files, obvious contract; coding agents can write templates without learning a mail framework.
 - [x] **No config file** — `emailfn dev --dir …` and you're done.
@@ -19,7 +20,6 @@
 brew install blankeos/tap/emailfn       # Homebrew (macOS/Linux)
 npm install -g emailfn                  # or npm
 bun install -g emailfn                  # or bun
-curl -sSL https://raw.githubusercontent.com/Blankeos/emailfn/main/install.sh | sh # or linux/macos (via curl)
 ```
 
 ## Usage
@@ -35,28 +35,84 @@ emailfn dev # --dir ./src/emails
 
 ```typescript
 export type WelcomeEmailProps = {
-  /** @example "Friend" */
+  /**
+   * The recipient's first name.
+   * @example "Friend"
+   */
   firstName: string;
+
+  /** @default "https://example.com" */
+  actionUrl: string;
 };
 
 export default function welcome(params: WelcomeEmailProps) {
-  return `<h1>Welcome, ${params.firstName}!</h1>`;
+  return `<h1>Welcome, ${params.firstName}!</h1><a href="${params.actionUrl}">Open</a>`;
 }
 ```
 
-3. Use the viewer — pick a file, edit variables, flip mobile/desktop, send a test email when you need a real client check.
+Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input in the Variables panel.
 
-🎉 That's it! Now imagine the convenience when…
+3. Use the viewer — pick or search a template, tweak variables, flip between desktop/mobile and preview/HTML, copy or download the rendered HTML, and send a test email when you need a real inbox check. Use **New template** to start from a Welcome, Verification code, Password reset, or Blank starter.
 
-- You're on a Svelte/Vue/Solid backend and don't want React just for mail — templates stay plain TS + HTML.
-- A teammate onboards — they run `emailfn dev`, open localhost, and never touch a separate Storybook for emails.
-- You iterate with AI — one function per email, drop into `src/emails`, preview instantly. (I recommend Composer 2.5 / Kimi / Claude)
+> Saving any template or shared helper reloads the preview automatically. The selected template is kept in the URL, so refreshing the page returns to the same email.
+
+### Shared helpers and partials
+
+Import local helpers and npm packages as normal. Templates are bundled on each render, so editing a helper refreshes the preview too. Prefix helper files or folders with `_` to keep them out of the template list:
+
+```typescript
+// emails/_footer.ts
+export default function footer() {
+  return `<footer>Sent by Acme</footer>`;
+}
+
+// emails/marketing/launch.ts
+import footer from "../_footer";
+
+export default function launch() {
+  return `<main><h1>We're live</h1></main>${footer()}`;
+}
+```
+
+Templates in nested folders are addressed by their relative key (`marketing/launch`). Dotfiles and `_`-prefixed files/folders are treated as partials, not templates.
+
+## CLI
+
+```sh
+emailfn dev [--dir ./src/emails] [--port 3333] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php]
+emailfn -V
+```
+
+- `--dir` defaults to `./src/emails`.
+- `--adapter` is auto-detected when omitted.
+- The dev server binds to `127.0.0.1` and prints the URL it is running on.
+- Existing templates in nested folders work; missing directories and busy ports exit with a short message.
+
+In the viewer:
+
+| Shortcut | Action |
+|----------|--------|
+| `/` or `⌘K` / `Ctrl+K` | Focus template search |
+| `Esc` | Clear search / close popover |
+| Drag or ↑/↓ on the panel separator | Resize the Variables panel |
+
+## Development
+
+```sh
+bun install
+bun test                 # core + server + HMR tests
+bun run build            # viewer, compiled binary, and landing docs
+bun run dev              # rebuild viewer + CLI watcher
+bun run dev:landing      # landing/docs site
+```
+
+The landing site and docs live in `apps/landing`; the CLI + viewer live in `packages/emailfn`.
 
 ## 📁 Languages supported
 
 Same idea everywhere: a function (or module) that returns an HTML string. Use `--adapter` when your templates aren’t TypeScript.
 
-- [x] 💙 **TypeScript** — default; Bun runs `.ts` directly, `*Props` + `@default` power the variable editor (Most-supported)
+- [x] 💙 **TypeScript** — default; Bun runs `.ts` directly, `*Props` + `@default`/`@example` power the variable editor, helpers live-reload (Most-supported)
 - [x] 🦀 **Rust** — `.rs` templates via generated harness (Note: slower preview usually)
 - [x] 🐍 **Python** — `.py` templates via generated harness
 - [x] 🐹 **Go** — `.go` templates via generated harness
