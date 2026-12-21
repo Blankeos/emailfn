@@ -15,11 +15,12 @@ You already have a backend (Svelte, Solid, Vue, whatever). Pulling in React just
 
 - **Live preview** — edit a template, see it immediately in the browser.
 - **Typed variables** — when you follow [conventions](/conventions), the viewer builds controls from your props and JSDoc.
+- **Template checks** — `emailfn check` renders every template once and exits non-zero on failures, ready for CI.
 - **Multi-language** — TypeScript first; other languages via `--adapter` and the same shape idea.
 - **Bun-native** — `.ts` templates run directly; install the CLI globally or from the monorepo.
 
 ## Next
 
 1. [Quickstart](/getting-started/quickstart) — install, run `emailfn dev`, add your first file.
-2. [CLI](/overview/cli) — flags you’ll actually use.
+2. [CLI](/overview/cli) — flags, `emailfn check`, and JSON output.
 3. [Conventions](/conventions) — how to name props, `@example`, and `@default` so preview stays in sync.

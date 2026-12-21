@@ -79,14 +79,15 @@ Templates in nested folders are addressed by their relative key (`marketing/laun
 ## CLI
 
 ```sh
-emailfn dev [--dir ./src/emails] [--port 3333] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php]
+emailfn dev   [--dir ./src/emails] [--port 3333] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php] [--open]
+emailfn check [--dir ./src/emails] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php] [--json]
 emailfn -V
 ```
 
-- `--dir` defaults to `./src/emails`.
-- `--adapter` is auto-detected when omitted.
-- The dev server binds to `127.0.0.1` and prints the URL it is running on.
-- Existing templates in nested folders work; missing directories and busy ports exit with a short message.
+- `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (falling back to `ts`).
+- `emailfn dev --open` (or `-o`) opens the preview URL in your default browser once the server is ready. The dev server binds to `127.0.0.1` and prints the URL it is running on.
+- `emailfn check` renders every template once using `@example`/`@default` seeds and exits `1` if any fail. `--json` prints a machine-readable report (`ok`, `dir`, `adapter`, `templates`, `summary`).
+- Existing templates in nested folders work; dotfiles and `_`-prefixed files/folders are partials, not templates. Missing directories and busy ports exit with a short message.
 
 In the viewer:
 
