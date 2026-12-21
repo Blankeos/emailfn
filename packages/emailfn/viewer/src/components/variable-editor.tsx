@@ -1,4 +1,3 @@
-import { Collapsible } from "@kobalte/core/collapsible"
 import { createEffect, createSignal, For, Show } from "solid-js"
 import { IconAdjustments, IconChevronRight, IconLoading, IconRotateCcw } from "../assets/icons"
 import type { ParamsSchema } from "../types"
@@ -13,6 +12,7 @@ interface VariableEditorProps {
 const MIN_HEIGHT = 140
 const MAX_HEIGHT = 440
 const HEIGHT_STORAGE_KEY = "emailfn:variables-height"
+const OPEN_STORAGE_KEY = "emailfn:variables-open"
 
 function initialValues(schema: ParamsSchema): Record<string, unknown> {
   const values: Record<string, unknown> = {}
@@ -34,8 +34,19 @@ function readStoredHeight() {
   return 220
 }
 
+function readStoredOpen() {
+  try {
+    const raw = window.localStorage.getItem(OPEN_STORAGE_KEY)
+    if (raw === "true") return true
+    if (raw === "false") return false
+  } catch {
+    // localStorage can be unavailable in private/locked-down contexts.
+  }
+  return true
+}
+
 export function VariableEditor(props: VariableEditorProps) {
-  const [isOpen, setIsOpen] = createSignal(true)
+  const [isOpen, setIsOpen] = createSignal(readStoredOpen())
   const [panelHeight, setPanelHeight] = createSignal(readStoredHeight())
   const [schema, setSchema] = createSignal<ParamsSchema | null>(null)
   const [schemaError, setSchemaError] = createSignal<string | null>(null)
@@ -111,6 +122,15 @@ export function VariableEditor(props: VariableEditorProps) {
     }
   }
 
+  createEffect(() => {
+    const open = isOpen()
+    try {
+      window.localStorage.setItem(OPEN_STORAGE_KEY, String(open))
+    } catch {
+      // ignore
+    }
+  })
+
   function startResize(e: PointerEvent) {
     e.preventDefault()
     const startY = e.clientY
@@ -152,10 +172,16 @@ export function VariableEditor(props: VariableEditorProps) {
   const isDirty = () => JSON.stringify(paramValues()) !== JSON.stringify(initialParams())
 
   return (
-    <Collapsible open={isOpen()} onOpenChange={setIsOpen}>
+    <div class="flex flex-col">
       <div class="flex h-10 shrink-0 select-none items-center justify-between border-border border-t bg-card px-3 md:px-4">
         <div class="flex items-center gap-2">
-          <Collapsible.Trigger class="flex h-7 items-center gap-2 rounded-md px-1.5 font-medium text-foreground text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+          <button
+            type="button"
+            class="flex h-7 items-center gap-2 rounded-md px-1.5 font-medium text-foreground text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            aria-expanded={isOpen()}
+            aria-controls="variables-panel"
+            onClick={() => setIsOpen((open) => !open)}
+          >
             <IconChevronRight
               class={cn(
                 "size-3.5 text-muted-foreground transition-transform duration-150",
@@ -164,7 +190,7 @@ export function VariableEditor(props: VariableEditorProps) {
             />
             <IconAdjustments class="size-3.5 text-muted-foreground" />
             <span>Variables</span>
-          </Collapsible.Trigger>
+          </button>
           <Show when={entries().length > 0}>
             <span class="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
               {entries().length}
@@ -186,13 +212,15 @@ export function VariableEditor(props: VariableEditorProps) {
         </Show>
       </div>
 
-      <Collapsible.Content>
+      <Show when={isOpen()}>
         <hr
           aria-orientation="horizontal"
           aria-label="Resize variables panel"
+          aria-controls="variables-panel"
           aria-valuemin={MIN_HEIGHT}
           aria-valuemax={MAX_HEIGHT}
           aria-valuenow={Math.round(panelHeight())}
+          aria-valuetext={`${Math.round(panelHeight())} pixels`}
           tabIndex={0}
           class="group after:-translate-x-1/2 after:-translate-y-1/2 relative m-0 h-2 w-full cursor-row-resize touch-none border-0 border-border border-t bg-card outline-none after:absolute after:top-1/2 after:left-1/2 after:h-0.5 after:w-9 after:rounded-full after:bg-border hover:after:bg-muted-foreground/50 focus-visible:bg-accent focus-visible:after:bg-foreground"
           onPointerDown={startResize}
@@ -200,6 +228,7 @@ export function VariableEditor(props: VariableEditorProps) {
         />
 
         <div
+          id="variables-panel"
           class="max-h-[45vh] overflow-y-auto border-border border-t bg-background px-4 py-4 md:max-h-none"
           style={{ height: `${panelHeight()}px` }}
         >
@@ -256,8 +285,8 @@ export function VariableEditor(props: VariableEditorProps) {
             </div>
           </Show>
         </div>
-      </Collapsible.Content>
-    </Collapsible>
+      </Show>
+    </div>
   )
 }
 

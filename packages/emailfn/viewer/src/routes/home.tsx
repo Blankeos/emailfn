@@ -37,6 +37,18 @@ import { debounce } from "../utils/debounce"
 type PreviewMode = "desktop" | "mobile"
 type ViewMode = "preview" | "html"
 
+const PREVIEW_MODE_STORAGE_KEY = "emailfn:preview-mode"
+
+function readStoredPreviewMode(): PreviewMode {
+  try {
+    const raw = window.localStorage.getItem(PREVIEW_MODE_STORAGE_KEY)
+    if (raw === "desktop" || raw === "mobile") return raw
+  } catch {
+    // localStorage can be unavailable in private/locked-down contexts.
+  }
+  return "desktop"
+}
+
 function keyFromPath(path: string) {
   return path.replace(/^\/+/, "")
 }
@@ -99,7 +111,7 @@ export default function Home() {
   const [pendingSelectPath, setPendingSelectPath] = createSignal<string | null>(null)
   const [reloadKey, setReloadKey] = createSignal(0)
   const [viewMode, setViewMode] = createSignal<ViewMode>("preview")
-  const [previewMode, setPreviewMode] = createSignal<PreviewMode>("desktop")
+  const [previewMode, setPreviewMode] = createSignal<PreviewMode>(readStoredPreviewMode())
   const [previewHtml, setPreviewHtml] = createSignal<string | null>(null)
   const [previewError, setPreviewError] = createSignal<string | null>(null)
   const [isPreviewLoading, setIsPreviewLoading] = createSignal(false)
@@ -153,6 +165,15 @@ export default function Home() {
     )
   })
   const isLoadingTemplates = () => fileTreeProps.queryData.loading
+
+  function updatePreviewMode(next: PreviewMode) {
+    setPreviewMode(next)
+    try {
+      window.localStorage.setItem(PREVIEW_MODE_STORAGE_KEY, next)
+    } catch {
+      // ignore
+    }
+  }
 
   function updateTemplateUrl(path: string | null) {
     const url = new URL(window.location.href)
@@ -1018,7 +1039,7 @@ export default function Home() {
                   aria-pressed={previewMode() === "desktop"}
                   aria-label="Desktop preview"
                   title="Desktop preview"
-                  onClick={() => setPreviewMode("desktop")}
+                  onClick={() => updatePreviewMode("desktop")}
                 >
                   <IconDeviceLaptop class="size-3.5" />
                   <span class="hidden lg:inline">Desktop</span>
@@ -1030,7 +1051,7 @@ export default function Home() {
                   aria-pressed={previewMode() === "mobile"}
                   aria-label="Mobile preview"
                   title="Mobile preview"
-                  onClick={() => setPreviewMode("mobile")}
+                  onClick={() => updatePreviewMode("mobile")}
                 >
                   <IconDeviceMobile class="size-3.5" />
                   <span class="hidden lg:inline">Mobile</span>
