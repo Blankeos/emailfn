@@ -32,7 +32,11 @@ export default defineConfig({
           metadata: s.metadata(),
           sourcePath: s.custom().transform((data, { meta }) => {
             if (typeof data === "string") return data
-            return path.relative(meta.config.root, meta.path).replace(/\\/g, "/")
+            const { path: filePath, config } = meta as {
+              path: string
+              config: { root?: string }
+            }
+            return path.relative(config.root ?? "content", filePath).replace(/\\/g, "/")
           }),
           content: s.mdx(),
           excerpt: s.excerpt({ length: Infinity }),

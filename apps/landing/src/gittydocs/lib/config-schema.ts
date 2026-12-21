@@ -18,6 +18,11 @@ export type NavItem = {
   accordion?: boolean
 }
 
+export type PreparedSource = {
+  type: "local" | "github"
+  source: string
+}
+
 const themePresets = ["default", "slate", "sage", "ember", "ocean", "sand"] as const
 
 export const navItemSchema: z.ZodType<NavItem> = z.lazy(() =>

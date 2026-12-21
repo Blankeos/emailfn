@@ -7,7 +7,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import { type NavItem, useDocsContext } from "@/gittydocs/contexts/docs.context"
+import { useDocsContext } from "@/gittydocs/contexts/docs.context"
+import type { NavItem } from "@/gittydocs/lib/docs/config.gen"
 import { stripBasePath, withBasePath } from "@/utils/base-path"
 import { cn } from "@/utils/cn"
 

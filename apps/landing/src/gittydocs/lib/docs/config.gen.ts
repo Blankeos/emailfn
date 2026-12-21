@@ -8,9 +8,6 @@ export const gittydocsConfig: DocsConfig | null = {
   "site": {
     "name": "emailfn",
     "description": "Email template development toolkit",
-    "logo": null,
-    "favicon": null,
-    "socialBanner": null,
     "repo": {
       "owner": "Blankeos",
       "name": "emailfn",
