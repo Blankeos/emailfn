@@ -2,10 +2,10 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { getAdapter } from "../src/adapters/index"
 import { extractCsharpParams } from "../src/adapters/csharp/params"
 import { extractDartParams } from "../src/adapters/dart/params"
 import { extractGoParams } from "../src/adapters/go/params"
+import { getAdapter } from "../src/adapters/index"
 import { extractJavaParams } from "../src/adapters/java/params"
 import { extractPhpParams } from "../src/adapters/php/params"
 import { extractPythonParams } from "../src/adapters/python/params"
@@ -345,6 +345,25 @@ function render(string $name, int $count = 3, bool $subscribed = false, ?string 
       count: { type: "number", default: 3 },
       subscribed: { type: "boolean", default: false, example: true },
       label: { type: "string", default: "True story" },
+    })
+  })
+
+  test("treats nullable PHP defaults of null as absent instead of the string 'null'", async () => {
+    const dir = tempDir()
+    const file = write(
+      dir,
+      "nullable.php",
+      `<?php
+# emailfn: note @example null
+function render(string $name, ?string $label = null, ?string $note = NULL) {
+  return "";
+}`
+    )
+
+    expect(await extractPhpParams(file)).toEqual({
+      name: { type: "string" },
+      label: { type: "string" },
+      note: { type: "string" },
     })
   })
 

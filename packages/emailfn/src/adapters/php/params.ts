@@ -8,11 +8,15 @@ type ParamType = ParamDef["type"]
 export async function extractPhpParams(filePath: string): Promise<ParamsSchema> {
   const { source, root } = await parseSource("php", filePath)
   const renderFn = descendants(root).find(
-    (node) => node.type === "function_definition" && nodeText(source, node.childForFieldName("name")) === "render"
+    (node) =>
+      node.type === "function_definition" &&
+      nodeText(source, node.childForFieldName("name")) === "render"
   )
   if (!renderFn) return {}
 
-  const paramsNode = renderFn.childForFieldName("parameters") ?? renderFn.namedChildren.find((node: any) => node.type === "formal_parameters")
+  const paramsNode =
+    renderFn.childForFieldName("parameters") ??
+    renderFn.namedChildren.find((node: any) => node.type === "formal_parameters")
   const header = nodeText(source, paramsNode).replace(/^\(|\)$/g, "")
   if (!header || /^\s*\$?props\s*$/.test(header)) return {}
 
@@ -30,13 +34,13 @@ export async function extractPhpParams(filePath: string): Promise<ParamsSchema> 
     const def: ParamDef = { type }
 
     const defaultRaw = rawDefault ?? docDefaults[name]
-    if (defaultRaw !== undefined) {
+    if (defaultRaw !== undefined && !isNullLiteral(defaultRaw)) {
       const value = parseDefaultValue(normalizeBoolLiterals(defaultRaw, true), type)
       if (value !== undefined) def.default = value
     }
 
     const exampleRaw = examples[name]
-    if (exampleRaw !== undefined) {
+    if (exampleRaw !== undefined && !isNullLiteral(exampleRaw)) {
       const value = parseDefaultValue(normalizeBoolLiterals(exampleRaw, true), type)
       if (value !== undefined) def.example = value
     }
@@ -45,6 +49,11 @@ export async function extractPhpParams(filePath: string): Promise<ParamsSchema> 
   }
 
   return schema
+}
+
+/** In PHP a `null` default means "no value", so it should not become the string "null". */
+function isNullLiteral(raw: string) {
+  return /^null$/i.test(raw.trim())
 }
 
 function extractEmailfnTags(source: string, tag: "default" | "example") {
