@@ -5,7 +5,9 @@ import chokidar from "chokidar"
 import crossws from "crossws/adapters/bun"
 import nodemailer from "nodemailer"
 import { normalizeTemplateKey } from "./core/fileTree"
+import { isRecord, jsonResponse, methodNotAllowed, readJsonObject } from "./core/http"
 import { parseQueryParamValue } from "./core/params"
+import { parseCreateInput, parseSendTestInput } from "./core/payloads"
 import { findTemplatePath, getParamsWithDefaults } from "./core/runner"
 import { serveStatic } from "./core/staticServe"
 import { createTemplateFromStarter, TemplateCreateError, templateStarters } from "./core/templates"
@@ -29,16 +31,6 @@ function resolveViewerDistPath() {
   return candidates.find((path) => existsSync(join(path, "index.html"))) ?? candidates[0]
 }
 
-function jsonResponse(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store",
-    },
-  })
-}
-
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
@@ -49,10 +41,6 @@ function escapeHtml(value: string) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 export type RunningServer = {
@@ -123,53 +111,62 @@ export async function startServer(
 
       const url = new URL(req.url)
 
-      // API: server + adapter info
-      if (url.pathname === "/api/info") {
-        return jsonResponse({
-          adapter: adapter.name,
-          extensions: adapter.extensions,
-          canCreateTemplates: adapter.name === "ts",
-          starters: templateStarters,
-        })
-      }
-
-      // API: list templates
-      if (url.pathname === "/api/templates") {
-        return jsonResponse(adapter.scan(dir))
-      }
-
-      // API: get param schema for a template
-      if (url.pathname === "/api/params") {
-        const template = url.searchParams.get("template")
-        if (!template) {
-          return jsonResponse({ error: "Missing ?template= param" }, 400)
+      if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+        // API: server + adapter info
+        if (url.pathname === "/api/info") {
+          if (req.method !== "GET") return methodNotAllowed(req.method, ["GET"])
+          return jsonResponse({
+            adapter: adapter.name,
+            extensions: adapter.extensions,
+            canCreateTemplates: adapter.name === "ts",
+            starters: templateStarters,
+          })
         }
 
-        try {
-          const emailPath = findTemplate(template)
+        // API: list templates
+        if (url.pathname === "/api/templates") {
+          if (req.method !== "GET") return methodNotAllowed(req.method, ["GET"])
+          return jsonResponse(adapter.scan(dir))
+        }
 
-          if (!emailPath) {
-            return jsonResponse(
-              { error: `Template "${normalizeTemplateKey(template)}" not found` },
-              404
-            )
+        // API: get param schema for a template
+        if (url.pathname === "/api/params") {
+          if (req.method !== "GET") return methodNotAllowed(req.method, ["GET"])
+          const template = url.searchParams.get("template")
+          if (!template) {
+            return jsonResponse({ error: "Missing ?template= param" }, 400)
           }
 
-          const schema: ParamsSchema = (await adapter.extractParams?.(emailPath)) ?? {}
-          return jsonResponse(schema)
-        } catch (e) {
-          return jsonResponse({ error: errorMessage(e) }, 500)
+          try {
+            const emailPath = findTemplate(template)
+
+            if (!emailPath) {
+              return jsonResponse(
+                { error: `Template "${normalizeTemplateKey(template)}" not found` },
+                404
+              )
+            }
+
+            const schema: ParamsSchema = (await adapter.extractParams?.(emailPath)) ?? {}
+            return jsonResponse(schema)
+          } catch (e) {
+            return jsonResponse({ error: errorMessage(e) }, 500)
+          }
         }
-      }
 
-      // API: render an email → returns JSON { html } or { error }
-      if (url.pathname === "/api/render") {
-        let template: string | null = null
-        let params: Record<string, unknown> = {}
+        // API: render an email → returns JSON { html } or { error }
+        if (url.pathname === "/api/render") {
+          if (req.method !== "GET" && req.method !== "POST") {
+            return methodNotAllowed(req.method, ["GET", "POST"])
+          }
 
-        try {
+          let template: string | null = null
+          let params: Record<string, unknown> = {}
+
           if (req.method === "POST") {
-            const body = (await req.json()) as { template?: unknown; params?: unknown }
+            const parsed = await readJsonObject(req)
+            if (!parsed.ok) return parsed.response
+            const body = parsed.body
             template = typeof body.template === "string" ? body.template : null
             if (body.params !== undefined) {
               if (!isRecord(body.params)) {
@@ -196,101 +193,94 @@ export async function startServer(
             )
           }
 
-          const paramsWithDefaults = await getParamsWithDefaults(dir, adapter, template, params)
-          const result = await adapter.render(dir, template, paramsWithDefaults)
-          return jsonResponse({ html: result.html, contentType: result.contentType ?? "text/html" })
-        } catch (e) {
-          return jsonResponse({ error: errorMessage(e) }, 500)
-        }
-      }
-
-      // API: create a new TypeScript template from a starter
-      if (url.pathname === "/api/create" && req.method === "POST") {
-        if (adapter.name !== "ts") {
-          return jsonResponse(
-            {
-              error:
-                "Creating templates from the viewer is only available for the TypeScript adapter.",
-            },
-            400
-          )
+          try {
+            const paramsWithDefaults = await getParamsWithDefaults(dir, adapter, template, params)
+            const result = await adapter.render(dir, template, paramsWithDefaults)
+            return jsonResponse({ html: result.html, contentType: result.contentType ?? "text/html" })
+          } catch (e) {
+            return jsonResponse({ error: errorMessage(e) }, 500)
+          }
         }
 
-        try {
-          const body = (await req.json()) as { name?: unknown; starter?: unknown }
-          if (typeof body.name !== "string") {
-            return jsonResponse({ error: "Missing template name" }, 400)
+        // API: create a new TypeScript template from a starter
+        if (url.pathname === "/api/create") {
+          if (req.method !== "POST") return methodNotAllowed(req.method, ["POST"])
+
+          if (adapter.name !== "ts") {
+            return jsonResponse(
+              {
+                error:
+                  "Creating templates from the viewer is only available for the TypeScript adapter.",
+              },
+              400
+            )
           }
-          const starter = typeof body.starter === "string" ? body.starter : "welcome"
-          const created = createTemplateFromStarter(dir, body.name, starter)
-          return jsonResponse({ template: created.template }, 201)
-        } catch (e) {
-          if (e instanceof TemplateCreateError) {
-            return jsonResponse({ error: e.message, code: e.code }, e.status)
+
+          const parsed = await readJsonObject(req)
+          if (!parsed.ok) return parsed.response
+          const input = parseCreateInput(parsed.body)
+          if (!input.ok) return jsonResponse({ error: input.error }, 400)
+
+          try {
+            const created = createTemplateFromStarter(dir, input.value.name, input.value.starter)
+            return jsonResponse({ template: created.template }, 201)
+          } catch (e) {
+            if (e instanceof TemplateCreateError) {
+              return jsonResponse({ error: e.message, code: e.code }, e.status)
+            }
+            return jsonResponse({ error: errorMessage(e) }, 500)
           }
-          return jsonResponse({ error: errorMessage(e) }, 500)
         }
-      }
 
-      // API: send a rendered test email through a zero-config Ethereal inbox
-      if (url.pathname === "/api/send-test" && req.method === "POST") {
-        try {
-          const body = (await req.json()) as {
-            template?: string
-            to?: string
-            subject?: string
-            params?: Record<string, unknown>
+        // API: send a rendered test email through a zero-config Ethereal inbox
+        if (url.pathname === "/api/send-test") {
+          if (req.method !== "POST") return methodNotAllowed(req.method, ["POST"])
+
+          const parsed = await readJsonObject(req)
+          if (!parsed.ok) return parsed.response
+          const input = parseSendTestInput(parsed.body)
+          if (!input.ok) return jsonResponse({ error: input.error }, 400)
+
+          const { template, to, subject, params } = input.value
+          if (!findTemplate(template)) {
+            return jsonResponse({ error: `Template "${template}" not found` }, 404)
           }
 
-          if (!body.template) {
-            return jsonResponse({ error: "Missing template" }, 400)
+          try {
+            const paramsWithDefaults = await getParamsWithDefaults(dir, adapter, template, params)
+            const result = await adapter.render(dir, template, paramsWithDefaults)
+            const testAccount = await nodemailer.createTestAccount()
+            const transporter = nodemailer.createTransport({
+              host: testAccount.smtp.host,
+              port: testAccount.smtp.port,
+              secure: testAccount.smtp.secure,
+              auth: {
+                user: testAccount.user,
+                pass: testAccount.pass,
+              },
+            })
+
+            const templateName = normalizeTemplateKey(template).split("/").pop()
+            const info = await transporter.sendMail({
+              from: `emailfn <${testAccount.user}>`,
+              to,
+              subject: subject || `Test email: ${templateName}`,
+              html: result.html,
+            })
+
+            const previewUrl = nodemailer.getTestMessageUrl(info)
+
+            return jsonResponse({
+              messageId: info.messageId,
+              previewUrl: previewUrl || null,
+              etherealUser: testAccount.user,
+            })
+          } catch (e) {
+            return jsonResponse({ error: errorMessage(e) }, 500)
           }
-          if (!findTemplate(body.template)) {
-            return jsonResponse({ error: `Template "${body.template}" not found` }, 404)
-          }
-
-          const to = body.to?.trim() || "preview@example.com"
-
-          if (!to.includes("@")) {
-            return jsonResponse({ error: "Enter a valid recipient email" }, 400)
-          }
-
-          const paramsWithDefaults = await getParamsWithDefaults(
-            dir,
-            adapter,
-            body.template,
-            body.params ?? {}
-          )
-          const result = await adapter.render(dir, body.template, paramsWithDefaults)
-          const testAccount = await nodemailer.createTestAccount()
-          const transporter = nodemailer.createTransport({
-            host: testAccount.smtp.host,
-            port: testAccount.smtp.port,
-            secure: testAccount.smtp.secure,
-            auth: {
-              user: testAccount.user,
-              pass: testAccount.pass,
-            },
-          })
-
-          const templateName = normalizeTemplateKey(body.template).split("/").pop()
-          const info = await transporter.sendMail({
-            from: `emailfn <${testAccount.user}>`,
-            to,
-            subject: body.subject?.trim() || `Test email: ${templateName}`,
-            html: result.html,
-          })
-
-          const previewUrl = nodemailer.getTestMessageUrl(info)
-
-          return jsonResponse({
-            messageId: info.messageId,
-            previewUrl: previewUrl || null,
-            etherealUser: testAccount.user,
-          })
-        } catch (e) {
-          return jsonResponse({ error: errorMessage(e) }, 500)
         }
+
+        return jsonResponse({ error: "Not found" }, 404)
       }
 
       // Legacy: render an email → returns HTML directly (for iframe direct loads)
