@@ -1,50 +1,161 @@
-# Emailfn AGENTS.md
+# Emailfn — Repository Guide
 
-## Build/Lint/Test Commands
+Emailfn is a tiny dev CLI for previewing email templates in any language. A template is just
+a function (or module convention) that returns an HTML string. No JSX, no DSL, no config file.
 
-- Build all: `bun run build`
-- Dev mode: `bun run dev`
-- Preview: `bun run start`
-- CLI: `emailfn dev [--dir ./emails] [--adapter ts|rust]` (defaults to ./emails, ts adapter)
-- No linting or testing setup found
+This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun run` scripts.
 
-## Architecture
+## Repository layout
 
-Monorepo using Bun + Turbo with workspaces in apps/_ and packages/_.
+- `packages/emailfn/` — the CLI, HTTP/WebSocket preview server, language adapters, and SolidJS viewer.
+  - `src/cli.ts` — `emailfn dev` and `emailfn check` commands (Commander).
+  - `src/server.ts` — Bun HTTP server + `crossws` WebSocket reload endpoint; serves the built viewer.
+  - `src/adapters/` — one adapter per language, registered in `src/adapters/index.ts`:
+    - TypeScript adapter (`ts`): dynamic import of `.ts` templates via `core/moduleCache.ts`.
+    - Generated-harness adapters (`rust`, `dart`, `go`, `ruby`, `python`, `java`, `csharp`, `php`):
+      share `adapters/generated.ts`; each writes a small temp harness under `<emailDir>/.emailfn/`
+      and runs the language toolchain on it to render.
+    - `harness.ts` — harness directory/gitignore management, process spawning, JSON output parsing.
+    - `literals.ts` — boolean/number literal normalization shared by generated adapters.
+    - `params.ts` per adapter — extracts param schema using `web-tree-sitter` (`core/ast.ts`) or
+      `ts-morph` (TypeScript).
+  - `src/core/` — shared logic: `fileTree.ts` (scanning/key resolution), `runner.ts` (template
+    resolution, default/example seeding), `params.ts` (schema defaults/query parsing),
+    `check.ts` (render every template once), `watch.ts` (ignore dot paths), `moduleCache.ts`
+    (fresh Bun.build bundle per render so imported helpers reload), `templates.ts` (viewer
+    starters), `payloads.ts`, `http.ts`, `staticServe.ts`, `openBrowser.ts`.
+  - `src/types.ts` — `EmailAdapter`, `ParamsSchema`/`ParamDef`, `FileNode`, `AdapterName`.
+  - `viewer/` — SolidJS + Vite + Tailwind SPA (`src/`), built to `packages/emailfn/dist/`.
+  - `test/` — `bun:test` suites for adapters, core, check, server, browser opening.
+  - `emails/` — example templates used by `emailfn check` and manual preview.
+  - `bin/emailfn` — small launcher that runs `src/cli.ts` through Bun.
+- `apps/landing/` — Vike + SolidJS marketing/docs site (gittydocs docs under `content/` and
+  `docs/`). Builds with Velite + Vike.
+- `_checks/` — multi-language fixture folders (`*-emails`) and
+  `smoke-language-adapters.ts`, which renders `welcome` in each fixture, PASSes installed
+  runtimes, and SKIPs missing ones. `_checks/csharp-emails`, `java-emails`, etc. rely on
+  their runtimes being on `PATH`.
+- `_plans/` — design notes and local testing guide. `FIRST_PLAN.md` is historical context.
+- `.crabcode/commands/generate-template-languages.ts` — generator that produces the
+  `_checks/*-emails` fixtures from the TS starter templates in `apps/landing/content/templates`.
+- `README.md` is the user-facing source of truth; `packages/emailfn/README.md` is a copy synced
+  with `bun run sync-readme`.
 
-- `apps/landing`: Vike marketing/documentation site
-- `packages/emailfn`: CLI tool with Bun HTTP/WebSocket server + SolidJS viewer for email template development
-  - `src/adapters/ts/`: TypeScript adapter (loads .ts/.js modules dynamically)
-  - `src/adapters/rust/`: Rust/WASM adapter (stub, compiles to WASM)
-  - `src/core/`: Shared utilities (file tree scanning, static serving)
-  - `viewer/`: The preview app made with SolidJS + Vite.
+Do not put generated output, `node_modules`, `.emailfn/` harnesses, or the compiled
+`packages/emailfn/emailfn` binary in commits.
 
-## Code Style
+## Commands
 
-- TypeScript with strict mode enabled, ESNext target, module preserve
-- Use ES modules and top-level await
-- Email templates: default export functions returning HTML strings (sync or async)
-- Alpine.js frontend for lightweight reactivity and navigation
-- Error handling: try/catch with descriptive error messages
-- Naming: camelCase for variables/functions, PascalCase for components
-- Imports: relative paths for local files, package names for dependencies
-- Tech stack: Bun runtime, Alpine.js + Tailwind (optional), WebSocket for HMR
+Run from the repo root:
 
-## Adapter Interface
-
-Each language adapter must implement:
-
-```typescript
-interface EmailAdapter {
-  name: "ts" | "rust";
-  extensions: string[];
-  render(
-    dir: string,
-    filename: string,
-    params: Record<string, unknown>,
-  ): Promise<RenderResult>;
-  scan(dir: string): FileNode[];
-}
+```sh
+bun install --frozen-lockfile   # install workspace dependencies (root bun.lock is committed)
+bun test                        # runs packages/emailfn/test (75 tests); `bun run test` also works
+bun run build                   # builds viewer + compiled CLI binary, then the landing site
+bun run dev                     # rebuild viewer on change + watcher for CLI server
+bun run dev:landing             # landing/docs dev server
+bun run _checks/smoke-language-adapters.ts  # PASS/SKIP adapter smoke check (installed runtimes)
+bun run sync-readme             # copy root README.md → packages/emailfn/README.md
 ```
 
-For components check /Users/carlo/Desktop/Projects/solid-launch for good components for landing or the viewer.
+Package-level scripts:
+
+- `bun run --filter emailfn build` — Vite viewer build to `packages/emailfn/dist/` and compiled
+  binary at `packages/emailfn/emailfn` (`build:bin`). `build:vite` only rebuilds the viewer.
+- `bun run --filter emailfn lint` / `lint:fix` — Biome for the CLI package. Pre-existing
+  warnings/format diffs remain in a few adapter/core files, so this is not a green gate yet.
+  Do not run root `biome check .`: nested project configs make that error.
+- `@emailfn/landing` also defines `check` (`tsc --noemit`), but it currently errors on the
+  `.velite/**/*` entry in `compilerOptions.types`; rely on `bun run build` instead.
+
+CLI usage:
+
+```sh
+bun run packages/emailfn/src/cli.ts dev [--dir ./src/emails] [--port 3333] [--adapter <name>] [--open]
+bun run packages/emailfn/src/cli.ts check [--dir ./src/emails] [--adapter <name>] [--json]
+./packages/emailfn/emailfn check --dir packages/emailfn/emails   # compiled binary
+```
+
+`--dir` defaults to `./src/emails`; `--adapter` is auto-detected from template extensions and
+falls back to `ts`. Supported adapter names: `ts`, `rust`, `dart`, `go`, `ruby`, `python`,
+`java`, `csharp`, `php`. `check` exits 1 on any render failure (and supports `--json`).
+
+The server needs the built viewer in `packages/emailfn/dist/index.html`; run
+`bun run --filter emailfn build:vite` (or `bun run build`) before running the CLI from source.
+
+## Template & adapter conventions
+
+Shared rules (details and per-language examples live in `apps/landing/content/docs/conventions/`):
+
+- A template file exports/defines a render entrypoint that returns an HTML string (sync or
+  async). Async render is supported by the viewer/server API contract: adapters return
+  `Promise<RenderResult>` where `RenderResult = { html: string; contentType?: string }`.
+- Nested folders are supported; template keys are slash-separated relative paths without the
+  extension (e.g. `marketing/loyalcustomer`). Files/folders starting with `_` or `.` are
+  partials/helpers and excluded from template lists (`_footer.ts`, `.emailfn/`, dotfiles).
+- Param types: `string`, `number`, `boolean` only, top-level fields only.
+- `@example` seeds the Variables panel and `emailfn check`; it is not applied at render time.
+  `@default` is a real runtime fallback applied before rendering. Non-TS adapters express these
+  via their documented comment/tag conventions (e.g. Python/PHP/Ruby `# emailfn: name @example`,
+  Go struct tags, C#/Java/Dart/Rust doc comments, Dart constructor defaults).
+- TypeScript: exported `type *Props = { ... }` (not `interface`), default-export function taking
+  the props object. JSDoc first line becomes the field description; `?` marks optional.
+  Imported local helpers are bundled on each render (`Bun.build`), so edits refresh previews.
+- Generated-language adapters must implement the `EmailAdapter` interface:
+  `name`, `extensions`, optional `extractParams(filePath)`, `render(dir, filename, params)`,
+  and `scan(dir)`. Their harnesses receive params as JSON on stdin and must print
+  `{"html": "..."}` to stdout (see `adapters/harness.ts`). Do not commit `.emailfn/` output.
+- Adapter params extraction must never throw for missing/malformed files unless rendering
+  genuinely fails; `check` and the viewer rely on schemas being best-effort.
+
+## Viewer/server API contract
+
+Server binds `127.0.0.1` (default port 3333) and exposes:
+
+- `GET /api/info` — adapter name, extensions, `canCreateTemplates`, and `starters`.
+- `GET /api/templates` — file tree (`FileNode[]` from `adapter.scan`).
+- `GET /api/params?template=<key>` — `ParamsSchema` (`{ [name]: { type, default?, example?, description?, optional? } }`).
+- `GET|POST /api/render` — render a template. GET uses `?template=&other=query+params`;
+  POST body is JSON `{ template, params }`. Response `{ html, contentType }` or `{ error }`.
+- `GET /emails/<key>?params...` — legacy direct HTML render (used by the preview iframe).
+- `POST /api/create` — TypeScript adapter only; body `{ name, starter }`; validates new template
+  key and writes from a starter (`welcome`, `otp`, `reset-password`, `blank`).
+- `POST /api/send-test` — renders and sends via a zero-config Ethereal test inbox; body
+  `{ template, to?, subject?, params? }`; returns message id and preview URL.
+- WebSocket upgrades on the same server broadcast `reload` when watched files change
+  (debounced ~60ms). `core/watch.ts` ignores dot-directories/dotfiles such as `.emailfn` and `.git`.
+
+Viewer (`packages/emailfn/viewer/src/`) is a SolidJS SPA: template sidebar with search and
+keyboard navigation, desktop/mobile preview frames, HTML source view, variables editor seeded
+from schema, persisted UI state (selected template in URL, panel/device prefs), and reload on
+WebSocket `reload`. Keep accessibility and API contract behavior covered by
+`packages/emailfn/test/server.test.ts` and `test/core.test.ts`.
+
+## Gotchas
+
+- **Fresh bundle per render**: `core/moduleCache.ts` re-bundles the template entry with
+  `Bun.build` into a temp dir on every render (unique import URL) so imported helpers are not
+  cached stale. Don't "optimize" this into a permanent module cache without handling helper edits.
+- **Chokidar dot-dir noise**: watcher must ignore paths with dot segments (`isIgnoredWatchPath`);
+  `.emailfn/` harness files are written during every render/check and must never trigger reloads.
+- **Viewer dist must exist before `dev`**: `server.ts` looks for `dist/index.html` next to the
+  installed binary/source. From a fresh checkout run a viewer build before starting the CLI.
+  The compiled binary at `packages/emailfn/emailfn` is large and gitignored.
+- **`.emailfn/` harnesses**: generated-language adapters create temp files inside the template
+  directory and add `.emailfn/` to its `.gitignore`. Always clean up temp harness dirs
+  (especially on errors) and never commit them.
+- **Rust/Go/Java/C# renders are slow**: adapters may serialize renders per directory and compile
+  harnesses; CI treats the multi-language smoke check as informational/non-blocking.
+- **Check exits nonzero on failures**: `emailfn check` is intended for scripts; parse `--json`
+  output for machine reporting instead of scraping text.
+
+## Style & contribution notes
+
+- TypeScript, ESM, strict mode; package code uses relative imports between local modules.
+- Formatting/linting is Biome (`biome.json` at root, per-package configs). Match surrounding
+  style; avoid adding new lint disable comments unless unavoidable.
+- Keep tests hermetic: use temp dirs and `startServer(..., { viewerDistPath })` over fixed ports.
+- Commit messages: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`). No AI/agent
+  attribution trailers or generated-with lines. Ship changes as the `Blankeos` GitHub identity.
+- When changing user-facing behavior or CLI flags, update `README.md` and run `bun run sync-readme`
+  so `packages/emailfn/README.md` stays identical.
