@@ -39,6 +39,11 @@ type ViewMode = "preview" | "html"
 
 const PREVIEW_MODE_STORAGE_KEY = "emailfn:preview-mode"
 
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  return `${(bytes / 1024).toFixed(1)} kB`
+}
+
 function readStoredPreviewMode(): PreviewMode {
   try {
     const raw = window.localStorage.getItem(PREVIEW_MODE_STORAGE_KEY)
@@ -123,11 +128,13 @@ export default function Home() {
   const [serverInfo, setServerInfo] = createSignal<ServerInfo | null>(null)
   const [showNewTemplate, setShowNewTemplate] = createSignal(false)
   const [copied, setCopied] = createSignal(false)
+  const [linkCopied, setLinkCopied] = createSignal(false)
   const [statusMessage, setStatusMessage] = createSignal("")
   let previewRequestId = 0
   let hasAutoSelected = false
   let searchInputRef: HTMLInputElement | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
+  let linkCopiedTimer: ReturnType<typeof setTimeout> | null = null
   let sidebarRef: HTMLElement | undefined
   let sidebarScrollRef: HTMLDivElement | undefined
   let sidebarCloseRef: HTMLButtonElement | undefined
@@ -165,6 +172,8 @@ export default function Home() {
     )
   })
   const isLoadingTemplates = () => fileTreeProps.queryData.loading
+  const htmlLines = createMemo(() => (previewHtml() ?? "").split("\n"))
+  const htmlBytes = createMemo(() => new TextEncoder().encode(previewHtml() ?? "").length)
 
   function updatePreviewMode(next: PreviewMode) {
     setPreviewMode(next)
@@ -599,6 +608,7 @@ export default function Home() {
       disposed = true
       if (reconnectTimer) clearTimeout(reconnectTimer)
       if (copiedTimer) clearTimeout(copiedTimer)
+      if (linkCopiedTimer) clearTimeout(linkCopiedTimer)
       socket?.close()
       mq.removeEventListener("change", updateMobile)
       window.removeEventListener("keydown", onKeyDown)
@@ -670,6 +680,22 @@ export default function Home() {
     toast.success("Copied HTML")
     if (copiedTimer) clearTimeout(copiedTimer)
     copiedTimer = setTimeout(() => setCopied(false), 1600)
+  }
+
+  async function copyTemplateLink() {
+    const key = selectedKey()
+    if (!key) return
+    const url = new URL(window.location.href)
+    url.searchParams.set("template", key)
+    const ok = await copyText(url.toString())
+    if (!ok) {
+      toast.error("Could not copy template link")
+      return
+    }
+    setLinkCopied(true)
+    toast.success("Copied template link")
+    if (linkCopiedTimer) clearTimeout(linkCopiedTimer)
+    linkCopiedTimer = setTimeout(() => setLinkCopied(false), 1600)
   }
 
   function downloadHtml() {
@@ -982,6 +1008,17 @@ export default function Home() {
                   </Show>
                   <span class="font-medium">{activeNode()!.name}</span>
                 </span>
+                <button
+                  type="button"
+                  class="hidden size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex"
+                  aria-label={`Copy link to ${selectedKey()}`}
+                  title="Copy link to template"
+                  onClick={copyTemplateLink}
+                >
+                  <Show when={linkCopied()} fallback={<IconCopy class="size-3.5" />}>
+                    <IconCheck class="size-3.5 text-success" />
+                  </Show>
+                </button>
                 <Show when={isPreviewLoading()}>
                   <span
                     class="inline-flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground"
@@ -1247,11 +1284,16 @@ export default function Home() {
               <div class="flex min-h-0 flex-1 flex-col p-3 md:p-5">
                 <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm">
                   <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-border border-b px-3 py-2">
-                    <div class="flex min-w-0 items-center gap-2">
+                    <div class="flex min-w-0 flex-1 items-center gap-2">
                       <IconCode class="size-3.5 shrink-0 text-muted-foreground" />
-                      <span class="truncate font-mono text-[11px] text-muted-foreground">
+                      <span class="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
                         {selectedKey() ? `${selectedKey()}.ts` : "No template"} → HTML
                       </span>
+                      <Show when={previewHtml() && !previewError()}>
+                        <span class="shrink-0 font-mono text-[10px] text-muted-foreground">
+                          {htmlLines().length} lines · {formatBytes(htmlBytes())}
+                        </span>
+                      </Show>
                     </div>
                     <div class="flex items-center gap-1.5">
                       <Button
@@ -1301,9 +1343,19 @@ export default function Home() {
                           </div>
                         }
                       >
-                        <pre class="w-max min-w-full p-4 font-mono text-[11px] text-foreground/90 leading-relaxed">
-                          {previewHtml()}
-                        </pre>
+                        <div class="flex min-h-full min-w-max">
+                          <pre
+                            aria-hidden="true"
+                            class="sticky left-0 z-10 shrink-0 select-none border-border border-r bg-[#f4f4f2] px-3 py-4 text-right font-mono text-[11px] text-muted-foreground leading-relaxed dark:bg-[#1d1d1d]"
+                          >
+                            {htmlLines()
+                              .map((_, index) => index + 1)
+                              .join("\n")}
+                          </pre>
+                          <pre class="min-w-0 flex-1 px-4 py-4 font-mono text-[11px] text-foreground/90 leading-relaxed">
+                            {previewHtml()}
+                          </pre>
+                        </div>
                       </Show>
                     </Show>
                   </div>

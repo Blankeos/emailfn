@@ -41,6 +41,10 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
     }
   })
 
+  function requestClose() {
+    if (!isSubmitting()) dialogRef.close()
+  }
+
   const previewKey = () => {
     const cleaned = name().trim().replace(/^\/+/, "").replace(/\.ts$/i, "")
     return cleaned ? `${cleaned}.ts` : "name.ts"
@@ -74,6 +78,7 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
   }
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop clicks close the dialog; the keyboard path is the native cancel event.
     <dialog
       ref={dialogRef}
       class="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px] open:animate-flyUpAndScale"
@@ -82,11 +87,13 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
         props.onClose()
         props.onAfterClose?.()
       }}
-      onClick={(e) => {
-        if (e.target === dialogRef && !isSubmitting()) dialogRef.close()
+      onCancel={(e) => {
+        // Escape should not dismiss the dialog while a create request is in flight.
+        e.preventDefault()
+        requestClose()
       }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && !isSubmitting()) dialogRef.close()
+      onClick={(e) => {
+        if (e.target === dialogRef) requestClose()
       }}
     >
       <form onSubmit={handleSubmit} class="flex flex-col">
@@ -106,9 +113,10 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
           </div>
           <button
             type="button"
-            class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
             aria-label="Close dialog"
-            onClick={() => dialogRef.close()}
+            disabled={isSubmitting()}
+            onClick={requestClose}
           >
             <IconX class="size-4" />
           </button>
@@ -128,11 +136,13 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
               spellcheck={false}
               placeholder="welcome or marketing/launch"
               value={name()}
+              aria-invalid={error() ? true : undefined}
+              aria-describedby={error() ? "new-template-error" : undefined}
               onInput={(e) => {
                 setName(e.currentTarget.value)
                 setError(null)
               }}
-              class="h-9 w-full rounded-md border border-input bg-background px-3 font-mono text-xs outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+              class="h-9 w-full rounded-md border border-input bg-background px-3 font-mono text-xs outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring aria-invalid:border-destructive"
             />
             <p class="text-[11px] text-muted-foreground">
               Creates{" "}
@@ -185,6 +195,7 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
 
           <Show when={error()}>
             <div
+              id="new-template-error"
               class="rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-destructive text-xs leading-relaxed"
               role="alert"
             >
@@ -200,7 +211,7 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
             size="sm"
             class="h-8"
             disabled={isSubmitting()}
-            onClick={() => dialogRef.close()}
+            onClick={requestClose}
           >
             Cancel
           </Button>
