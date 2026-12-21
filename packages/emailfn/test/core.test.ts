@@ -7,6 +7,14 @@ import { tsAdapter } from "../src/adapters/ts/index"
 import { extractParams } from "../src/adapters/ts/params"
 import { findEmailFile, getEmailFiles } from "../src/core/fileTree"
 import { loadModule } from "../src/core/moduleCache"
+import { parseQueryParamValue } from "../src/core/params"
+import {
+  findTemplatePath,
+  getParamsWithDefaults,
+  initialParamValues,
+  listTemplateKeys,
+  resolveTemplate,
+} from "../src/core/runner"
 import {
   createTemplateFromStarter,
   TemplateCreateError,
@@ -76,6 +84,63 @@ describe("template tree and resolution", () => {
     expect(findEmailFile(dir, "/etc/passwd", [".ts"])).toBeNull()
     expect(findEmailFile(dir, "marketing/../../welcome", [".ts"])).toBeNull()
     expect(findEmailFile(dir, "", [".ts"])).toBeNull()
+  })
+})
+
+describe("shared template runner helpers", () => {
+  const dir = tempDir()
+  write(dir, "welcome.ts", `export default function () { return "root" }`)
+  write(
+    dir,
+    "marketing/loyal.ts",
+    `export type LoyalProps = {
+  /** @example "Ada" */
+  name: string
+  /** @default 3 */
+  credits: number
+}
+export default function () { return "" }`
+  )
+  write(dir, "_footer.ts", `export default function () { return "partial" }`)
+  write(dir, ".hidden/skip.ts", `export default function () { return "hidden" }`)
+
+  test("lists canonical keys and resolves template paths through the adapter", async () => {
+    const adapter = tsAdapter
+    expect(listTemplateKeys(dir, adapter)).toEqual(["marketing/loyal", "welcome"])
+    expect(findTemplatePath(dir, adapter, "marketing/loyal")).toBe(
+      join(dir, "marketing/loyal.ts")
+    )
+    expect(findTemplatePath(dir, adapter, "marketing/missing")).toBeNull()
+    expect(resolveTemplate(dir, adapter, "/marketing/loyal.ts")).toEqual({
+      key: "marketing/loyal.ts",
+      path: join(dir, "marketing/loyal.ts"),
+    })
+    expect(resolveTemplate(dir, adapter, "../escape")).toBeNull()
+  })
+
+  test("merges defaults and seeds viewer-style initial params", async () => {
+    const path = join(dir, "marketing/loyal.ts")
+    const schema = await tsAdapter.extractParams?.(path)
+    expect(initialParamValues(schema ?? {})).toEqual({ name: "Ada", credits: 3 })
+    expect(await getParamsWithDefaults(dir, tsAdapter, "marketing/loyal", {})).toEqual({
+      credits: 3,
+    })
+    expect(
+      await getParamsWithDefaults(dir, tsAdapter, "marketing/loyal", { name: "Grace" })
+    ).toEqual({ name: "Grace", credits: 3 })
+    expect(await getParamsWithDefaults(dir, tsAdapter, "missing", { a: 1 })).toEqual({ a: 1 })
+  })
+
+  test("parses legacy query values into typed params", () => {
+    expect(parseQueryParamValue("")).toBe("")
+    expect(parseQueryParamValue("true")).toBe(true)
+    expect(parseQueryParamValue("false")).toBe(false)
+    expect(parseQueryParamValue("42")).toBe(42)
+    expect(parseQueryParamValue("-1.5")).toBe(-1.5)
+    expect(parseQueryParamValue('{"a":1}')).toEqual({ a: 1 })
+    expect(parseQueryParamValue("[1,2]")).toEqual([1, 2])
+    expect(parseQueryParamValue("{bad")).toBe("{bad")
+    expect(parseQueryParamValue("hello")).toBe("hello")
   })
 })
 

@@ -40,6 +40,25 @@ export function unquote(value: string) {
   return value.trim().replace(/^['"]|['"]$/g, "")
 }
 
+/** Interpret a query string value as the closest JSON scalar for legacy render URLs. */
+export function parseQueryParamValue(value: string): unknown {
+  if (value === "") return ""
+  if (value === "true") return true
+  if (value === "false") return false
+  if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) return Number(value)
+  if (
+    (value.startsWith("{") && value.endsWith("}")) ||
+    (value.startsWith("[") && value.endsWith("]"))
+  ) {
+    try {
+      return JSON.parse(value)
+    } catch {
+      return value
+    }
+  }
+  return value
+}
+
 export function mergeSchemas(primary: ParamsSchema, fallback: ParamsSchema): ParamsSchema {
   return { ...fallback, ...primary }
 }

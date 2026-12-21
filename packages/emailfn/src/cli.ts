@@ -4,6 +4,7 @@ import { existsSync } from "node:fs"
 import { resolve } from "node:path"
 import commander from "commander"
 import { adapters, detectAdapter, getAdapter } from "./adapters/index"
+import { checkTemplates } from "./core/check"
 import { startServer } from "./server"
 
 const { Command, InvalidOptionArgumentError, Option } = commander
@@ -23,6 +24,10 @@ function parsePort(value: string) {
 function fail(message: string): never {
   console.error(message)
   process.exit(1)
+}
+
+function resolveAdapter(dir: string, name?: string) {
+  return name ? getAdapter(name) : (detectAdapter(dir) ?? getAdapter("ts"))
 }
 
 const program = new Command()
@@ -53,9 +58,7 @@ program
       )
     }
 
-    const adapter = options.adapter
-      ? getAdapter(options.adapter)
-      : (detectAdapter(dir) ?? getAdapter("ts"))
+    const adapter = resolveAdapter(dir, options.adapter)
     process.env.EMAILFN_DEV = "true"
 
     try {
@@ -69,6 +72,54 @@ program
       }
       throw error
     }
+  })
+
+program
+  .command("check")
+  .description("Render every email template once and report failures")
+  .option("-d, --dir <dir>", "Directory containing email templates", "./src/emails")
+  .addOption(
+    new Option(
+      "-a, --adapter <adapter>",
+      "Template adapter to use. Auto-detected when omitted."
+    ).choices(adapterNames)
+  )
+  .option("--json", "Print the report as JSON")
+  .action(async (options: { dir: string; adapter?: string; json?: boolean }) => {
+    const dir = resolve(options.dir)
+
+    if (!existsSync(dir)) {
+      const message = `Directory does not exist: ${dir}`
+      if (options.json) {
+        console.log(JSON.stringify({ ok: false, dir, error: message }, null, 2))
+        process.exitCode = 1
+        return
+      }
+      fail(`${message}\nCreate it or use --dir to point to your email templates.`)
+    }
+
+    const adapter = resolveAdapter(dir, options.adapter)
+    const report = await checkTemplates(dir, adapter)
+
+    if (options.json) {
+      console.log(JSON.stringify(report, null, 2))
+    } else if (report.summary.total === 0) {
+      console.log(`No templates found in ${dir} (adapter: ${adapter.name}).`)
+    } else {
+      for (const result of report.templates) {
+        if (result.ok) {
+          console.log(`✓ ${result.template}`)
+        } else {
+          console.log(`✗ ${result.template}  ${result.error}`)
+        }
+      }
+      console.log("")
+      console.log(
+        `${report.summary.passed} passed, ${report.summary.failed} failed (${report.summary.total} templates, adapter: ${adapter.name})`
+      )
+    }
+
+    if (!report.ok) process.exitCode = 1
   })
 
 program

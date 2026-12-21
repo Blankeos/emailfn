@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url"
 import chokidar from "chokidar"
 import crossws from "crossws/adapters/bun"
 import nodemailer from "nodemailer"
-import { findEmailFile, normalizeTemplateKey } from "./core/fileTree"
-import { applyDefaults } from "./core/params"
+import { normalizeTemplateKey } from "./core/fileTree"
+import { parseQueryParamValue } from "./core/params"
+import { findTemplatePath, getParamsWithDefaults } from "./core/runner"
 import { serveStatic } from "./core/staticServe"
 import { createTemplateFromStarter, TemplateCreateError, templateStarters } from "./core/templates"
 import type { EmailAdapter, ParamsSchema } from "./types"
@@ -48,36 +49,6 @@ function escapeHtml(value: string) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
-}
-
-async function getParamsWithDefaults(
-  dir: string,
-  adapter: EmailAdapter,
-  filename: string,
-  params: Record<string, unknown>
-) {
-  if (!adapter.extractParams) return params
-  const emailPath = findEmailFile(dir, filename, adapter.extensions)
-  if (!emailPath) return params
-  return applyDefaults(await adapter.extractParams(emailPath), params)
-}
-
-function parseQueryParamValue(value: string): unknown {
-  if (value === "") return ""
-  if (value === "true") return true
-  if (value === "false") return false
-  if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) return Number(value)
-  if (
-    (value.startsWith("{") && value.endsWith("}")) ||
-    (value.startsWith("[") && value.endsWith("]"))
-  ) {
-    try {
-      return JSON.parse(value)
-    } catch {
-      return value
-    }
-  }
-  return value
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -135,7 +106,7 @@ export async function startServer(
   }
 
   function findTemplate(template: string) {
-    return findEmailFile(dir, template, adapter.extensions)
+    return findTemplatePath(dir, adapter, template)
   }
 
   const viewerDistPath = resolveViewerDistPath()
