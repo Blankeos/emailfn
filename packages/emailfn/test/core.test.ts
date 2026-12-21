@@ -15,12 +15,14 @@ import {
   listTemplateKeys,
   resolveTemplate,
 } from "../src/core/runner"
+import { serveStatic } from "../src/core/staticServe"
 import {
   createTemplateFromStarter,
   TemplateCreateError,
   templateStarters,
   validateTemplateName,
 } from "../src/core/templates"
+import { isIgnoredWatchPath } from "../src/core/watch"
 import { type RunningServer, startServer } from "../src/server"
 
 const createdDirs: string[] = []
@@ -107,9 +109,7 @@ export default function () { return "" }`
   test("lists canonical keys and resolves template paths through the adapter", async () => {
     const adapter = tsAdapter
     expect(listTemplateKeys(dir, adapter)).toEqual(["marketing/loyal", "welcome"])
-    expect(findTemplatePath(dir, adapter, "marketing/loyal")).toBe(
-      join(dir, "marketing/loyal.ts")
-    )
+    expect(findTemplatePath(dir, adapter, "marketing/loyal")).toBe(join(dir, "marketing/loyal.ts"))
     expect(findTemplatePath(dir, adapter, "marketing/missing")).toBeNull()
     expect(resolveTemplate(dir, adapter, "/marketing/loyal.ts")).toEqual({
       key: "marketing/loyal.ts",
@@ -220,6 +220,95 @@ describe("template starters", () => {
     createTemplateFromStarter(dir, "welcome", "blank")
     expect(() => createTemplateFromStarter(dir, "welcome", "welcome")).toThrow(/already exists/)
     expect(readFileSync(join(dir, "welcome.ts"), "utf8")).toContain("HelloEmailProps")
+  })
+})
+
+describe("static viewer serving", () => {
+  const workspace = tempDir("emailfn-static-")
+  const dist = join(workspace, "dist")
+  write(workspace, "secret.txt", "TOP SECRET")
+  write(dist, "index.html", "<!doctype html><div id=app>viewer</div>")
+  write(dist, "assets/app.js", "console.log('viewer')")
+  write(dist, "assets/hello world.txt", "spaced")
+  write(dist, "styles.css", "body{}")
+  write(dist, "logo.svg", "<svg></svg>")
+  write(dist, "data.json", "{}")
+
+  test("serves the SPA shell at / and for extensionless routes", async () => {
+    const root = serveStatic(dist, "/")
+    expect(root?.status).toBe(200)
+    expect(root?.headers.get("content-type")).toContain("text/html")
+    expect(root?.headers.get("cache-control")).toBe("no-store")
+    expect(await root?.text()).toContain("viewer")
+
+    const route = serveStatic(dist, "/settings/profile")
+    expect(route?.status).toBe(200)
+    expect(await route?.text()).toContain("viewer")
+
+    const explicit = serveStatic(dist, "/index.html")
+    expect(await explicit?.text()).toContain("viewer")
+  })
+
+  test("serves static assets with cacheable content types", async () => {
+    const js = serveStatic(dist, "/assets/app.js")
+    expect(js?.status).toBe(200)
+    expect(js?.headers.get("content-type")).toContain("application/javascript")
+    expect(js?.headers.get("cache-control")).toBe("public, max-age=3600")
+    expect(await js?.text()).toContain("console.log")
+
+    expect(serveStatic(dist, "/styles.css")?.headers.get("content-type")).toContain("text/css")
+    expect(serveStatic(dist, "/logo.svg")?.headers.get("content-type")).toBe("image/svg+xml")
+    expect(serveStatic(dist, "/data.json")?.headers.get("content-type")).toContain(
+      "application/json"
+    )
+    expect(await serveStatic(dist, "/assets/hello%20world.txt")?.text()).toBe("spaced")
+  })
+
+  test("returns null so missing assets produce a 404", () => {
+    expect(serveStatic(dist, "/assets/missing.js")).toBeNull()
+    expect(serveStatic(dist, "/missing.css")).toBeNull()
+    expect(serveStatic(dist, "/assets/missing.png")).toBeNull()
+    const emptyDist = join(workspace, "empty")
+    mkdirSync(emptyDist, { recursive: true })
+    expect(serveStatic(emptyDist, "/")).toBeNull()
+    expect(serveStatic(emptyDist, "/route")).toBeNull()
+  })
+
+  test("blocks traversal, encoded traversal, backslashes and malformed paths", async () => {
+    const attacks = [
+      "/../secret.txt",
+      "/assets/../../secret.txt",
+      "/..%2Fsecret.txt",
+      "/%2e%2e/secret.txt",
+      "/%2E%2E%2Fsecret.txt",
+      "/..\\secret.txt",
+      "/%00",
+      "/%E0%A4%A",
+    ]
+
+    for (const attack of attacks) {
+      expect(serveStatic(dist, attack)).toBeNull()
+    }
+
+    // Absolute filesystem paths are resolved inside the dist root, never served directly.
+    const absolute = serveStatic(dist, "/etc/passwd")
+    const absoluteText = absolute ? await absolute.text() : ""
+    expect(absoluteText).not.toContain("root:")
+    expect(absoluteText).toContain("viewer")
+  })
+})
+
+describe("watch path filtering", () => {
+  const root = tempDir("emailfn-watch-")
+
+  test("ignores dotfiles and dot directories but not templates or partials", () => {
+    expect(isIgnoredWatchPath(root, join(root, ".emailfn/go/run/main.go"))).toBe(true)
+    expect(isIgnoredWatchPath(root, join(root, ".git/index"))).toBe(true)
+    expect(isIgnoredWatchPath(root, join(root, ".hidden/template.ts"))).toBe(true)
+    expect(isIgnoredWatchPath(root, join(root, ".env"))).toBe(true)
+    expect(isIgnoredWatchPath(root, join(root, "_partial.ts"))).toBe(false)
+    expect(isIgnoredWatchPath(root, join(root, "marketing/welcome.ts"))).toBe(false)
+    expect(isIgnoredWatchPath(root, root)).toBe(false)
   })
 })
 

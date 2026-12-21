@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import chokidar from "chokidar"
 import crossws from "crossws/adapters/bun"
@@ -11,6 +11,7 @@ import { parseCreateInput, parseSendTestInput } from "./core/payloads"
 import { findTemplatePath, getParamsWithDefaults } from "./core/runner"
 import { serveStatic } from "./core/staticServe"
 import { createTemplateFromStarter, TemplateCreateError, templateStarters } from "./core/templates"
+import { isIgnoredWatchPath } from "./core/watch"
 import type { EmailAdapter, ParamsSchema } from "./types"
 
 const clients = new Set<any>()
@@ -49,10 +50,16 @@ export type RunningServer = {
   stop: () => Promise<void>
 }
 
+export type StartServerOptions = {
+  /** Override the built viewer directory (useful for tests and custom embeddings). */
+  viewerDistPath?: string
+}
+
 export async function startServer(
   dir: string,
   port: number,
-  adapter: EmailAdapter
+  adapter: EmailAdapter,
+  options: StartServerOptions = {}
 ): Promise<RunningServer> {
   const ws = crossws({
     hooks: {
@@ -67,7 +74,7 @@ export async function startServer(
 
   // Watch for file changes → debounced HMR reload so editors that write twice do not spam clients.
   const watcher = chokidar.watch(dir, {
-    ignored: /(^|[/\\])\./,
+    ignored: (path: string) => isIgnoredWatchPath(resolve(dir), path),
     ignoreInitial: true,
     persistent: true,
   })
@@ -77,11 +84,17 @@ export async function startServer(
     if (reloadTimer) clearTimeout(reloadTimer)
     reloadTimer = setTimeout(() => broadcast("reload"), 60)
   }
-  watcher.on("change", scheduleReload)
-  watcher.on("add", scheduleReload)
-  watcher.on("unlink", scheduleReload)
-  watcher.on("addDir", scheduleReload)
-  watcher.on("unlinkDir", scheduleReload)
+  const watcherRoot = resolve(dir)
+  const onWatchEvent = (path: string) => {
+    // Chokidar can emit events for the watched root itself when ignored dotfiles change.
+    if (resolve(path) === watcherRoot || isIgnoredWatchPath(watcherRoot, path)) return
+    scheduleReload()
+  }
+  watcher.on("change", onWatchEvent)
+  watcher.on("add", onWatchEvent)
+  watcher.on("unlink", onWatchEvent)
+  watcher.on("addDir", onWatchEvent)
+  watcher.on("unlinkDir", onWatchEvent)
 
   function broadcast(msg: string) {
     for (const client of clients) {
@@ -97,7 +110,11 @@ export async function startServer(
     return findTemplatePath(dir, adapter, template)
   }
 
-  const viewerDistPath = resolveViewerDistPath()
+  const viewerDistPath = options.viewerDistPath ?? resolveViewerDistPath()
+
+  await new Promise<void>((resolveReady) => {
+    watcher.once("ready", () => resolveReady())
+  })
 
   const server = Bun.serve({
     port,
@@ -196,7 +213,10 @@ export async function startServer(
           try {
             const paramsWithDefaults = await getParamsWithDefaults(dir, adapter, template, params)
             const result = await adapter.render(dir, template, paramsWithDefaults)
-            return jsonResponse({ html: result.html, contentType: result.contentType ?? "text/html" })
+            return jsonResponse({
+              html: result.html,
+              contentType: result.contentType ?? "text/html",
+            })
           } catch (e) {
             return jsonResponse({ error: errorMessage(e) }, 500)
           }
