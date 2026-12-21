@@ -1,1 +1,3 @@
-def shout(value) = value.strip.upcase
+def shout(value)
+  value.strip.upcase
+end
