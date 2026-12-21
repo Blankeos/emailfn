@@ -1,9 +1,7 @@
-import * as ButtonPrimitive from "@kobalte/core/button"
-import type { PolymorphicProps } from "@kobalte/core/polymorphic"
-import type { VariantProps } from "class-variance-authority"
-import { cva } from "class-variance-authority"
-import type { JSX, ValidComponent } from "solid-js"
-import { Show, splitProps } from "solid-js"
+import { cva, type VariantProps } from "class-variance-authority"
+import { Show, splitProps, type ValidComponent } from "solid-js"
+import type { JSX } from "solid-js/jsx-runtime"
+import { Dynamic } from "solid-js/web"
 
 import { IconLoading } from "../assets/icons"
 
@@ -34,39 +32,46 @@ const buttonVariants = cva(
   }
 )
 
-type ButtonProps<T extends ValidComponent = "button"> = ButtonPrimitive.ButtonRootProps<T> &
-  VariantProps<typeof buttonVariants> & {
-    loading?: boolean
-    class?: string | undefined
-    children?: JSX.Element
+type ButtonProps = VariantProps<typeof buttonVariants> & {
+  loading?: boolean
+  class?: string | undefined
+  children?: JSX.Element
+  /** Render as another element, e.g. `a` for links. Defaults to `button`. */
+  as?: ValidComponent
+} & Omit<JSX.ButtonHTMLAttributes<HTMLButtonElement>, "class" | "children" | "type"> &
+  Partial<Pick<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "target" | "rel">> & {
+    type?: "button" | "submit" | "reset"
   }
 
-const Button = <T extends ValidComponent = "button">(
-  props: PolymorphicProps<T, ButtonProps<T>>
-) => {
-  const [local, others] = splitProps(props as ButtonProps, [
+const Button = (props: ButtonProps) => {
+  const [local, others] = splitProps(props, [
     "variant",
     "size",
     "class",
     "loading",
     "disabled",
     "children",
+    "as",
   ])
+  const isNativeButton = () => local.as === undefined || local.as === "button"
+
   return (
-    <ButtonPrimitive.Root
+    <Dynamic
+      component={local.as ?? "button"}
+      type={isNativeButton() ? (others.type ?? "button") : undefined}
       class={buttonVariants({
         variant: local.variant,
         size: local.size,
-        class: [props.loading && "disabled:cursor-progress", local.class],
+        class: [local.loading && "disabled:cursor-progress", local.class],
       })}
       disabled={local.disabled || local.loading}
       {...others}
     >
-      <Show when={props.loading}>
+      <Show when={local.loading}>
         <IconLoading class="mr-2 h-4 w-4" />
       </Show>
       {local.children}
-    </ButtonPrimitive.Root>
+    </Dynamic>
   )
 }
 
