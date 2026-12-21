@@ -97,20 +97,29 @@ export function splitTopLevel(value: string, delimiter = ",") {
   const parts: string[] = []
   let current = ""
   let quote: string | null = null
+  let escaped = false
   let depth = 0
 
   for (let i = 0; i < value.length; i++) {
     const char = value[i]
-    const prev = value[i - 1]
-    if ((char === "'" || char === '"') && prev !== "\\") quote = quote === char ? null : quote ?? char
-    if (!quote) {
-      if ("([{".includes(char)) depth++
-      if (")]}".includes(char)) depth--
-      if (char === delimiter && depth === 0) {
-        parts.push(current)
-        current = ""
-        continue
-      }
+    if (quote) {
+      current += char
+      if (escaped) escaped = false
+      else if (char === "\\") escaped = true
+      else if (char === quote) quote = null
+      continue
+    }
+    if (char === "'" || char === '"') {
+      quote = char
+      current += char
+      continue
+    }
+    if ("([{".includes(char)) depth++
+    if (")]}".includes(char)) depth--
+    if (char === delimiter && depth === 0) {
+      parts.push(current)
+      current = ""
+      continue
     }
     current += char
   }
@@ -124,7 +133,7 @@ export function extractDocTag(docs: string, tag: "default" | "example") {
 
 export function commentsBefore(source: string, node: SyntaxNode) {
   const before = source.slice(0, node.startIndex)
-  const block = before.match(/\/\*\*([\s\S]*?)\*\/\s*$/)
+  const block = before.match(/\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*$/)
   if (block) {
     return block[1]
       .split(/\r?\n/)
