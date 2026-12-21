@@ -17,7 +17,7 @@ function render(string $name, bool $newUser = false): string {
 
 ## Examples
 
-Use an `emailfn` comment when the value only seeds the Variables panel.
+Use an `emailfn` comment (`#` or `//`) when the value only seeds the Variables panel. Bool literals in comments and defaults are case-insensitive (`TRUE`, `False`), while quoted strings are preserved.
 
 ```php
 # emailfn: name @example "Jane"
@@ -28,14 +28,15 @@ function render(string $name): string {
 
 ## Defaults
 
-Use normal PHP parameter defaults only for real runtime fallbacks.
+Use normal PHP parameter defaults only for real runtime fallbacks. When a parameter has no PHP default, you can declare a fallback in a comment instead:
 
 ```php
-function render(bool $newUser = false): string {
+# emailfn: label @default "there"
+function render(string $name, string $label, bool $newUser = false): string {
   // ...
 }
 ```
 
-Supported types: `string`, `int`, `float`, `bool`.
+Nullable type hints like `?string` map to their underlying type. Supported types: `string`, `int`, `float`, `bool`.
 
 Existing `render($props)` templates can render, but variables are not inferred.

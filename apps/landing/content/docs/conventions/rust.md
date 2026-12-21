@@ -26,10 +26,11 @@ pub fn render(props: Props) -> String {
 
 ## Examples
 
-Use `@example` in a field doc comment when the value only seeds the Variables panel.
+Use `@example` in a field doc comment when the value only seeds the Variables panel. Tags are read through `#[serde(...)]` attributes placed between the comment and the field.
 
 ```rust
 /// @example "Jane"
+#[serde(rename = "name")]
 pub name: String,
 ```
 
@@ -42,4 +43,4 @@ Use `@default` only for values emailfn should merge into JSON before deserializi
 pub new_user: bool,
 ```
 
-Supported types: `String`, numeric primitives, `bool`.
+Supported types: `String`, numeric primitives, `bool`. Param names come from the Rust field names, so keep any `#[serde(rename = "…")]` value matching the field name (or omit the rename) so the generated harness can deserialize the params JSON.

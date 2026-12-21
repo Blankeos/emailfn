@@ -36,12 +36,16 @@ final String name;
 
 ## Defaults
 
-Use constructor defaults only when the value is a real fallback.
+Use constructor defaults only when the value is a real fallback. Defaults are read from the `Props` constructor (const or regular), and quoted values may contain commas.
 
 ```dart
-this.newUser = false
+const Props({
+  required this.name,
+  this.newUser = false,
+  this.note = "Hello, world",
+});
 ```
 
-Supported types: `String`, `int`, `double`, `num`, `bool`.
+Nullable field types like `int?` or `String?` map to their underlying type. Supported types: `String`, `int`, `double`, `num`, `bool`.
 
 Existing `Map<String, dynamic>` templates can render, but variables are not inferred.

@@ -20,7 +20,7 @@ func RenderWelcome(props WelcomeProps) (string, error) {
 
 ## Examples
 
-Use `example` tags for preview-only seed values.
+Use `example` tags for preview-only seed values. `@example` in a doc comment above the field works too. The variable name comes from the `json` tag (or the lower-cased field name when the tag has no name), and fields tagged `json:"-"` are skipped.
 
 ```go
 Name string `json:"name" example:"Jane"`
@@ -28,7 +28,7 @@ Name string `json:"name" example:"Jane"`
 
 ## Defaults
 
-Use `default` tags only for real fallback values.
+Use `default` tags only for real fallback values. `@default` in a doc comment works too.
 
 ```go
 NewUser bool `json:"newUser" default:"false"`

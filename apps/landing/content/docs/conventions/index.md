@@ -30,15 +30,16 @@ newUser: boolean // optional at render time
 - Keep preview params in the typed props shape or render signature.
 - Supported variable types: `string`, `number`, `boolean`.
 - `emailfn` parses conventions per adapter; the core only asks the adapter for a JS schema.
+- `emailfn check` renders each template once using the same `@example`/`@default` seeds, so broken or invalid templates fail fast.
 
 ## Languages
 
-- [TypeScript](/docs/conventions/typescript)
-- [Dart](/docs/conventions/dart)
-- [Rust](/docs/conventions/rust)
-- [Go](/docs/conventions/go)
-- [Python](/docs/conventions/python)
-- [Ruby](/docs/conventions/ruby)
-- [Java](/docs/conventions/java)
-- [C#](/docs/conventions/csharp)
-- [PHP](/docs/conventions/php)
+- [TypeScript](/conventions/typescript)
+- [Dart](/conventions/dart)
+- [Rust](/conventions/rust)
+- [Go](/conventions/go)
+- [Python](/conventions/python)
+- [Ruby](/conventions/ruby)
+- [Java](/conventions/java)
+- [C#](/conventions/csharp)
+- [PHP](/conventions/php)

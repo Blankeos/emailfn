@@ -5,7 +5,7 @@ description: How emailfn reads TypeScript params, examples, and defaults.
 
 ## Shape
 
-Export a type ending in `Props`, then pass it to the default render function.
+Export a `type` alias ending in `Props` (not an `interface`) with top-level properties, then pass it to the default render function.
 
 ```ts
 export type WelcomeProps = {
@@ -65,4 +65,24 @@ import footer from "../_footer"
 export default function launch() {
   return `<main>…</main>${footer()}`
 }
+```
+
+## Unions and nullability
+
+Nullable unions keep their typed control when every non-null branch has the same type:
+
+```ts
+count: number | null
+enabled?: boolean | undefined
+label: (string | null)
+```
+
+These map to `number`, `boolean`, and `string` controls. Mixed unions (`number | string`) and string literal unions (`"card" | "plain"`) fall back to `string`.
+
+Tags can be split across adjacent JSDoc blocks above one field:
+
+```ts
+/** Recipient name. */
+/** @example "Ada" */
+name: string
 ```

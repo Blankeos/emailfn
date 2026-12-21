@@ -33,14 +33,18 @@ Use a property doc comment when the value only seeds the Variables panel.
 public string Name { get; set; } = null!;
 ```
 
-The Variables panel uses lower-camel param names, so `Name` becomes `name`.
+The Variables panel uses lower-camel param names, so `Name` becomes `name`. `@example` and `@default` tags accept `true`/`false` as well as `True`/`False`; quoted strings are kept as written.
 
 ## Defaults
 
-Use property initializers or `@default` only for real runtime fallbacks.
+Use property initializers, field initializers, or `@default` only for real runtime fallbacks.
 
 ```csharp
 public bool NewUser { get; set; } = false;
+public string Label = "a;b";
+public int? Retries;
 ```
+
+Both properties and fields are read, including multiple fields in one declaration (`public string First = "one", Second = "two";`). Nullable value types like `int?` map to their underlying type. Expression-bodied properties (`public string Label => "computed";`) are listed without a default.
 
 Supported types: `string`, numeric primitives, `bool`.
