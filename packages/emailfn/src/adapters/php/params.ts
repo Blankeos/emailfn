@@ -1,6 +1,7 @@
 import { descendants, nodeText, parseSource, splitTopLevel } from "../../core/ast"
 import { parseDefaultValue } from "../../core/params"
 import type { ParamDef, ParamsSchema } from "../../types"
+import { normalizeBoolLiterals } from "../literals"
 
 type ParamType = ParamDef["type"]
 
@@ -30,13 +31,13 @@ export async function extractPhpParams(filePath: string): Promise<ParamsSchema> 
 
     const defaultRaw = rawDefault ?? docDefaults[name]
     if (defaultRaw !== undefined) {
-      const value = parseDefaultValue(normalizeLiteral(defaultRaw), type)
+      const value = parseDefaultValue(normalizeBoolLiterals(defaultRaw, true), type)
       if (value !== undefined) def.default = value
     }
 
     const exampleRaw = examples[name]
     if (exampleRaw !== undefined) {
-      const value = parseDefaultValue(normalizeLiteral(exampleRaw), type)
+      const value = parseDefaultValue(normalizeBoolLiterals(exampleRaw, true), type)
       if (value !== undefined) def.example = value
     }
 
@@ -51,10 +52,6 @@ function extractEmailfnTags(source: string, tag: "default" | "example") {
   const pattern = new RegExp(`^\\s*(?://|#)\\s*emailfn:\\s*(\\w+)\\s+@${tag}\\s+(.+)$`, "gm")
   for (const match of source.matchAll(pattern)) values[match[1]] = match[2].trim()
   return values
-}
-
-function normalizeLiteral(value: string) {
-  return value.trim().replace(/\btrue\b/i, "true").replace(/\bfalse\b/i, "false")
 }
 
 function mapPhpType(raw: string): ParamType {

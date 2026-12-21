@@ -1,6 +1,7 @@
 import { descendants, extractDocTag, nodeText, parseSource, splitTopLevel } from "../../core/ast"
 import { parseDefaultValue } from "../../core/params"
 import type { ParamDef, ParamsSchema } from "../../types"
+import { normalizeBoolLiterals } from "../literals"
 
 type ParamType = ParamDef["type"]
 
@@ -29,12 +30,12 @@ export async function extractPythonParams(filePath: string): Promise<ParamsSchem
     const type = mapPythonType(rawType)
     const def: ParamDef = { type }
     if (rawDefault !== undefined) {
-      const value = parseDefaultValue(rawDefault.replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false"), type)
+      const value = parseDefaultValue(normalizeBoolLiterals(rawDefault), type)
       if (value !== undefined) def.default = value
     }
     const exampleRaw = exampleDocs[name]
     if (exampleRaw !== undefined) {
-      const value = parseDefaultValue(exampleRaw.replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false"), type)
+      const value = parseDefaultValue(normalizeBoolLiterals(exampleRaw), type)
       if (value !== undefined) def.example = value
     }
     schema[name] = def

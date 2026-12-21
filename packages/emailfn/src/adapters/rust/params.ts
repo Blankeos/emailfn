@@ -17,7 +17,13 @@ export async function extractRustParams(filePath: string): Promise<ParamsSchema>
     if (!name) continue
     const type = mapRustType(nodeText(source, field.childForFieldName("type")))
     const def: ParamDef = { type }
-    const docs = `${commentsBefore(source, field)}\n${nodeText(source, field.previousNamedSibling)}`
+    let documented = field
+    let sibling = field.previousNamedSibling
+    while (sibling?.type === "attribute_item") {
+      documented = sibling
+      sibling = sibling.previousNamedSibling
+    }
+    const docs = commentsBefore(source, documented)
 
     const defaultRaw = extractDocTag(docs, "default")
     if (defaultRaw !== undefined) {
