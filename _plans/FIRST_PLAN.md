@@ -1,5 +1,11 @@
 # Emailfn — First Plan
 
+> **Historical v1 design record.** This captures the original TypeScript-only concept. The repo
+> is now a Bun workspace monorepo with nine adapters (TypeScript, Rust, Dart, Go, Ruby, Python,
+> Java, C#, PHP), `emailfn check`, a compiled CLI binary, a SolidJS viewer, and the
+> `apps/landing` docs site. See `README.md` and `AGENTS.md` for current commands, layout, and
+> contracts; the template conventions below still describe the TypeScript adapter.
+
 ## Vision
 
 **Emailfn** is a CLI for building email templates. The core idea: emails are plain functions that return HTML strings. No JSX, no DSL, no framework lock-in. Just functions.
@@ -65,10 +71,10 @@ export default function(params: WelcomeEmailProps) {
 
 ## Supported Languages
 
-| Language | Status |
-|----------|--------|
-| TypeScript | ✅ Working |
-| Rust | ❌ Out of scope (WASM compilation is complex, revisit later) |
+At the time of this plan only TypeScript was implemented and Rust was deferred (WASM
+compilation was the original concern, but the shipped adapter uses a generated Cargo harness
+instead). All nine adapters listed in `README.md` and `AGENTS.md` are now implemented; see
+`apps/landing/content/docs/conventions/` for each language's template convention.
 
 ## File Structure
 
