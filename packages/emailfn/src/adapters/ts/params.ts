@@ -105,5 +105,16 @@ function mapTsTypeToJs(tsType: string): "string" | "number" | "boolean" {
   if (t === "string") return "string"
   if (t === "number") return "number"
   if (t === "boolean") return "boolean"
+
+  const unwrapped = t.replace(/^\((.*)\)$/, "$1")
+  const parts = unwrapped
+    .split("|")
+    .map((part) => part.trim())
+    .filter((part) => part !== "null" && part !== "undefined")
+  if (parts.length > 0 && parts.every((part) => part === parts[0])) {
+    if (parts[0] === "string") return "string"
+    if (parts[0] === "number") return "number"
+    if (parts[0] === "boolean") return "boolean"
+  }
   return "string"
 }
