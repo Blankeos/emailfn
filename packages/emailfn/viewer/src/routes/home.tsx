@@ -705,7 +705,8 @@ export default function Home() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = `${activeNode()?.name ?? "email"}.html`
+    const baseName = (selectedKey() ?? activeNode()?.name ?? "email").replace(/[\\/]+/g, "-")
+    link.download = `${baseName}.html`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -1135,6 +1136,12 @@ export default function Home() {
                         class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring placeholder:text-muted-foreground focus-visible:ring-1 sm:h-9"
                         value={recipientEmail()}
                         onInput={(e) => setRecipientEmail(e.currentTarget.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !isSendingEmail() && activeNode()) {
+                            e.preventDefault()
+                            void sendTestEmail()
+                          }
+                        }}
                       />
                     </div>
                     <div class="space-y-1">
@@ -1151,6 +1158,12 @@ export default function Home() {
                         class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring focus-visible:ring-1 sm:h-9"
                         value={emailSubject()}
                         onInput={(e) => setEmailSubject(e.currentTarget.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !isSendingEmail() && activeNode()) {
+                            e.preventDefault()
+                            void sendTestEmail()
+                          }
+                        }}
                       />
                     </div>
                   </div>
@@ -1370,7 +1383,11 @@ export default function Home() {
             </Show>
           </div>
 
-          <VariableEditor templateName={selectedKey()} onParamsChange={handleParamsChange} />
+          <VariableEditor
+            templateName={selectedKey()}
+            refreshKey={reloadKey()}
+            onParamsChange={handleParamsChange}
+          />
         </main>
       </div>
 

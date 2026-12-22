@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Show } from "solid-js"
+import { createEffect, createSignal, For, on, Show } from "solid-js"
 import { IconAdjustments, IconChevronRight, IconLoading, IconRotateCcw } from "../assets/icons"
 import type { ParamsSchema } from "../types"
 import { cn } from "../utils/cn"
@@ -6,6 +6,8 @@ import { cn } from "../utils/cn"
 interface VariableEditorProps {
   /** Canonical template key, e.g. `welcome` or `marketing/launch`. */
   templateName: string | null
+  /** Bump to refetch the schema after a file reload while keeping edits to surviving fields. */
+  refreshKey?: number
   onParamsChange: (params: Record<string, unknown>, templateName: string) => void
 }
 
@@ -54,22 +56,32 @@ export function VariableEditor(props: VariableEditorProps) {
   const [paramValues, setParamValues] = createSignal<Record<string, unknown>>({})
   const [initialParams, setInitialParams] = createSignal<Record<string, unknown>>({})
   let schemaRequestId = 0
+  let lastTemplateName: string | null = null
 
   createEffect(() => {
     const name = props.templateName
+    // Track refreshKey so HMR/manual reloads pick up edited *Props types without leaving the page.
+    void props.refreshKey
     const requestId = ++schemaRequestId
+    const sameTemplate = name !== null && name === lastTemplateName
+    lastTemplateName = name
 
-    setSchema(null)
     setSchemaError(null)
 
     if (!name) {
       setIsLoading(false)
+      setSchema(null)
       setParamValues({})
       setInitialParams({})
       return
     }
 
-    setIsLoading(true)
+    if (!sameTemplate) {
+      setSchema(null)
+      setParamValues({})
+      setInitialParams({})
+      setIsLoading(true)
+    }
 
     fetch(`/api/params?template=${encodeURIComponent(name)}`)
       .then(async (res) => {
@@ -83,9 +95,20 @@ export function VariableEditor(props: VariableEditorProps) {
         if (requestId !== schemaRequestId) return
         const init = initialValues(nextSchema ?? {})
         setSchema(nextSchema ?? {})
-        setParamValues(init)
         setInitialParams(init)
-        props.onParamsChange(init, name)
+        if (sameTemplate) {
+          // Keep values the user already typed for fields that still exist; seed new fields.
+          const current = paramValues()
+          const merged: Record<string, unknown> = { ...init }
+          for (const key of Object.keys(init)) {
+            if (Object.hasOwn(current, key)) merged[key] = current[key]
+          }
+          setParamValues(merged)
+          props.onParamsChange(merged, name)
+        } else {
+          setParamValues(init)
+          props.onParamsChange(init, name)
+        }
       })
       .catch((error) => {
         if (requestId !== schemaRequestId) return
@@ -356,15 +379,10 @@ function ParamInput(props: ParamInputProps) {
         </Show>
 
         <Show when={props.def.type === "number"}>
-          <input
+          <NumberInput
             id={id()}
-            type="number"
             value={typeof props.value === "number" ? props.value : 0}
-            onInput={(e) => {
-              const next = e.currentTarget.valueAsNumber
-              props.onChange(Number.isNaN(next) ? 0 : next)
-            }}
-            class="h-10 w-full max-w-[9rem] rounded-md border border-input bg-card px-2.5 text-right font-mono text-xs tabular-nums outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring sm:h-9"
+            onChange={props.onChange}
           />
         </Show>
 
@@ -384,5 +402,48 @@ function ParamInput(props: ParamInputProps) {
         </Show>
       </div>
     </div>
+  )
+}
+
+function NumberInput(props: { id: string; value: number; onChange: (value: unknown) => void }) {
+  // Keep a text draft so intermediate states like "-", "1." or an empty field can be typed.
+  const [draft, setDraft] = createSignal(String(props.value))
+
+  createEffect(
+    on(
+      () => props.value,
+      (value) => {
+        const numeric = typeof value === "number" && Number.isFinite(value) ? value : 0
+        if (draft().trim() === "" || Number(draft()) !== numeric) setDraft(String(numeric))
+      }
+    )
+  )
+
+  function commit() {
+    const raw = draft().trim()
+    const next = raw === "" ? 0 : Number(raw)
+    if (raw === "" || !Number.isFinite(next)) {
+      setDraft(String(props.value))
+      return
+    }
+    setDraft(String(next))
+    if (next !== props.value) props.onChange(next)
+  }
+
+  return (
+    <input
+      id={props.id}
+      type="number"
+      value={draft()}
+      onInput={(e) => {
+        const raw = e.currentTarget.value
+        setDraft(raw)
+        if (raw.trim() === "") return
+        const next = Number(raw)
+        if (Number.isFinite(next) && next !== props.value) props.onChange(next)
+      }}
+      onBlur={commit}
+      class="h-10 w-full max-w-[9rem] rounded-md border border-input bg-card px-2.5 text-right font-mono text-xs tabular-nums outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring sm:h-9"
+    />
   )
 }
