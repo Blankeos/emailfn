@@ -269,7 +269,13 @@ describe("emailfn check CLI", () => {
 
     const json = runCli(["check", "--dir", missing, "--json"], dir)
     expect(json.code).toBe(1)
-    expect(JSON.parse(json.stdout)).toMatchObject({ ok: false })
+    expect(JSON.parse(json.stdout)).toMatchObject({
+      ok: false,
+      dir: missing,
+      adapter: "ts",
+      templates: [],
+      summary: { total: 0, passed: 0, failed: 0 },
+    })
   })
 
   test("defaults to ./src/emails and auto-detects the adapter", () => {

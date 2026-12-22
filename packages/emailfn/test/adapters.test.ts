@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { extractCsharpParams } from "../src/adapters/csharp/params"
 import { extractDartParams } from "../src/adapters/dart/params"
 import { extractGoParams } from "../src/adapters/go/params"
+import { runHarness } from "../src/adapters/harness"
 import { getAdapter } from "../src/adapters/index"
 import { extractJavaParams } from "../src/adapters/java/params"
 import { extractPhpParams } from "../src/adapters/php/params"
@@ -414,6 +415,21 @@ describe("AST helpers", () => {
       `a = "say \\"hi\\", ok"`,
       ` b = 'x, y'`,
     ])
+  })
+})
+
+describe("generated harness runner", () => {
+  test("always runs cleanup, even when the harness command cannot be spawned", async () => {
+    let cleaned = false
+    await expect(
+      runHarness({
+        command: ["emailfn-command-that-does-not-exist-xyz"],
+        cleanup: () => {
+          cleaned = true
+        },
+      })
+    ).rejects.toThrow()
+    expect(cleaned).toBe(true)
   })
 })
 

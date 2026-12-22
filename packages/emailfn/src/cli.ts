@@ -99,7 +99,20 @@ program
     if (!existsSync(dir)) {
       const message = `Directory does not exist: ${dir}`
       if (options.json) {
-        console.log(JSON.stringify({ ok: false, dir, error: message }, null, 2))
+        console.log(
+          JSON.stringify(
+            {
+              ok: false,
+              dir,
+              adapter: options.adapter ?? "ts",
+              error: message,
+              templates: [],
+              summary: { total: 0, passed: 0, failed: 0 },
+            },
+            null,
+            2
+          )
+        )
         process.exitCode = 1
         return
       }

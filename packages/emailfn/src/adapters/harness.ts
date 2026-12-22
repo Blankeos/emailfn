@@ -114,25 +114,32 @@ export function absolutePath(path: string) {
 }
 
 export async function runHarness(command: HarnessCommand): Promise<RenderResult> {
-  const proc = Bun.spawn(command.command, {
-    cwd: command.cwd,
-    stdin: command.stdin === undefined ? "ignore" : "pipe",
-    stdout: "pipe",
-    stderr: "pipe",
-  })
+  let stdout = ""
+  let stderr = ""
+  let exitCode = 0
 
-  if (command.stdin !== undefined) {
-    proc.stdin?.write(command.stdin)
-    proc.stdin?.end()
+  try {
+    const proc = Bun.spawn(command.command, {
+      cwd: command.cwd,
+      stdin: command.stdin === undefined ? "ignore" : "pipe",
+      stdout: "pipe",
+      stderr: "pipe",
+    })
+
+    if (command.stdin !== undefined) {
+      proc.stdin?.write(command.stdin)
+      proc.stdin?.end()
+    }
+
+    ;[stdout, stderr, exitCode] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+      proc.exited,
+    ])
+  } finally {
+    // Always clean up temporary harness dirs, even when the command cannot be spawned.
+    command.cleanup?.()
   }
-
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
-
-  command.cleanup?.()
 
   if (exitCode !== 0) {
     throw new Error(
