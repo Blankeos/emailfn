@@ -5,6 +5,7 @@ import {
   createEffect,
   createSignal,
   type FlowComponent,
+  onCleanup,
   type Setter,
   useContext,
 } from "solid-js"
@@ -50,22 +51,31 @@ export const ThemeContextProvider: FlowComponent = (props) => {
     createSignal<ReturnType<ThemeContextValue["inferredTheme"]>>("light")
 
   createEffect(() => {
-    let themeValue = theme()
+    const selected = theme()
+    const media = window.matchMedia("(prefers-color-scheme: dark)")
 
-    if (themeValue === "system") {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
-      themeValue = prefersDark ? "dark" : "light"
+    const apply = (prefersDark: boolean) => {
+      const resolved = selected === "system" ? (prefersDark ? "dark" : "light") : selected
+
+      themes.forEach((themeName) => {
+        if (resolved === themeName) {
+          document.documentElement.classList.add(themeName)
+        } else {
+          document.documentElement.classList.remove(themeName)
+        }
+      })
+
+      setInferredTheme(resolved)
     }
 
-    themes.forEach((themeName) => {
-      if (themeValue === themeName) {
-        document.documentElement.classList.add(themeName)
-      } else {
-        document.documentElement.classList.remove(themeName)
-      }
-    })
+    apply(media.matches)
 
-    setInferredTheme(themeValue)
+    // Follow OS theme changes live while the preference is "system".
+    if (selected === "system") {
+      const onChange = (event: MediaQueryListEvent) => apply(event.matches)
+      media.addEventListener("change", onChange)
+      onCleanup(() => media.removeEventListener("change", onChange))
+    }
   })
 
   function toggleTheme() {
