@@ -7,9 +7,15 @@
   "bin": {
     "emailfn": "bin/emailfn"
   },
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "!src/emails"
+  ],
   "scripts": {
     "build": "bun run build:vite && bun run build:bin",
-    "build:bin": "bun build src/cli.ts --compile --outfile emailfn",
+    "build:bin": "bun run scripts/build-bin.ts",
     "build:vite": "vite build viewer",
     "dev": "concurrently --raw \"bun run dev:vite\" \"bun run dev:cli\"",
     "dev:vite": "nodemon --quiet --watch viewer/src --ext '*' --exec \"vite build viewer\"",

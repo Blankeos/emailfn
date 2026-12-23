@@ -11,7 +11,7 @@
     "dev": "bun run --filter emailfn dev",
     "build": "bun run --filter emailfn build && bun run --filter @emailfn/landing build",
     "test": "bun run --filter emailfn test",
-    "package": "bun run --filter emailfn build && bun build packages/emailfn/src/cli.ts --compile --outfile emailfn",
+    "package": "bun run --filter emailfn build",
     "start": "bun run --filter @emailfn/landing preview",
     "cleanmodule": "rm -rf node_modules */*/node_modules && bun install",
     "cli": "./packages/emailfn/emailfn",
