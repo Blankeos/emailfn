@@ -71,8 +71,9 @@ program
         adapter
       )
       const flag = options.dir === DEFAULT_DIR ? "" : ` --dir ${options.dir}`
+      const shown = relative(process.cwd(), path)
       console.log(
-        `Created ${relative(process.cwd(), path)}\nPreview it with: emailfn dev${flag} --open`
+        `Created ${shown.startsWith("..") ? path : shown}\nPreview it with: emailfn dev${flag} --open`
       )
     } catch (error) {
       if (error instanceof TemplateCreateError) fail(error.message)
