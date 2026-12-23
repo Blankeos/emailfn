@@ -12,53 +12,47 @@ bun install -g emailfn
 
 From this repo you can also run the package CLI directly after `bun install` in `packages/emailfn`.
 
-## 2. Start preview
-
-Point `--dir` at the folder where you keep templates (default `./src/emails`):
+## 2. Create a template
 
 ```sh
-emailfn dev --dir ./src/emails
+emailfn init
 ```
 
-Open **http://localhost:3333**. Add a script in `package.json` if you like:
+This adds `src/emails/welcome.ts`. For another language, add `--adapter python` (or `go`, `rust`, `ruby`, `php`, `java`, `csharp`, `dart`). For another folder, add `--dir ./emails`.
 
-```json
-{
-  "scripts": {
-    "emails": "emailfn dev --dir ./src/emails"
-  }
-}
-```
-
-## 3. Add a template
-
-Create a `.ts` file with a default export that returns HTML. For the variable panel and examples in the viewer, use a `*Props` type in the same file — full rules are in [Conventions](/conventions).
+A template is a function that returns HTML. A typed props object gives you editable variables:
 
 ```ts
 export type WelcomeProps = {
-  /** @example "Friend" */
+  /** @example "Ada" */
   name: string
 }
 
-export default function welcome(params: WelcomeProps) {
-  return `<!doctype html><html><body><h1>Welcome, ${params.name}!</h1></body></html>`
+export default function welcome({ name }: WelcomeProps) {
+  return `<h1>Welcome, ${name}!</h1>`
 }
 ```
 
-Save the file; the preview reloads. Pick the file in the sidebar, tweak variables, and send a test message from the viewer when you need a real inbox check.
+## 3. Preview it
+
+```sh
+emailfn dev --open
+```
+
+Edit the file and save: the preview updates in place.
 
 ## 4. Around the viewer
 
 - **Templates sidebar** — click a template, or move focus through rows with `↑`/`↓`, jump with `Home`/`End`, and collapse or expand a focused folder with `←`/`→`. `Enter` or `Space` activates the focused row.
 - **Search** — press `/` or `⌘K` (`Ctrl+K`). `Enter` in the search box selects the currently selected template if it matches, otherwise the first result, and clears the query. `Esc` clears the query first; press it again to return focus to the selected template (or close the sidebar on mobile).
-- **New template** (TypeScript adapter only) creates a `.ts` file from a starter — Welcome, Verification code, Password reset, or Blank. Names can include folders, like `marketing/launch`.
+- **New template** creates a file in the language of your folder. TypeScript offers four starters: Welcome, Verification code, Password reset, and Blank. Names can include folders, like `marketing/launch`.
 - **Preview / HTML** switches between the rendered email and its source. HTML shows line numbers and a line/byte count, with copy and `.html` download buttons.
 - **Desktop / Mobile** previews the email at phone width; the choice is remembered in the browser.
 - **Refresh** — press `R` or click the refresh button to reload templates and re-render even if a watcher event was missed. Shortcuts are ignored while typing in an input or when a dialog is open.
 - **Deep links** — the selected template is stored in the URL (`?template=…`), so refreshes and bookmarks keep it, and the link button in the header copies a deep link.
-- **Variables** shows typed controls from your `*Props` type, including JSDoc descriptions. Toggle the panel open or closed and drag the separator (or focus it and use `↑`/`↓`, `Home`/`End`) to resize; both the open state and height are remembered. **Reset** restores examples and defaults.
+- **Variables** sit beside the preview (below it on small screens). Literal unions are dropdowns, and optional variables can be left "Not set". Drag the separator, or focus it and use the arrow keys, to resize. **Reset** restores examples and defaults.
 - **Send** delivers a test message through Ethereal using your current variables, with an optional recipient and subject, and gives you a browser preview link.
-- **Errors** — a failed render shows an error card with **Retry**, and preview status changes are announced to screen readers.
+- **Errors** show the file and line that failed, with **Retry**. If the server stops, the viewer reconnects by itself when it is back.
 
 On narrow screens the sidebar is a drawer: open it from the menu button and dismiss it with `Esc`, the backdrop, or the close button. While open, `Tab` stays inside it, and focus returns to the menu button when it closes.
 

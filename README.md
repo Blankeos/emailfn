@@ -7,9 +7,9 @@
 ## Why use it
 
 - [x] **Plain functions** — default export returns HTML; your stack stays boring on purpose.
-- [x] **Live preview** — nested file tree, search (`/` or `⌘K`), variables from `*Props` types + `@default`/`@example` JSDoc, and WebSocket reload that also picks up imported helpers.
-- [x] **Preview tools** — desktop and mobile frames, HTML source with line numbers and copy/download, deep links (`?template=…`, plus a copy-link button), manual refresh (`R`), and one-click template starters (TypeScript).
-- [x] **Test in a real inbox** — one-click Ethereal sends from the viewer (zero SMTP setup for dev).
+- [x] **Live preview** — nested file tree, search (`/` or `⌘K`), variables from your types, and reload on save that also picks up helpers.
+- [x] **Preview tools** — desktop and mobile frames, HTML source with line numbers and copy/download, deep links (`?template=…`, plus a copy-link button), manual refresh (`R`), and one-click template starters.
+- [x] **Send a test** — one click sends to a temporary [Ethereal](https://ethereal.email) inbox you open in the browser. No SMTP setup, and nothing reaches a real address.
 - [x] **AI-friendly** — small files, obvious contract; coding agents can write templates without learning a mail framework.
 - [x] **No config file** — `emailfn dev --dir …` and you're done.
 - [x] **Bun-native** — runs `.ts` templates directly; optional compiled `emailfn` binary for a single portable executable.
@@ -24,14 +24,14 @@ bun install -g emailfn                  # or bun
 
 ## Usage
 
-1. Put templates under a folder (default `./src/emails`):
+1. Create a starter template and preview it:
 
 ```sh
-emailfn dev # --dir ./src/emails
-# Visit → http://localhost:3333
+emailfn init         # --adapter python, go, rust, ruby, php, java, csharp, dart
+emailfn dev --open   # http://localhost:3333
 ```
 
-2. Define a template — props type in the **same file**, top-level fields only:
+2. Write your own — props type in the **same file**, top-level fields only:
 
 ```typescript
 export type WelcomeEmailProps = {
@@ -50,15 +50,15 @@ export default function welcome(params: WelcomeEmailProps) {
 }
 ```
 
-Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input in the Variables panel.
+Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input, `"free" | "pro"` becomes a dropdown, and optional fields can be left "Not set".
 
-3. Use the viewer — pick or search a template, tweak variables, flip between desktop/mobile and preview/HTML (with line numbers), copy or download the rendered HTML, press `R` to refresh, and send a test email when you need a real inbox check. Use **New template** (TypeScript adapter) to start from a Welcome, Verification code, Password reset, or Blank starter.
+3. Use the viewer — pick or search a template, tweak variables, flip between desktop/mobile and preview/HTML (with line numbers), copy or download the rendered HTML, press `R` to refresh, and send a test to a temporary inbox. Use **New template** to add another email without leaving the viewer.
 
-> Saving any template or shared helper reloads the preview automatically. The selected template is kept in the URL, so refreshing the page returns to the same email. On narrow screens the sidebar opens as a dismissible drawer, and failed renders show a **Retry** button.
+> Saving any template or shared helper reloads the preview automatically. The selected template is kept in the URL, so refreshing the page returns to the same email. On narrow screens the sidebar opens as a dismissible drawer, and failed renders show the file and line that broke.
 
 ### Shared helpers and partials
 
-Import local helpers and npm packages as normal. Templates are bundled on each render, so editing a helper refreshes the preview too. Prefix helper files or folders with `_` to keep them out of the template list:
+Import local helpers and packages as normal. Editing a helper refreshes the preview too. Prefix helper files or folders with `_` to keep them out of the template list:
 
 ```typescript
 // emails/_footer.ts
@@ -74,20 +74,22 @@ export default function launch() {
 }
 ```
 
-Templates in nested folders are addressed by their relative key (`marketing/launch`). Dotfiles and `_`-prefixed files/folders are treated as partials, not templates.
+Templates in nested folders are addressed by their relative key (`marketing/launch`). Dotfiles and `_`-prefixed files/folders are treated as partials, not templates. Nested folders and `_` helpers work in all nine languages.
 
 ## CLI
 
 ```sh
+emailfn init  [--dir ./src/emails] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php]
 emailfn dev   [--dir ./src/emails] [--port 3333] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php] [--open]
 emailfn check [--dir ./src/emails] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php] [--json]
 emailfn -V
 ```
 
 - `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (falling back to `ts`).
+- `emailfn init` creates `welcome` in the language you pick and never overwrites an existing one.
 - `emailfn dev --open` (or `-o`) opens the preview URL in your default browser once the server is ready. The dev server binds to `127.0.0.1` and prints the URL it is running on.
 - `emailfn check` renders every template once using `@example`/`@default` seeds and exits `1` if any fail. `--json` prints a machine-readable report (`ok`, `dir`, `adapter`, `templates`, `summary`).
-- Existing templates in nested folders work; dotfiles and `_`-prefixed files/folders are partials, not templates. Missing directories and busy ports exit with a short message.
+- Missing directories and busy ports exit with a short message.
 
 In the viewer:
 
@@ -99,7 +101,7 @@ In the viewer:
 | `Enter` in search | Select the matching (or first) template |
 | `Esc` | Clear search / return focus to sidebar / close mobile drawer or dialog |
 | `R` | Refresh templates and preview (ignored while typing) |
-| Drag, `↑`/`↓`, or `Home`/`End` on the panel separator | Resize the Variables panel |
+| Drag, arrow keys, or `Home`/`End` on the panel separator | Resize the Variables panel |
 
 ## Development
 
@@ -115,21 +117,23 @@ The landing site and docs live in `apps/landing`; the CLI + viewer live in `pack
 
 ## 📁 Languages supported
 
-Same idea everywhere: a function (or module) that returns an HTML string. Use `--adapter` when your templates aren’t TypeScript.
+Same idea everywhere: a function that returns an HTML string. Your template runs in its own language with the toolchain you already have installed.
 
-- [x] 💙 **TypeScript** — default; Bun runs `.ts` directly, `*Props` + `@default`/`@example` power the variable editor, helpers live-reload (Most-supported)
-- [x] 🦀 **Rust** — `.rs` templates via generated harness (Note: slower preview usually)
-- [x] 🐍 **Python** — `.py` templates via generated harness
-- [x] 🐹 **Go** — `.go` templates via generated harness
-- [x] 💎 **Ruby** — `.rb` templates via generated harness
-- [x] 🎯 **Dart** — `.dart` templates via generated harness
-- [x] ☕ **Java** — `.java` templates via generated harness
-- [x] 🟣 **C#** — `.cs` templates via generated harness
-- [x] 🐘 **PHP** — `.php` templates via generated harness
+| | Files | Needs |
+|---|---|---|
+| 💙 **TypeScript** | `.ts` | nothing else |
+| 🐍 **Python** | `.py` | `python3` |
+| 💎 **Ruby** | `.rb` | `ruby` |
+| 🐘 **PHP** | `.php` | `php` |
+| 🐹 **Go** | `.go` | `go` |
+| 🦀 **Rust** | `.rs` | `cargo` (slow first render) |
+| 🎯 **Dart** | `.dart` | `dart` |
+| ☕ **Java** | `.java` | a JDK |
+| 🟣 **C#** | `.cs` | `dotnet` |
+
+Each language has a [small convention](apps/landing/content/docs/conventions/index.md) for props, examples, and defaults.
 
 > More? Open an issue or PR for another adapter.
->
-> Note: languages other than `.ts` are slightly convention-based, so if you do anything fancier than expected inside those files, live-preview might not work.
 
 ## Acknowledgements
 

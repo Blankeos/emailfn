@@ -8,7 +8,7 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
 ## Repository layout
 
 - `packages/emailfn/` — the CLI, HTTP/WebSocket preview server, language adapters, and SolidJS viewer.
-  - `src/cli.ts` — `emailfn dev` and `emailfn check` commands (Commander).
+  - `src/cli.ts` — `emailfn init`, `dev`, and `check` commands (Commander).
   - `src/server.ts` — Bun HTTP server + `crossws` WebSocket reload endpoint; serves the built viewer.
   - `src/adapters/` — one adapter per language, registered in `src/adapters/index.ts`:
     - TypeScript adapter (`ts`): dynamic import of `.ts` templates via `core/moduleCache.ts`.
@@ -16,24 +16,31 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
       share `adapters/generated.ts`; each writes a small temp harness under `<emailDir>/.emailfn/`
       and runs the language toolchain on it to render.
     - `harness.ts` — harness directory/gitignore management, process spawning, JSON output parsing.
-    - `literals.ts` — boolean/number literal normalization shared by generated adapters.
+    - `literals.ts` — parses default/example literals written in each language; anything that is not
+      a literal stays `undefined` so the language evaluates it.
+    - `sources.ts` — picks the template plus only the helpers it references, so a broken sibling
+      cannot break a render.
     - `params.ts` per adapter — extracts param schema using `web-tree-sitter` (`core/ast.ts`) or
       `ts-morph` (TypeScript).
   - `src/core/` — shared logic: `fileTree.ts` (scanning/key resolution), `runner.ts` (template
     resolution, default/example seeding), `params.ts` (schema defaults/query parsing),
-    `check.ts` (render every template once), `watch.ts` (ignore dot paths), `moduleCache.ts`
+    `check.ts` (render every template once), `errors.ts` (message + `file:line` of a failure),
+    `languageStarters.ts` (welcome starter for each non-TS language), `embeddedViewer.ts` (viewer
+    files inside the compiled binary), `watch.ts` (ignore dot paths), `moduleCache.ts`
     (fresh Bun.build bundle per render so imported helpers reload), `templates.ts` (viewer
     starters), `payloads.ts`, `http.ts`, `staticServe.ts`, `openBrowser.ts`.
   - `src/types.ts` — `EmailAdapter`, `ParamsSchema`/`ParamDef`, `FileNode`, `AdapterName`.
   - `viewer/` — SolidJS + Vite + Tailwind SPA (`src/`), built to `packages/emailfn/dist/`.
   - `test/` — `bun:test` suites for adapters, core, check, server, browser opening.
   - `emails/` — example templates used by `emailfn check` and manual preview.
+  - `scripts/build-bin.ts` — compiles the standalone binary with the viewer and grammars embedded.
   - `bin/emailfn` — small launcher that runs `src/cli.ts` through Bun.
 - `apps/landing/` — Vike + SolidJS marketing/docs site (gittydocs docs under `content/` and
   `docs/`). Builds with Velite + Vike.
 - `_checks/` — multi-language fixture folders (`*-emails`) and
-  `smoke-language-adapters.ts`, which renders `welcome` in each fixture, PASSes installed
-  runtimes, and SKIPs missing ones. `_checks/csharp-emails`, `java-emails`, etc. rely on
+  `smoke-language-adapters.ts`, which renders root, nested, and broken fixtures plus the first code
+  block of each convention page, PASSes installed runtimes, and SKIPs missing ones. Pass names to
+  limit it (`… go php`). `_checks/csharp-emails`, `java-emails`, etc. rely on
   their runtimes being on `PATH`.
 - `_plans/` — design notes and local testing guide. `FIRST_PLAN.md` is historical context.
 - `.crabcode/commands/generate-template-languages.ts` — generator that produces the
@@ -50,7 +57,7 @@ Run from the repo root:
 
 ```sh
 bun install --frozen-lockfile   # install workspace dependencies (root bun.lock is committed)
-bun test                        # runs packages/emailfn/test (75 tests); `bun run test` also works
+bun test                        # runs packages/emailfn/test; `bun run test` also works
 bun run build                   # builds viewer + compiled CLI binary, then the landing site
 bun run dev                     # rebuild viewer on change + watcher for CLI server
 bun run dev:landing             # landing/docs dev server
@@ -93,13 +100,16 @@ Shared rules (details and per-language examples live in `apps/landing/content/do
 - Nested folders are supported; template keys are slash-separated relative paths without the
   extension (e.g. `marketing/loyalcustomer`). Files/folders starting with `_` or `.` are
   partials/helpers and excluded from template lists (`_footer.ts`, `.emailfn/`, dotfiles).
-- Param types: `string`, `number`, `boolean` only, top-level fields only.
+- Param types: `string`, `number`, `boolean` only, top-level fields only. Other types are left out
+  of the schema. Literal unions add `options`.
+- `default` holds literals only. A default the language must evaluate, or a nullable type, sets
+  `optional: true` instead, and the param is omitted unless the user sets it.
 - `@example` seeds the Variables panel and `emailfn check`; it is not applied at render time.
   `@default` is a real runtime fallback applied before rendering. Non-TS adapters express these
   via their documented comment/tag conventions (e.g. Python/PHP/Ruby `# emailfn: name @example`,
   Go struct tags, C#/Java/Dart/Rust doc comments, Dart constructor defaults).
-- TypeScript: exported `type *Props = { ... }` (not `interface`), default-export function taking
-  the props object. JSDoc first line becomes the field description; `?` marks optional.
+- TypeScript: default-export function taking one props object typed by a `type`, `interface`, or
+  inline object type in the same file. JSDoc first line becomes the field description; `?` marks optional.
   Imported local helpers are bundled on each render (`Bun.build`), so edits refresh previews.
 - Generated-language adapters must implement the `EmailAdapter` interface:
   `name`, `extensions`, optional `extractParams(filePath)`, `render(dir, filename, params)`,
@@ -114,12 +124,13 @@ Server binds `127.0.0.1` (default port 3333) and exposes:
 
 - `GET /api/info` — adapter name, extensions, `canCreateTemplates`, and `starters`.
 - `GET /api/templates` — file tree (`FileNode[]` from `adapter.scan`).
-- `GET /api/params?template=<key>` — `ParamsSchema` (`{ [name]: { type, default?, example?, description?, optional? } }`).
+- `GET /api/params?template=<key>` — `ParamsSchema` (`{ [name]: { type, default?, example?, description?, optional?, options? } }`).
 - `GET|POST /api/render` — render a template. GET uses `?template=&other=query+params`;
   POST body is JSON `{ template, params }`. Response `{ html, contentType }` or `{ error }`.
 - `GET /emails/<key>?params...` — legacy direct HTML render (used by the preview iframe).
-- `POST /api/create` — TypeScript adapter only; body `{ name, starter }`; validates new template
-  key and writes from a starter (`welcome`, `otp`, `reset-password`, `blank`).
+- Cross-origin requests get a 403, so other websites cannot reach the local server.
+- `POST /api/create` — works for every adapter; body `{ name, starter }`; validates new template
+  key and writes from a starter (`welcome`, `otp`, `reset-password`, `blank` for TypeScript; `welcome` for the others).
 - `POST /api/send-test` — renders and sends via a zero-config Ethereal test inbox; body
   `{ template, to?, subject?, params? }`; returns message id and preview URL.
 - WebSocket upgrades on the same server broadcast `reload` when watched files change

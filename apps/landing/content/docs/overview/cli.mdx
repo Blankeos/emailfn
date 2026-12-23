@@ -3,7 +3,23 @@ title: CLI
 description: Commands and options for the emailfn CLI.
 ---
 
-The CLI has three commands: `emailfn dev` for live preview, `emailfn check` for validating templates, and `emailfn build` (a placeholder). Almost all day-to-day work is `emailfn dev`.
+Three commands: `emailfn init` creates a first template, `emailfn dev` previews your templates, and `emailfn check` renders them all once to catch errors.
+
+## `emailfn init`
+
+Create a starter template in the language you use.
+
+```bash
+emailfn init
+emailfn init --dir ./emails --adapter python
+```
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `-d, --dir <dir>` | `./src/emails` | Folder to create the template in |
+| `-a, --adapter <name>` | `ts` | `ts`, `rust`, `python`, `go`, `ruby`, `dart`, `java`, `csharp`, or `php` |
+
+It never overwrites an existing `welcome` template.
 
 ## `emailfn dev`
 
@@ -30,9 +46,9 @@ emailfn dev --open
 
 `--open` uses your OS opener (`open` on macOS, `xdg-open` on Linux, `start` on Windows). If the browser cannot be launched, the CLI prints a warning with the URL so you can open it manually.
 
-The server binds to `127.0.0.1` only and prints the URL it is running on (default `http://localhost:3333`). When `--adapter` is omitted, emailfn detects the adapter from the files in `--dir` and falls back to `ts`.
+The server binds to `127.0.0.1` only and prints the URL it is running on (default `http://localhost:3333`). When `--adapter` is omitted, emailfn detects the language from the files in `--dir`. If it finds none, or more than one, it uses `ts`; with more than one it also tells you which it found.
 
-If `--dir` does not exist or the port is already in use, the CLI exits with a short error — create the folder, choose another `--port`, or point `--dir` at your templates. Nested folders work and are addressed by relative key (`marketing/launch`). Files and folders whose names start with `_`, and dotfiles, are treated as shared partials: import them from templates, but they are not listed as templates themselves.
+If `--dir` does not exist or the port is already in use, the CLI exits with a short error that says what to do next. Nested folders work and are addressed by relative key (`marketing/launch`). Files and folders whose names start with `_`, and dotfiles, are treated as shared partials: import them from templates, but they are not listed as templates themselves.
 
 Non-TypeScript adapters generate a small harness under `.emailfn/` in your template directory on demand; you do not run a separate build step.
 
@@ -51,19 +67,19 @@ emailfn check --dir ./emails --json
 | `-a, --adapter <name>` | auto-detect | Force an adapter (same names as `dev`) |
 | `--json` | off | Print the report as JSON |
 
-Each template is rendered with the same seeded values the viewer starts with: `@example`, then `@default`, then a type-appropriate fallback (`""` for strings, `0` for numbers, `false` for booleans). Partials (dotfiles and `_`-prefixed files/folders) are skipped.
+Each template is rendered with the values the viewer starts with: `@example`, then `@default`, then the first option of a literal union, then an empty value (`""`, `0`, or `false`). Optional variables without an example or default are not passed. Partials (dotfiles and `_`-prefixed files/folders) are skipped.
 
 Text output lists one line per template and a summary:
 
 ```text
 ✓ marketing/launch
 ✓ welcome
-✗ broken  Error: undefined is not a function
+✗ broken  undefined is not a function (broken.ts:12:18)
 
 2 passed, 1 failed (3 templates, adapter: ts)
 ```
 
-Failures are collapsed to a single line and truncated to about 240 characters.
+Failures are kept to one line of about 240 characters, with the file and line when the language reports them. Anything your templates print goes to stderr, so it never mixes with the report.
 
 Exit codes:
 
@@ -82,18 +98,14 @@ A missing directory prints an error to stderr in text mode. With `--json`, error
   "dir": "/abs/path/to/emails",
   "adapter": "ts",
   "templates": [
-    { "template": "broken", "ok": false, "durationMs": 2, "error": "Error: undefined is not a function" },
+    { "template": "broken", "ok": false, "durationMs": 2, "error": "undefined is not a function", "location": "broken.ts:12:18" },
     { "template": "welcome", "ok": true, "durationMs": 5 }
   ],
   "summary": { "total": 2, "passed": 1, "failed": 1 }
 }
 ```
 
-`ok` is `false` when any template failed. For a missing directory, `--json` prints `{ "ok": false, "dir": "…", "error": "Directory does not exist: …" }` and still exits with code 1.
-
-## `emailfn build`
-
-Placeholder for future harness packaging. Today harnesses are created automatically when you run `dev` or `check`.
+`ok` is `false` when any template failed. For a missing directory, the same object has `ok: false`, an `error` message, and no templates.
 
 ## Version
 
