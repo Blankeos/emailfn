@@ -28,6 +28,7 @@ import {
 import { Button, buttonVariants } from "../components/button"
 import { NewTemplateDialog } from "../components/new-template-dialog"
 import { PopoverComp } from "../components/popover"
+import { PreviewFrame } from "../components/preview-frame"
 import { SimpleFileTree, useSimpleFileTree } from "../components/simple-file-tree"
 import { VariableEditor } from "../components/variable-editor"
 import { useThemeContext } from "../contexts/theme.context"
@@ -37,7 +38,26 @@ import { debounce } from "../utils/debounce"
 type PreviewMode = "desktop" | "mobile"
 type ViewMode = "preview" | "html"
 
+const ADAPTER_LABELS: Record<string, string> = {
+  ts: "TypeScript",
+  rust: "Rust",
+  python: "Python",
+  go: "Go",
+  ruby: "Ruby",
+  dart: "Dart",
+  java: "Java",
+  csharp: "C#",
+  php: "PHP",
+}
+
 const PREVIEW_MODE_STORAGE_KEY = "emailfn:preview-mode"
+
+/** Selected segments are tinted, which leaves Send as the only solid button in the header. */
+function segmentClass(isActive: boolean) {
+  return isActive
+    ? "bg-accent text-foreground"
+    : "text-muted-foreground hover:bg-transparent hover:text-foreground"
+}
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
@@ -130,6 +150,7 @@ export default function Home() {
   const [copied, setCopied] = createSignal(false)
   const [linkCopied, setLinkCopied] = createSignal(false)
   const [statusMessage, setStatusMessage] = createSignal("")
+  const [isConnected, setIsConnected] = createSignal(true)
   let previewRequestId = 0
   let hasAutoSelected = false
   let searchInputRef: HTMLInputElement | undefined
@@ -392,6 +413,13 @@ export default function Home() {
     applySelection(node)
   })
 
+  createEffect(() => {
+    const node = activeNode()
+    document.title = node ? `${node.name} · emailfn` : "emailfn"
+  })
+
+  const fileExtension = () => serverInfo()?.extensions[0] ?? ".ts"
+
   const debouncedFetchPreview = debounce(fetchPreview, 60)
 
   createEffect(() => {
@@ -500,7 +528,7 @@ export default function Home() {
   }
 
   async function handleTemplateCreated(templateKey: string) {
-    toast.success(`Created ${templateKey}.ts`)
+    toast.success(`Created ${templateKey}${fileExtension()}`)
     setSearchQuery("")
     setViewMode("preview")
     focusNewTemplateAfterCreate = true
@@ -542,12 +570,16 @@ export default function Home() {
       socket = new WebSocket(`${protocol}//${window.location.host}`)
       socket.onmessage = (msg) => {
         if (msg.data !== "reload") return
-        setReloadKey((k) => k + 1)
-        void refreshTemplates()
-        toast.info("Preview updated", { id: "emailfn-reload", duration: 1500 })
+        refreshPreview()
+      }
+      socket.onopen = () => {
+        // The server restarted, so anything may have changed while we were away.
+        if (!isConnected()) refreshPreview()
+        setIsConnected(true)
       }
       socket.onclose = () => {
         if (disposed) return
+        setIsConnected(false)
         reconnectTimer = setTimeout(connect, 1200)
       }
       socket.onerror = () => {
@@ -670,7 +702,7 @@ export default function Home() {
 
   async function copyHtml() {
     const html = previewHtml()
-    if (!html) return
+    if (html === null) return
     const ok = await copyText(html)
     if (!ok) {
       toast.error("Could not copy HTML")
@@ -700,7 +732,7 @@ export default function Home() {
 
   function downloadHtml() {
     const html = previewHtml()
-    if (!html) return
+    if (html === null) return
     const blob = new Blob([html], { type: "text/html;charset=utf-8" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
@@ -861,7 +893,10 @@ export default function Home() {
             onKeyDown={handleSidebarScrollKeyDown}
           >
             <Show when={!isLoadingTemplates()} fallback={<SidebarLoading />}>
-              <Show when={allFiles().length > 0} fallback={<SidebarEmpty />}>
+              <Show
+                when={allFiles().length > 0}
+                fallback={<SidebarEmpty extension={fileExtension()} />}
+              >
                 <Show
                   when={!searchQuery().trim()}
                   fallback={
@@ -928,11 +963,17 @@ export default function Home() {
 
         <div class="flex shrink-0 flex-col gap-0.5 border-sidebar-border border-t p-2.5">
           <Show when={serverInfo()}>
-            <div class="mb-1 flex items-center gap-2 px-2 py-1 text-[10px] text-muted-foreground">
-              <span class="size-1.5 rounded-full bg-success" aria-hidden="true" />
-              <span class="truncate font-mono uppercase">{serverInfo()!.adapter}</span>
-              <span class="truncate">adapter</span>
-            </div>
+            <output class="mb-1 flex items-center gap-2 px-2 py-1 text-[11px] text-muted-foreground">
+              <span
+                class={`size-1.5 shrink-0 rounded-full ${isConnected() ? "bg-success" : "animate-pulse bg-warning"}`}
+                aria-hidden="true"
+              />
+              <span class="truncate">
+                {isConnected()
+                  ? `${ADAPTER_LABELS[serverInfo()!.adapter] ?? serverInfo()!.adapter} · Live`
+                  : "Server stopped. Reconnecting…"}
+              </span>
+            </output>
           </Show>
           <Button
             size="sm"
@@ -1036,13 +1077,13 @@ export default function Home() {
 
           <div class="flex shrink-0 items-center gap-1.5">
             <fieldset
-              class="m-0 flex min-w-0 rounded-md border border-border bg-muted/40 p-0.5"
+              class="m-0 flex min-w-0 rounded-md border border-border p-0.5"
               aria-label="View mode"
             >
               <Button
-                variant={viewMode() === "preview" ? "default" : "ghost"}
+                variant="ghost"
                 size="xs"
-                class="h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 sm:w-auto sm:px-2.5"
+                class={`h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 sm:w-auto sm:px-2.5 ${segmentClass(viewMode() === "preview")}`}
                 aria-pressed={viewMode() === "preview"}
                 aria-label="Preview"
                 title="Preview"
@@ -1052,9 +1093,9 @@ export default function Home() {
                 <span class="hidden sm:inline">Preview</span>
               </Button>
               <Button
-                variant={viewMode() === "html" ? "default" : "ghost"}
+                variant="ghost"
                 size="xs"
-                class="h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 sm:w-auto sm:px-2.5"
+                class={`h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 sm:w-auto sm:px-2.5 ${segmentClass(viewMode() === "html")}`}
                 aria-pressed={viewMode() === "html"}
                 aria-label="HTML source"
                 title="HTML source"
@@ -1071,9 +1112,9 @@ export default function Home() {
                 aria-label="Preview viewport"
               >
                 <Button
-                  variant={previewMode() === "desktop" ? "default" : "ghost"}
+                  variant="ghost"
                   size="xs"
-                  class="h-10 gap-1.5 px-2.5 shadow-none lg:h-7"
+                  class={`h-10 gap-1.5 px-2.5 shadow-none lg:h-7 ${segmentClass(previewMode() === "desktop")}`}
                   aria-pressed={previewMode() === "desktop"}
                   aria-label="Desktop preview"
                   title="Desktop preview"
@@ -1083,9 +1124,9 @@ export default function Home() {
                   <span class="hidden lg:inline">Desktop</span>
                 </Button>
                 <Button
-                  variant={previewMode() === "mobile" ? "default" : "ghost"}
+                  variant="ghost"
                   size="xs"
-                  class="h-10 gap-1.5 px-2.5 shadow-none lg:h-7"
+                  class={`h-10 gap-1.5 px-2.5 shadow-none lg:h-7 ${segmentClass(previewMode() === "mobile")}`}
                   aria-pressed={previewMode() === "mobile"}
                   aria-label="Mobile preview"
                   title="Mobile preview"
@@ -1231,24 +1272,31 @@ export default function Home() {
           </div>
         </header>
 
-        <main class="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
-          <div class="flex min-h-0 flex-1 overflow-hidden">
+        <main class="flex min-h-0 flex-1 flex-col overflow-hidden bg-background lg:flex-row">
+          <div class="flex min-h-0 min-w-0 flex-1 overflow-hidden">
             <Show when={viewMode() === "preview"}>
               <div class="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3 md:p-5">
                 <Show
                   when={activeNode()}
                   fallback={
-                    <div class="flex max-w-sm flex-col items-center gap-3 text-center">
-                      <span class="flex size-12 items-center justify-center rounded-xl border border-border bg-card">
-                        <IconFileTextSpark class="size-5 text-muted-foreground" />
-                      </span>
-                      <div class="space-y-1">
-                        <p class="font-medium text-sm">No template selected</p>
-                        <p class="text-muted-foreground text-xs leading-relaxed">
-                          Pick a template from the sidebar, or create a new one.
-                        </p>
+                    <Show when={!isLoadingTemplates()}>
+                      <div class="flex max-w-xs flex-col items-center gap-4 text-center">
+                        <div class="space-y-1.5">
+                          <p class="font-semibold text-base tracking-tight">
+                            Create your first template
+                          </p>
+                          <p class="text-muted-foreground text-sm leading-relaxed">
+                            It's one function that returns HTML. Save the file and it shows up here.
+                          </p>
+                        </div>
+                        <Show when={serverInfo()?.canCreateTemplates}>
+                          <Button size="sm" onClick={() => setShowNewTemplate(true)}>
+                            <IconPlus class="size-4" />
+                            New template
+                          </Button>
+                        </Show>
                       </div>
-                    </div>
+                    </Show>
                   }
                 >
                   <Show
@@ -1258,7 +1306,7 @@ export default function Home() {
                     }
                   >
                     <Show
-                      when={previewHtml()}
+                      when={previewHtml() !== null}
                       fallback={
                         <div class="flex items-center gap-2 text-muted-foreground text-sm">
                           <IconLoading class="size-4 animate-spin" />
@@ -1271,10 +1319,9 @@ export default function Home() {
                         fallback={
                           <div class="flex h-full min-h-0 w-full items-center justify-center">
                             <div class="relative flex h-full max-h-[780px] w-full max-w-[390px] flex-col overflow-hidden rounded-[28px] border-[#1f1f1f] border-[7px] bg-white shadow-xl ring-1 ring-black/15 dark:border-[#2c2c2c] dark:ring-white/10">
-                              <iframe
-                                class="h-full w-full flex-1 bg-white"
-                                srcdoc={previewHtml()!}
-                                sandbox="allow-popups allow-popups-to-escape-sandbox"
+                              <PreviewFrame
+                                html={previewHtml()!}
+                                templateKey={selectedKey()}
                                 title="Email preview (mobile)"
                               />
                             </div>
@@ -1282,10 +1329,9 @@ export default function Home() {
                         }
                       >
                         <div class="preview h-full min-h-0 w-full max-w-[1100px] overflow-hidden rounded-lg border border-border bg-white shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.06]">
-                          <iframe
-                            class="h-full w-full bg-white"
-                            srcdoc={previewHtml()!}
-                            sandbox="allow-popups allow-popups-to-escape-sandbox"
+                          <PreviewFrame
+                            html={previewHtml()!}
+                            templateKey={selectedKey()}
                             title="Email preview"
                           />
                         </div>
@@ -1303,12 +1349,10 @@ export default function Home() {
                     <div class="flex min-w-0 flex-1 items-center gap-2">
                       <IconCode class="size-3.5 shrink-0 text-muted-foreground" />
                       <span class="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
-                        {selectedKey()
-                          ? `${selectedKey()}${serverInfo()?.extensions[0] ?? ".ts"}`
-                          : "No template"}{" "}
-                        → HTML
+                        {selectedKey() ? `${selectedKey()}${fileExtension()}` : "No template"} →
+                        HTML
                       </span>
-                      <Show when={previewHtml() && !previewError()}>
+                      <Show when={previewHtml() !== null && !previewError()}>
                         <span class="shrink-0 font-mono text-[10px] text-muted-foreground">
                           {htmlLines().length} lines · {formatBytes(htmlBytes())}
                         </span>
@@ -1320,7 +1364,7 @@ export default function Home() {
                         variant="outline"
                         class="h-9 gap-1.5 px-2.5 sm:h-7"
                         onClick={copyHtml}
-                        disabled={!previewHtml()}
+                        disabled={previewHtml() === null}
                         aria-label="Copy HTML"
                       >
                         <Show when={copied()} fallback={<IconCopy class="size-3.5" />}>
@@ -1333,7 +1377,7 @@ export default function Home() {
                         variant="outline"
                         class="h-9 gap-1.5 px-2.5 sm:h-7"
                         onClick={downloadHtml}
-                        disabled={!previewHtml()}
+                        disabled={previewHtml() === null}
                         aria-label="Download HTML"
                       >
                         <IconDownload class="size-3.5" />
@@ -1351,7 +1395,7 @@ export default function Home() {
                       }
                     >
                       <Show
-                        when={previewHtml()}
+                        when={previewHtml() !== null}
                         fallback={
                           <div class="flex h-full items-center justify-center gap-2 text-muted-foreground text-xs">
                             <Show when={activeNode()}>
@@ -1383,17 +1427,21 @@ export default function Home() {
             </Show>
           </div>
 
-          <VariableEditor
-            templateName={selectedKey()}
-            refreshKey={reloadKey()}
-            onParamsChange={handleParamsChange}
-          />
+          <Show when={isLoadingTemplates() || allFiles().length > 0}>
+            <VariableEditor
+              templateName={selectedKey()}
+              adapter={serverInfo()?.adapter}
+              refreshKey={reloadKey()}
+              onParamsChange={handleParamsChange}
+            />
+          </Show>
         </main>
       </div>
 
       <NewTemplateDialog
         open={showNewTemplate()}
         starters={serverInfo()?.starters ?? []}
+        extension={fileExtension()}
         onClose={() => setShowNewTemplate(false)}
         onAfterClose={handleNewTemplateDialogClosed}
         onCreated={handleTemplateCreated}
@@ -1413,15 +1461,11 @@ function SidebarLoading() {
   )
 }
 
-function SidebarEmpty() {
+function SidebarEmpty(props: { extension: string }) {
   return (
-    <div class="flex flex-col items-start gap-1.5 px-2 py-4">
-      <p class="font-medium text-xs">No templates found</p>
-      <p class="text-[11px] text-muted-foreground leading-relaxed">
-        Add a <code class="font-mono">.ts</code> file that default-exports a function returning
-        HTML.
-      </p>
-    </div>
+    <p class="px-2 py-1 text-muted-foreground text-xs leading-relaxed">
+      No <code class="font-mono">{props.extension}</code> templates yet.
+    </p>
   )
 }
 
@@ -1435,7 +1479,7 @@ function RenderErrorCard(props: { message: string; onRetry: () => void }) {
         <div class="min-w-0 flex-1 space-y-0.5">
           <p class="font-medium text-sm">Template failed to render</p>
           <p class="text-[11px] text-muted-foreground leading-relaxed">
-            Fix the error in your editor and save — the preview reloads automatically.
+            Save a fix and the preview reloads.
           </p>
         </div>
         <Button

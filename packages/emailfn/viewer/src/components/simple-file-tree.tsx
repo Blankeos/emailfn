@@ -381,7 +381,7 @@ export const SimpleFileTree = <TMeta,>(props: {
           <Show when={isLoading()}>
             <IconLoading class="h-3 w-3 shrink-0" />
           </Show>
-          <span class="shrink-0 select-none whitespace-nowrap text-sm">
+          <span class="shrink-0 select-none whitespace-nowrap text-[13px]">
             {props.initialNode?.name}
           </span>
         </button>

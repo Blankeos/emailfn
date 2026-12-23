@@ -12,6 +12,8 @@ type Starter = {
 interface NewTemplateDialogProps {
   open: boolean
   starters: Starter[]
+  /** File extension of the active adapter, e.g. `.ts`. */
+  extension: string
   onClose: () => void
   /** Called after the dialog has closed, once native focus restoration has finished. */
   onAfterClose?: () => void
@@ -46,8 +48,9 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
   }
 
   const previewKey = () => {
-    const cleaned = name().trim().replace(/^\/+/, "").replace(/\.ts$/i, "")
-    return cleaned ? `${cleaned}.ts` : "name.ts"
+    const typed = name().trim().replace(/^\/+/, "")
+    const key = typed.endsWith(props.extension) ? typed.slice(0, -props.extension.length) : typed
+    return `${key || "name"}${props.extension}`
   }
 
   async function handleSubmit(e: SubmitEvent) {
@@ -107,7 +110,7 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
                 New template
               </h2>
               <p class="text-muted-foreground text-xs leading-relaxed">
-                Pick a starting point, then edit the file in your editor.
+                Starts from a small example you can edit.
               </p>
             </div>
           </div>
@@ -153,45 +156,47 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
             </p>
           </div>
 
-          <div class="space-y-1.5">
-            <span class="font-medium text-xs">Starter</span>
-            <div
-              class="grid grid-cols-1 gap-2 sm:grid-cols-2"
-              role="radiogroup"
-              aria-label="Starter"
-            >
-              <For each={props.starters}>
-                {(item) => (
-                  <label
-                    class={cn(
-                      "relative flex cursor-pointer flex-col gap-0.5 rounded-lg border border-border p-3 outline-none transition-colors hover:bg-accent/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                      starter() === item.id && "border-foreground bg-accent hover:bg-accent"
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="starter"
-                      value={item.id}
-                      class="peer sr-only"
-                      checked={starter() === item.id}
-                      onChange={() => setStarter(item.id)}
-                    />
-                    <span class="font-medium text-xs">{item.label}</span>
-                    <span class="text-[11px] text-muted-foreground leading-relaxed">
-                      {item.description}
-                    </span>
-                    <span
+          <Show when={props.starters.length > 1}>
+            <div class="space-y-1.5">
+              <span class="font-medium text-xs">Starter</span>
+              <div
+                class="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                role="radiogroup"
+                aria-label="Starter"
+              >
+                <For each={props.starters}>
+                  {(item) => (
+                    <label
                       class={cn(
-                        "absolute top-2.5 right-2.5 size-2 rounded-full border border-border transition-colors",
-                        starter() === item.id && "border-foreground bg-foreground"
+                        "relative flex cursor-pointer flex-col gap-0.5 rounded-lg border border-border p-3 outline-none transition-colors hover:bg-accent/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                        starter() === item.id && "border-foreground bg-accent hover:bg-accent"
                       )}
-                      aria-hidden="true"
-                    />
-                  </label>
-                )}
-              </For>
+                    >
+                      <input
+                        type="radio"
+                        name="starter"
+                        value={item.id}
+                        class="peer sr-only"
+                        checked={starter() === item.id}
+                        onChange={() => setStarter(item.id)}
+                      />
+                      <span class="font-medium text-xs">{item.label}</span>
+                      <span class="text-[11px] text-muted-foreground leading-relaxed">
+                        {item.description}
+                      </span>
+                      <span
+                        class={cn(
+                          "absolute top-2.5 right-2.5 size-2 rounded-full border border-border transition-colors",
+                          starter() === item.id && "border-foreground bg-foreground"
+                        )}
+                        aria-hidden="true"
+                      />
+                    </label>
+                  )}
+                </For>
+              </div>
             </div>
-          </div>
+          </Show>
 
           <Show when={error()}>
             <div

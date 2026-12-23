@@ -10,6 +10,8 @@ export type ParamDef = {
   default?: string | number | boolean
   example?: string | number | boolean
   description?: string
+  /** Allowed values, for unions of literals. */
+  options?: (string | number)[]
   optional?: boolean
 }
 

@@ -1,56 +1,79 @@
-import { createEffect, createSignal, For, on, Show } from "solid-js"
+import { createEffect, createSignal, For, type JSX, on, Show, untrack } from "solid-js"
 import { IconAdjustments, IconChevronRight, IconLoading, IconRotateCcw } from "../assets/icons"
-import type { ParamsSchema } from "../types"
+import type { ParamDef, ParamsSchema } from "../types"
 import { cn } from "../utils/cn"
+import { createMediaQuery } from "../utils/media-query"
 
 interface VariableEditorProps {
   /** Canonical template key, e.g. `welcome` or `marketing/launch`. */
   templateName: string | null
+  /** Adapter name, used to explain how variables are declared. */
+  adapter?: string
   /** Bump to refetch the schema after a file reload while keeping edits to surviving fields. */
   refreshKey?: number
   onParamsChange: (params: Record<string, unknown>, templateName: string) => void
 }
 
-const MIN_HEIGHT = 140
-const MAX_HEIGHT = 440
-const HEIGHT_STORAGE_KEY = "emailfn:variables-height"
+/** The panel sits beside the preview on wide screens and below it on narrow ones. */
+const SIZES = {
+  side: { min: 260, max: 560, initial: 320, storageKey: "emailfn:variables-width" },
+  bottom: { min: 140, max: 440, initial: 220, storageKey: "emailfn:variables-height" },
+}
 const OPEN_STORAGE_KEY = "emailfn:variables-open"
+const EMPTY_VALUES = { string: "", number: 0, boolean: false }
 
+/** Keep in sync with `initialParamValues` in the CLI, which `emailfn check` uses. */
 function initialValues(schema: ParamsSchema): Record<string, unknown> {
   const values: Record<string, unknown> = {}
   for (const [key, def] of Object.entries(schema)) {
-    values[key] =
-      def.example ?? def.default ?? (def.type === "string" ? "" : def.type === "number" ? 0 : false)
+    const seed = def.example ?? def.default
+    if (seed !== undefined) values[key] = seed
+    else if (!def.optional) values[key] = def.options?.[0] ?? EMPTY_VALUES[def.type]
   }
   return values
 }
 
-function readStoredHeight() {
-  try {
-    const raw = window.localStorage.getItem(HEIGHT_STORAGE_KEY)
-    const value = raw ? Number(raw) : Number.NaN
-    if (Number.isFinite(value)) return Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, value))
-  } catch {
-    // localStorage can be unavailable in private/locked-down contexts.
-  }
-  return 220
+function isSame(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b)
 }
 
-function readStoredOpen() {
+function readStored(key: string) {
   try {
-    const raw = window.localStorage.getItem(OPEN_STORAGE_KEY)
-    if (raw === "true") return true
-    if (raw === "false") return false
+    return window.localStorage.getItem(key)
   } catch {
     // localStorage can be unavailable in private/locked-down contexts.
+    return null
   }
-  return true
+}
+
+function writeStored(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // ignore
+  }
+}
+
+function clamp(value: number, { min, max }: { min: number; max: number }) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function readStoredSize(placement: keyof typeof SIZES) {
+  const config = SIZES[placement]
+  const value = Number(readStored(config.storageKey) ?? Number.NaN)
+  return Number.isFinite(value) ? clamp(value, config) : config.initial
 }
 
 export function VariableEditor(props: VariableEditorProps) {
-  const [isOpen, setIsOpen] = createSignal(readStoredOpen())
-  const [panelHeight, setPanelHeight] = createSignal(readStoredHeight())
-  const [schema, setSchema] = createSignal<ParamsSchema | null>(null)
+  const isWide = createMediaQuery("(min-width: 1024px)")
+  const placement = () => (isWide() ? "side" : "bottom")
+  const [isOpen, setIsOpen] = createSignal(readStored(OPEN_STORAGE_KEY) !== "false")
+  const [sizes, setSizes] = createSignal({
+    side: readStoredSize("side"),
+    bottom: readStoredSize("bottom"),
+  })
+  const size = () => sizes()[placement()]
+  const [schema, setSchema] = createSignal<ParamsSchema | null>(null, { equals: isSame })
   const [schemaError, setSchemaError] = createSignal<string | null>(null)
   const [isLoading, setIsLoading] = createSignal(false)
   const [paramValues, setParamValues] = createSignal<Record<string, unknown>>({})
@@ -63,170 +86,187 @@ export function VariableEditor(props: VariableEditorProps) {
     // Track refreshKey so HMR/manual reloads pick up edited *Props types without leaving the page.
     void props.refreshKey
     const requestId = ++schemaRequestId
-    const sameTemplate = name !== null && name === lastTemplateName
+    const isReload = name !== null && name === lastTemplateName
     lastTemplateName = name
 
-    setSchemaError(null)
-
-    if (!name) {
-      setIsLoading(false)
+    if (!isReload) {
+      setSchemaError(null)
       setSchema(null)
       setParamValues({})
       setInitialParams({})
-      return
+      setIsLoading(name !== null)
     }
-
-    if (!sameTemplate) {
-      setSchema(null)
-      setParamValues({})
-      setInitialParams({})
-      setIsLoading(true)
-    }
-
-    fetch(`/api/params?template=${encodeURIComponent(name)}`)
-      .then(async (res) => {
-        const data = await res.json().catch(() => null)
-        if (!res.ok) {
-          throw new Error(data?.error || `Could not load variables (${res.status})`)
-        }
-        return data as ParamsSchema
-      })
-      .then((nextSchema) => {
-        if (requestId !== schemaRequestId) return
-        const init = initialValues(nextSchema ?? {})
-        setSchema(nextSchema ?? {})
-        setInitialParams(init)
-        if (sameTemplate) {
-          // Keep values the user already typed for fields that still exist; seed new fields.
-          const current = paramValues()
-          const merged: Record<string, unknown> = { ...init }
-          for (const key of Object.keys(init)) {
-            if (Object.hasOwn(current, key)) merged[key] = current[key]
-          }
-          setParamValues(merged)
-          props.onParamsChange(merged, name)
-        } else {
-          setParamValues(init)
-          props.onParamsChange(init, name)
-        }
-      })
-      .catch((error) => {
-        if (requestId !== schemaRequestId) return
-        const message = error instanceof Error ? error.message : String(error)
-        setSchema({})
-        setSchemaError(message)
-        setParamValues({})
-        setInitialParams({})
-        // Still let the preview render with template defaults so the error stays actionable.
-        props.onParamsChange({}, name)
-      })
-      .finally(() => {
-        if (requestId === schemaRequestId) setIsLoading(false)
-      })
+    if (name) void loadSchema(name, requestId, isReload)
   })
+
+  async function loadSchema(name: string, requestId: number, isReload: boolean) {
+    try {
+      const res = await fetch(`/api/params?template=${encodeURIComponent(name)}`)
+      const data = await res.json().catch(() => null)
+      if (requestId !== schemaRequestId) return
+      if (!res.ok) throw new Error(data?.error || `Could not load variables (${res.status})`)
+
+      const nextSchema = (data ?? {}) as ParamsSchema
+      const seeds = initialValues(nextSchema)
+      const current = paramValues()
+      const previousSeeds = initialParams()
+      const next = { ...seeds }
+      if (isReload) {
+        // Keep what the user typed. Untouched fields follow the file, so an edited `@example` shows.
+        for (const key of Object.keys(nextSchema)) {
+          if (!isSame(current[key], previousSeeds[key])) next[key] = current[key]
+        }
+      }
+      const hadError = schemaError() !== null
+      setSchemaError(null)
+      setSchema(nextSchema)
+      setInitialParams(seeds)
+      setParamValues(next)
+      // The preview already re-renders on reload; only ask again when the values changed.
+      if (!isReload || hadError || !isSame(current, next)) props.onParamsChange(next, name)
+    } catch (error) {
+      if (requestId !== schemaRequestId) return
+      setSchemaError(error instanceof Error ? error.message : String(error))
+      // Still let the preview render with template defaults so the error stays actionable.
+      if (!isReload) props.onParamsChange({}, name)
+    } finally {
+      if (requestId === schemaRequestId) setIsLoading(false)
+    }
+  }
+
+  function applyValues(next: Record<string, unknown>) {
+    setParamValues(next)
+    if (props.templateName) props.onParamsChange(next, props.templateName)
+  }
 
   function updateParam(key: string, value: unknown) {
     const next = { ...paramValues(), [key]: value }
-    setParamValues(next)
-    if (props.templateName) props.onParamsChange(next, props.templateName)
+    // Leave unset params out so the template's own fallback applies.
+    if (value === undefined) delete next[key]
+    applyValues(next)
   }
 
-  function resetParams() {
-    const next = { ...initialParams() }
-    setParamValues(next)
-    if (props.templateName) props.onParamsChange(next, props.templateName)
+  function toggleOpen() {
+    const open = !isOpen()
+    setIsOpen(open)
+    writeStored(OPEN_STORAGE_KEY, String(open))
   }
 
-  function saveHeight(value: number) {
-    try {
-      window.localStorage.setItem(HEIGHT_STORAGE_KEY, String(value))
-    } catch {
-      // ignore
-    }
+  function resize(value: number, save: boolean) {
+    const key = placement()
+    const next = clamp(value, SIZES[key])
+    setSizes((current) => ({ ...current, [key]: next }))
+    if (save) writeStored(SIZES[key].storageKey, String(next))
   }
 
-  createEffect(() => {
-    const open = isOpen()
-    try {
-      window.localStorage.setItem(OPEN_STORAGE_KEY, String(open))
-    } catch {
-      // ignore
-    }
-  })
-
-  function startResize(e: PointerEvent) {
+  function startResize(e: PointerEvent & { currentTarget: HTMLElement }) {
     e.preventDefault()
-    const startY = e.clientY
-    const startHeight = panelHeight()
+    const handle = e.currentTarget
+    const start = isWide() ? e.clientX : e.clientY
+    const startSize = size()
+    // Capture keeps the drag alive while the pointer is over the preview iframe.
+    handle.setPointerCapture(e.pointerId)
 
     const onMove = (event: PointerEvent) => {
-      const delta = startY - event.clientY
-      const nextHeight = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, startHeight + delta))
-      setPanelHeight(nextHeight)
+      resize(startSize + start - (isWide() ? event.clientX : event.clientY), false)
     }
-
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove)
-      window.removeEventListener("pointerup", onUp)
-      window.removeEventListener("pointercancel", onUp)
-      saveHeight(panelHeight())
+    const onEnd = () => {
+      handle.removeEventListener("pointermove", onMove)
+      handle.removeEventListener("pointerup", onEnd)
+      handle.removeEventListener("pointercancel", onEnd)
+      resize(size(), true)
     }
-
-    window.addEventListener("pointermove", onMove)
-    window.addEventListener("pointerup", onUp)
-    window.addEventListener("pointercancel", onUp)
+    handle.addEventListener("pointermove", onMove)
+    handle.addEventListener("pointerup", onEnd)
+    handle.addEventListener("pointercancel", onEnd)
   }
 
   function handleResizeKeyDown(e: KeyboardEvent) {
-    let next: number | null = null
-    if (e.key === "ArrowUp") next = panelHeight() + 16
-    else if (e.key === "ArrowDown") next = panelHeight() - 16
-    else if (e.key === "Home") next = MIN_HEIGHT
-    else if (e.key === "End") next = MAX_HEIGHT
-    if (next === null) return
-
+    const { min, max } = SIZES[placement()]
+    const next = {
+      [isWide() ? "ArrowLeft" : "ArrowUp"]: size() + 16,
+      [isWide() ? "ArrowRight" : "ArrowDown"]: size() - 16,
+      Home: min,
+      End: max,
+    }[e.key]
+    if (next === undefined) return
     e.preventDefault()
-    const clamped = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, next))
-    setPanelHeight(clamped)
-    saveHeight(clamped)
+    resize(next, true)
   }
 
   const entries = () => Object.entries(schema() ?? {})
-  const isDirty = () => JSON.stringify(paramValues()) !== JSON.stringify(initialParams())
+  const isDirty = () => !isSame(paramValues(), initialParams())
 
   return (
-    <div class="flex flex-col">
-      <div class="flex h-11 shrink-0 select-none items-center justify-between border-border border-t bg-card px-3 md:h-10 md:px-4">
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="flex h-9 items-center gap-2 rounded-md px-1.5 font-medium text-foreground text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:h-7"
-            aria-expanded={isOpen()}
-            aria-controls="variables-panel"
-            onClick={() => setIsOpen((open) => !open)}
+    <section
+      aria-label="Variables"
+      class={cn(
+        "relative flex shrink-0 flex-col border-border bg-card",
+        isWide() ? "border-l" : "border-t"
+      )}
+      style={{ width: isWide() ? (isOpen() ? `${size()}px` : "3rem") : undefined }}
+    >
+      <Show when={isOpen()}>
+        <hr
+          aria-orientation={isWide() ? "vertical" : "horizontal"}
+          aria-label="Resize variables panel"
+          aria-controls="variables-panel"
+          aria-valuemin={SIZES[placement()].min}
+          aria-valuemax={SIZES[placement()].max}
+          aria-valuenow={Math.round(size())}
+          aria-valuetext={`${Math.round(size())} pixels`}
+          tabIndex={0}
+          class={cn(
+            "absolute z-10 m-0 touch-none border-0 bg-transparent outline-none transition-colors duration-150 ease-out hover:bg-foreground/15 focus-visible:bg-ring",
+            isWide()
+              ? "-left-1 inset-y-0 h-full w-1.5 cursor-col-resize"
+              : "-top-1 inset-x-0 h-2 w-full cursor-row-resize"
+          )}
+          onPointerDown={startResize}
+          onKeyDown={handleResizeKeyDown}
+        />
+      </Show>
+
+      <div
+        class={cn(
+          "flex h-11 shrink-0 select-none items-center justify-between",
+          isWide() && !isOpen() ? "justify-center" : "px-2.5",
+          isOpen() && "border-border border-b"
+        )}
+      >
+        <button
+          type="button"
+          class="flex h-9 items-center gap-2 rounded-md px-1.5 font-medium text-foreground text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring lg:h-8"
+          aria-label={isOpen() ? "Hide variables" : "Show variables"}
+          aria-expanded={isOpen()}
+          aria-controls="variables-panel"
+          title={isOpen() ? "Hide variables" : "Show variables"}
+          onClick={toggleOpen}
+        >
+          <Show
+            when={!isWide() || isOpen()}
+            fallback={<IconAdjustments class="size-4 text-muted-foreground" />}
           >
             <IconChevronRight
               class={cn(
-                "size-3.5 text-muted-foreground transition-transform duration-150",
-                isOpen() && "rotate-90"
+                "size-3.5 text-muted-foreground transition-transform duration-150 ease-out",
+                isOpen() && !isWide() && "rotate-90"
               )}
             />
-            <IconAdjustments class="size-3.5 text-muted-foreground" />
             <span>Variables</span>
-          </button>
-          <Show when={entries().length > 0}>
-            <span class="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-              {entries().length}
-            </span>
+            <Show when={entries().length > 0}>
+              <span class="font-mono font-normal text-[11px] text-muted-foreground">
+                {entries().length}
+              </span>
+            </Show>
           </Show>
-        </div>
+        </button>
 
-        <Show when={isOpen() && entries().length > 0}>
+        <Show when={isOpen() && isDirty()}>
           <button
             type="button"
-            class="inline-flex h-9 items-center gap-1.5 rounded-md px-2 font-medium text-[11px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 md:h-7"
-            onClick={resetParams}
-            disabled={!isDirty()}
+            class="inline-flex h-9 items-center gap-1.5 rounded-md px-2 font-medium text-[11px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:h-8"
+            onClick={() => applyValues({ ...initialParams() })}
             title="Reset variables to their examples and defaults"
           >
             <IconRotateCcw class="size-3.5" />
@@ -236,214 +276,247 @@ export function VariableEditor(props: VariableEditorProps) {
       </div>
 
       <Show when={isOpen()}>
-        <hr
-          aria-orientation="horizontal"
-          aria-label="Resize variables panel"
-          aria-controls="variables-panel"
-          aria-valuemin={MIN_HEIGHT}
-          aria-valuemax={MAX_HEIGHT}
-          aria-valuenow={Math.round(panelHeight())}
-          aria-valuetext={`${Math.round(panelHeight())} pixels`}
-          tabIndex={0}
-          class="group after:-translate-x-1/2 after:-translate-y-1/2 relative m-0 h-3 w-full shrink-0 cursor-row-resize touch-none border-0 border-border border-t bg-card outline-none after:absolute after:top-1/2 after:left-1/2 after:h-0.5 after:w-9 after:rounded-full after:bg-border hover:after:bg-muted-foreground/50 focus-visible:bg-accent focus-visible:after:bg-foreground md:h-2"
-          onPointerDown={startResize}
-          onKeyDown={handleResizeKeyDown}
-        />
-
         <div
           id="variables-panel"
-          class="max-h-[45vh] overflow-y-auto border-border border-t bg-background px-4 py-4 md:max-h-none"
-          style={{ height: `${panelHeight()}px` }}
+          class="max-h-[45vh] min-h-0 overflow-y-auto p-4 lg:max-h-none lg:flex-1"
+          style={{ height: isWide() ? undefined : `${size()}px` }}
         >
-          <Show when={isLoading()}>
-            <div class="flex h-full items-center justify-center gap-2 text-muted-foreground text-xs">
-              <IconLoading class="size-3.5 animate-spin" />
-              Loading variables…
-            </div>
-          </Show>
-
-          <Show when={!isLoading() && schemaError()}>
-            <div class="flex h-full flex-col items-center justify-center gap-1.5 text-center">
-              <p class="font-medium text-destructive text-xs">Could not load variables</p>
-              <p class="max-w-md font-mono text-[11px] text-muted-foreground">{schemaError()}</p>
-            </div>
-          </Show>
-
-          <Show when={!isLoading() && !schemaError() && entries().length === 0}>
-            <div class="flex h-full flex-col items-center justify-center gap-2 text-center">
-              <Show
-                when={props.templateName}
-                fallback={
-                  <p class="text-muted-foreground text-xs">Select a template to edit variables</p>
-                }
-              >
-                <p class="font-medium text-xs">No variables yet</p>
-                <p class="max-w-sm text-muted-foreground text-xs leading-relaxed">
-                  Add a{" "}
-                  <code class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">
-                    *Props
-                  </code>{" "}
-                  type with{" "}
-                  <code class="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">
-                    @example
-                  </code>{" "}
-                  to get controls here.
+          <Show
+            when={!isLoading()}
+            fallback={
+              <p class="flex items-center gap-2 text-muted-foreground text-xs">
+                <IconLoading class="size-3.5 animate-spin" />
+                Loading variables…
+              </p>
+            }
+          >
+            <Show when={schemaError()}>
+              <div class="mb-4 space-y-1">
+                <p class="font-medium text-destructive text-xs">Could not load variables</p>
+                <p class="break-words font-mono text-[11px] text-muted-foreground">
+                  {schemaError()}
                 </p>
-              </Show>
-            </div>
-          </Show>
+              </div>
+            </Show>
 
-          <Show when={!isLoading() && !schemaError() && entries().length > 0}>
-            <div class="mx-auto max-w-full space-y-4 md:max-w-3xl">
-              <For each={entries()}>
-                {([key, def]) => (
-                  <ParamInput
-                    name={key}
-                    def={def}
-                    value={paramValues()[key]}
-                    onChange={(value) => updateParam(key, value)}
-                  />
-                )}
-              </For>
-            </div>
+            <Show
+              when={entries().length > 0}
+              fallback={
+                <Show when={!schemaError()}>
+                  <EmptyVariables hasTemplate={!!props.templateName} adapter={props.adapter} />
+                </Show>
+              }
+            >
+              <div class="grid gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-1">
+                <For each={entries()}>
+                  {([key, def]) => (
+                    <ParamField
+                      name={key}
+                      def={def}
+                      value={paramValues()[key]}
+                      onChange={(value) => updateParam(key, value)}
+                    />
+                  )}
+                </For>
+              </div>
+            </Show>
           </Show>
         </div>
+      </Show>
+    </section>
+  )
+}
+
+function EmptyVariables(props: { hasTemplate: boolean; adapter?: string }) {
+  return (
+    <div class="space-y-1.5 text-muted-foreground text-xs leading-relaxed">
+      <Show when={props.hasTemplate} fallback={<p>Select a template to edit its variables.</p>}>
+        <p class="font-medium text-foreground">No variables yet</p>
+        <p>
+          <Show
+            when={props.adapter === "ts"}
+            fallback="Give the template's render function typed params to edit them here."
+          >
+            Type the function's argument, like <Code>{"{ name: string }"}</Code>, to edit it here.
+          </Show>
+        </p>
       </Show>
     </div>
   )
 }
 
-interface ParamInputProps {
+function Code(props: { children: JSX.Element }) {
+  return (
+    <code class="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
+      {props.children}
+    </code>
+  )
+}
+
+interface ParamFieldProps {
   name: string
-  def: {
-    type: "string" | "number" | "boolean"
-    default?: string | number | boolean
-    example?: string | number | boolean
-    description?: string
-    optional?: boolean
-  }
+  def: ParamDef
   value: unknown
   onChange: (value: unknown) => void
 }
 
-function ParamInput(props: ParamInputProps) {
+const FIELD_CLASS =
+  "h-10 w-full rounded-md border border-input bg-background px-3 text-[13px] outline-none transition-colors placeholder:text-muted-foreground/80 hover:border-muted-foreground/40 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring lg:h-9"
+
+function ParamField(props: ParamFieldProps) {
   const id = () => `param-${props.name.replace(/[^a-zA-Z0-9_-]/g, "-")}`
-  const placeholder = () => {
-    const def = props.def
-    if (def.example !== undefined) return `Example: ${String(def.example)}`
-    if (def.default !== undefined) return `Default: ${String(def.default)}`
-    return "Enter value…"
-  }
+  const hintId = () => (props.def.description ? `${id()}-hint` : undefined)
+  // Clearing an optional field unsets it; a required one keeps an empty value.
+  const canUnset = () => props.def.optional === true
+  const placeholder = () => (canUnset() ? "Not set" : "Empty")
 
   return (
-    <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2 border-border border-b pb-4 last:border-0 last:pb-0 min-[560px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-      <div class="flex min-w-0 flex-wrap items-center gap-1.5 min-[560px]:pt-2">
+    <div class="min-w-0 space-y-1.5">
+      <div class="flex items-baseline justify-between gap-3">
         <label for={id()} class="min-w-0 truncate font-medium text-foreground text-xs">
           {props.name}
         </label>
-        <span class="w-fit rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+        <span class="shrink-0 font-mono text-[11px] text-muted-foreground">
           {props.def.type}
+          {canUnset() ? "?" : ""}
         </span>
-        <Show when={props.def.optional}>
-          <span class="text-[10px] text-muted-foreground">optional</span>
-        </Show>
       </div>
 
-      <div class="min-w-0 space-y-1.5">
-        <Show when={props.def.type === "boolean"}>
-          <div class="flex items-center gap-2.5">
-            <button
-              id={id()}
-              type="button"
-              class={cn(
-                "after:-inset-2.5 relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-md border outline-none transition-colors after:absolute after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                props.value
-                  ? "border-foreground bg-foreground"
-                  : "border-input bg-muted hover:bg-muted/80"
-              )}
-              onClick={() => props.onChange(!props.value)}
-              role="switch"
-              aria-checked={Boolean(props.value)}
-            >
-              <span
-                class={cn(
-                  "inline-block size-4 transform rounded-sm bg-background shadow-sm transition-transform",
-                  props.value ? "translate-x-[22px]" : "translate-x-1"
-                )}
+      <Show
+        when={props.def.options}
+        fallback={
+          <>
+            <Show when={props.def.type === "boolean"}>
+              <div class="flex h-7 items-center gap-2.5">
+                <button
+                  id={id()}
+                  type="button"
+                  role="switch"
+                  aria-checked={props.value === true}
+                  aria-describedby={hintId()}
+                  class={cn(
+                    "after:-inset-2.5 relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent outline-none transition-colors duration-150 ease-out after:absolute after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    props.value === true ? "bg-foreground" : "bg-muted-foreground/50"
+                  )}
+                  onClick={() => props.onChange(props.value !== true)}
+                >
+                  <span
+                    class={cn(
+                      "inline-block size-3.5 rounded-full bg-background shadow-sm transition-transform duration-150 ease-out",
+                      props.value === true ? "translate-x-[18px]" : "translate-x-0.5"
+                    )}
+                  />
+                </button>
+                <span class="text-muted-foreground text-xs">
+                  {props.value === undefined ? "Not set" : String(props.value)}
+                </span>
+              </div>
+            </Show>
+
+            <Show when={props.def.type === "number"}>
+              <NumberInput
+                id={id()}
+                describedBy={hintId()}
+                placeholder={placeholder()}
+                value={typeof props.value === "number" ? props.value : undefined}
+                onChange={(value) => props.onChange(value ?? (canUnset() ? undefined : 0))}
               />
-            </button>
-            <span class="font-mono text-[11px] text-muted-foreground">
-              {props.value ? "true" : "false"}
-            </span>
+            </Show>
+
+            <Show when={props.def.type === "string"}>
+              <input
+                id={id()}
+                type="text"
+                aria-describedby={hintId()}
+                value={typeof props.value === "string" ? props.value : ""}
+                placeholder={placeholder()}
+                class={FIELD_CLASS}
+                onInput={(e) => {
+                  const value = e.currentTarget.value
+                  props.onChange(value === "" && canUnset() ? undefined : value)
+                }}
+              />
+            </Show>
+          </>
+        }
+      >
+        {(options) => (
+          <div class="relative">
+            <select
+              id={id()}
+              aria-describedby={hintId()}
+              class={cn(FIELD_CLASS, "cursor-pointer appearance-none pr-9")}
+              onChange={(e) => {
+                const index = Number(e.currentTarget.value)
+                props.onChange(index < 0 ? undefined : options()[index])
+              }}
+            >
+              <Show when={canUnset() || !options().includes(props.value as string)}>
+                <option value={-1} selected={props.value === undefined}>
+                  Not set
+                </option>
+              </Show>
+              <For each={options()}>
+                {(option, index) => (
+                  <option value={index()} selected={props.value === option}>
+                    {String(option) || "(empty)"}
+                  </option>
+                )}
+              </For>
+            </select>
+            <IconChevronRight class="-translate-y-1/2 pointer-events-none absolute top-1/2 right-3 size-3.5 rotate-90 text-muted-foreground" />
           </div>
-        </Show>
+        )}
+      </Show>
 
-        <Show when={props.def.type === "number"}>
-          <NumberInput
-            id={id()}
-            value={typeof props.value === "number" ? props.value : 0}
-            onChange={props.onChange}
-          />
-        </Show>
-
-        <Show when={props.def.type === "string"}>
-          <input
-            id={id()}
-            type="text"
-            value={typeof props.value === "string" ? props.value : ""}
-            onInput={(e) => props.onChange(e.currentTarget.value)}
-            placeholder={placeholder()}
-            class="h-10 w-full rounded-md border border-input bg-card px-3 font-mono text-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring sm:h-9"
-          />
-        </Show>
-
-        <Show when={props.def.description}>
-          <p class="text-[11px] text-muted-foreground leading-relaxed">{props.def.description}</p>
-        </Show>
-      </div>
+      <Show when={props.def.description}>
+        <p id={hintId()} class="text-[11px] text-muted-foreground leading-relaxed">
+          {props.def.description}
+        </p>
+      </Show>
     </div>
   )
 }
 
-function NumberInput(props: { id: string; value: number; onChange: (value: unknown) => void }) {
+function NumberInput(props: {
+  id: string
+  describedBy?: string
+  placeholder: string
+  value: number | undefined
+  onChange: (value: number | undefined) => void
+}) {
+  const format = (value: number | undefined) => (value === undefined ? "" : String(value))
   // Keep a text draft so intermediate states like "-", "1." or an empty field can be typed.
-  const [draft, setDraft] = createSignal(String(props.value))
+  const [draft, setDraft] = createSignal(untrack(() => format(props.value)))
 
   createEffect(
     on(
       () => props.value,
       (value) => {
-        const numeric = typeof value === "number" && Number.isFinite(value) ? value : 0
-        if (draft().trim() === "" || Number(draft()) !== numeric) setDraft(String(numeric))
-      }
+        if (document.activeElement?.id === props.id && Number(draft()) === (value ?? 0)) return
+        setDraft(format(value))
+      },
+      { defer: true }
     )
   )
-
-  function commit() {
-    const raw = draft().trim()
-    const next = raw === "" ? 0 : Number(raw)
-    if (raw === "" || !Number.isFinite(next)) {
-      setDraft(String(props.value))
-      return
-    }
-    setDraft(String(next))
-    if (next !== props.value) props.onChange(next)
-  }
 
   return (
     <input
       id={props.id}
       type="number"
+      step="any"
+      aria-describedby={props.describedBy}
       value={draft()}
+      placeholder={props.placeholder}
+      class={cn(FIELD_CLASS, "tabular-nums")}
       onInput={(e) => {
-        const raw = e.currentTarget.value
+        // While a value is half typed ("-", "1e") the browser reports badInput with an empty value.
+        if (e.currentTarget.validity.badInput) return
+        const raw = e.currentTarget.value.trim()
         setDraft(raw)
-        if (raw.trim() === "") return
-        const next = Number(raw)
-        if (Number.isFinite(next) && next !== props.value) props.onChange(next)
+        props.onChange(raw === "" ? undefined : Number(raw))
       }}
-      onBlur={commit}
-      class="h-10 w-full max-w-[9rem] rounded-md border border-input bg-card px-2.5 text-right font-mono text-xs tabular-nums outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring sm:h-9"
+      onBlur={() => setDraft(format(props.value))}
     />
   )
 }
