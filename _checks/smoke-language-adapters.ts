@@ -4,7 +4,8 @@
  *   bun run _checks/smoke-language-adapters.ts            # all languages
  *   bun run _checks/smoke-language-adapters.ts go php     # only these
  */
-import { rmSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { getAdapter } from "../packages/emailfn/src/adapters/index"
 import { describeError } from "../packages/emailfn/src/core/errors"
@@ -58,6 +59,35 @@ async function checkAdapter(name: AdapterName) {
   )
   if (!error?.toLowerCase().includes("broken.")) {
     throw new Error(`expected an error that mentions the broken file, got: ${error}`)
+  }
+
+  await checkDocsExample(name)
+}
+
+/** The first code block of each convention page is also the example on the landing page. */
+async function checkDocsExample(name: AdapterName) {
+  const adapter = getAdapter(name)
+  const page = join(
+    import.meta.dir,
+    "../apps/landing/content/docs/conventions",
+    `${name === "ts" ? "typescript" : name}.md`
+  )
+  const code = readFileSync(page, "utf8").match(/```\w+\n([\s\S]*?)\n```/)?.[1]
+  if (!code) throw new Error(`no code block in ${page}`)
+
+  const dir = mkdtempSync(join(tmpdir(), "emailfn-docs-"))
+  try {
+    const file = join(dir, `welcome${adapter.extensions[0]}`)
+    writeFileSync(file, code)
+    const params = initialParamValues((await adapter.extractParams?.(file)) ?? {})
+    expectEqual((await adapter.render(dir, "welcome", params)).html, "<h1>Welcome, Ada</h1>")
+
+    const toggle = Object.keys(params).find((key) => typeof params[key] === "boolean")
+    if (!toggle) throw new Error("docs example has no boolean variable")
+    params[toggle] = false
+    expectEqual((await adapter.render(dir, "welcome", params)).html, "<h1>Welcome back, Ada</h1>")
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 }
 

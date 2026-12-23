@@ -37,13 +37,19 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Lint
+        run: bun run --filter emailfn lint
+
       - name: Run tests
         run: bun test
 
       - name: Build viewer, CLI binary, and landing site
         run: bun run build
 
-      # Informational: renders fixtures for whichever language runtimes exist on the
+      - name: Type-check landing site
+        run: bun run --filter @emailfn/landing check
+
+      # Informational: renders fixtures and docs examples for whichever language runtimes exist on the
       # runner and SKIPs the rest. Kept non-blocking because those toolchains are
       # not managed by this repo.
       - name: Smoke-test available language adapters
