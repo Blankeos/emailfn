@@ -173,7 +173,7 @@ function extractHeadings(content: string): Heading[] {
     const match = line.match(/^(#{1,6})\s+(.+)$/)
     if (!match) continue
     const level = match[1].length
-    const text = match[2].trim()
+    const text = match[2].replaceAll("`", "").trim()
     const slug = slugify(text)
     headings.push({ level, text, slug })
   }

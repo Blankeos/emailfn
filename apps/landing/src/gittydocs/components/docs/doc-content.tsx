@@ -153,7 +153,7 @@ function extractHeadingsFromMarkdown(content: string) {
     const match = line.match(/^(#{1,6})\s+(.+)$/)
     if (!match) continue
     const level = match[1].length
-    const text = match[2].trim()
+    const text = match[2].replaceAll("`", "").trim()
     const slug = text
       .toLowerCase()
       .replace(/[^\w\s-]/g, "")
