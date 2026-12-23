@@ -1,5 +1,11 @@
-import { commentsBefore, descendants, extractDocTag, nodeText, parseSource } from "../../core/ast"
-import { parseDefaultValue } from "../../core/params"
+import {
+  applyDocs,
+  commentsBefore,
+  descendants,
+  firstChildOfType,
+  nodeText,
+  parseSource,
+} from "../../core/ast"
 import type { ParamDef, ParamsSchema } from "../../types"
 
 type ParamType = ParamDef["type"]
@@ -11,45 +17,58 @@ export async function extractRustParams(filePath: string): Promise<ParamsSchema>
       node.type === "struct_item" &&
       nodeText(source, node.childForFieldName("name")).trim() === "Props"
   )
-  if (!propsStruct) return {}
+  const fields = propsStruct && firstChildOfType(propsStruct, "field_declaration_list")
+  if (!propsStruct || !fields) return {}
+
+  const structAttributes = attributesBefore(source, propsStruct).text
+  const renameAll = structAttributes.match(/rename_all\s*=\s*"([^"]+)"/)?.[1]
+  const structDefault = /serde\([^)]*\bdefault\b/.test(structAttributes)
 
   const schema: ParamsSchema = {}
-  for (const field of descendants(propsStruct).filter(
-    (node) => node.type === "field_declaration"
-  )) {
-    const name = nodeText(source, field.childForFieldName("name")).trim()
-    if (!name) continue
-    const type = mapRustType(nodeText(source, field.childForFieldName("type")))
+  for (const field of fields.namedChildren) {
+    if (field.type !== "field_declaration") continue
+    const fieldName = nodeText(source, field.childForFieldName("name")).trim()
+    const rawType = nodeText(source, field.childForFieldName("type")).replace(/\s/g, "")
+    const inner = rawType.match(/^(?:std::option::)?Option<(.*)>$/)?.[1]
+    const type = mapRustType(inner ?? rawType)
+    if (!fieldName || !type) continue
+
+    const attributes = attributesBefore(source, field)
+    const rename = attributes.text.match(/\brename\s*=\s*"([^"]+)"/)?.[1]
     const def: ParamDef = { type }
-    let documented = field
-    let sibling = field.previousNamedSibling
-    while (sibling?.type === "attribute_item") {
-      documented = sibling
-      sibling = sibling.previousNamedSibling
-    }
-    const docs = commentsBefore(source, documented)
+    applyDocs(def, commentsBefore(source, attributes.first))
+    const hasSerdeDefault = structDefault || /serde\([^)]*\bdefault\b/.test(attributes.text)
+    if (def.default === undefined && (inner !== undefined || hasSerdeDefault)) def.optional = true
 
-    const defaultRaw = extractDocTag(docs, "default")
-    if (defaultRaw !== undefined) {
-      const value = parseDefaultValue(defaultRaw, type)
-      if (value !== undefined) def.default = value
-    }
-
-    const exampleRaw = extractDocTag(docs, "example")
-    if (exampleRaw !== undefined) {
-      const value = parseDefaultValue(exampleRaw, type)
-      if (value !== undefined) def.example = value
-    }
-
-    schema[name] = def
+    schema[rename ?? applyRenameAll(fieldName, renameAll)] = def
   }
 
   return schema
 }
 
-function mapRustType(raw: string): ParamType {
-  const type = raw.trim().replace(/\s/g, "")
-  if (/^(?:u|i|f)(?:8|16|32|64|128|size)$/.test(type)) return "number"
+function attributesBefore(source: string, node: any) {
+  let first = node
+  let text = ""
+  while (first.previousNamedSibling?.type === "attribute_item") {
+    first = first.previousNamedSibling
+    text += nodeText(source, first)
+  }
+  return { first, text }
+}
+
+/** Mirror serde's most common `rename_all` rules so param names match the JSON it expects. */
+function applyRenameAll(name: string, rule: string | undefined) {
+  if (rule === "camelCase") return name.replace(/_(\w)/g, (_, char) => char.toUpperCase())
+  if (rule === "PascalCase") return name.replace(/(?:^|_)(\w)/g, (_, char) => char.toUpperCase())
+  if (rule === "kebab-case") return name.replaceAll("_", "-")
+  return name
+}
+
+/** Null for types the Variables panel cannot edit. */
+function mapRustType(type: string): ParamType | null {
+  if (/^(?:[ui](?:8|16|32|64|128|size)|f32|f64)$/.test(type)) return "number"
   if (type === "bool") return "boolean"
-  return "string"
+  return /^(?:String|&(?:'\w+)?str|(?:std::borrow::)?Cow<.*str>|Box<str>)$/.test(type)
+    ? "string"
+    : null
 }

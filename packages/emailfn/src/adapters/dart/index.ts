@@ -1,15 +1,17 @@
-import { writeFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
-import {
-  cleanupDir,
-  createHarnessRunDir,
-  jsString,
-  posixRelative,
-  safeModuleName,
-  templateNameFromPath,
-} from "../harness"
-import { extractDartParams } from "./params"
+import { asciiJson, cleanupDir, createHarnessRunDir, posixRelative, singleQuoted } from "../harness"
+import { hasNoRenderArgs } from "../sources"
+import { extractDartParams, readDartProps } from "./params"
+
+const CONVERT: Record<string, string> = {
+  int: " as int",
+  num: " as num",
+  double: " as num).toDouble(",
+  bool: " as bool",
+  String: ".toString()",
+}
 
 export const dartAdapter = createGeneratedHarnessAdapter({
   language: "dart",
@@ -17,39 +19,33 @@ export const dartAdapter = createGeneratedHarnessAdapter({
   extractParams: extractDartParams,
 
   async buildHarness(dir, emailPath, params) {
-    const moduleName = safeModuleName(templateNameFromPath(emailPath))
     const harnessDir = createHarnessRunDir(dir, "dart")
-    const schema = await extractDartParams(emailPath)
-    const propsExpression =
-      Object.keys(schema).length > 0
-        ? `${moduleName}.Props(${Object.entries(schema)
-            .map(([name, def]) => {
-              const value =
-                def.type === "number"
-                  ? `props[${jsString(name)}]`
-                  : def.type === "boolean"
-                    ? `props[${jsString(name)}] as bool?`
-                    : `props[${jsString(name)}]?.toString()`
-              const fallback =
-                def.default === undefined
-                  ? `(throw ArgumentError(${jsString(`Missing param: ${name}`)}))`
-                  : jsString(def.default)
-              return `${name}: ${value} ?? ${fallback}`
-            })
-            .join(", ")})`
+    const props = await readDartProps(emailPath)
+    // Params without a value are left out so the constructor applies its own default.
+    const args = props.fields
+      .filter(({ name }) => params[name] !== undefined && params[name] !== null)
+      .map(({ name, dartType }) => `${name}: (props['${name}']${CONVERT[dartType]})`)
+      .join(", ")
+    const renderArgs = hasNoRenderArgs(readFileSync(emailPath, "utf8"), "render")
+      ? ""
+      : props.exists
+        ? `template.Props(${args})`
         : "props"
     const harnessPath = join(harnessDir, "main.dart")
     writeFileSync(
       harnessPath,
       `import 'dart:convert';
 import 'dart:io';
-import ${jsString(posixRelative(harnessDir, emailPath))} as ${moduleName};
+import ${singleQuoted(posixRelative(harnessDir, emailPath)).replaceAll("$", "\\$")} as template;
 
 void main() async {
   final input = await stdin.transform(utf8.decoder).join();
+  // ignore: unused_local_variable
   final props = jsonDecode(input) as Map<String, dynamic>;
-  final html = await ${moduleName}.render(${propsExpression});
-  print(jsonEncode({'html': html}));
+  // ignore: await_only_futures
+  final html = await template.render(${renderArgs});
+  stdout.add(utf8.encode('\\n' + jsonEncode({'html': html})));
+  await stdout.flush();
 }
 `
     )
@@ -57,7 +53,8 @@ void main() async {
     return {
       command: ["dart", harnessPath],
       cwd: dir,
-      stdin: jsString(params),
+      stdin: asciiJson(params),
+      timeoutMs: 60_000,
       cleanup: () => cleanupDir(harnessDir),
     }
   },

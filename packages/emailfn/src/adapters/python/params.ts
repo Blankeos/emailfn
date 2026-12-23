@@ -1,7 +1,7 @@
 import { descendants, nodeText, parseSource, splitTopLevel } from "../../core/ast"
 import { parseDefaultValue } from "../../core/params"
 import type { ParamDef, ParamsSchema } from "../../types"
-import { normalizeBoolLiterals } from "../literals"
+import { applyCodeDefault, inferLiteralType } from "../literals"
 
 type ParamType = ParamDef["type"]
 
@@ -28,20 +28,17 @@ export async function extractPythonParams(filePath: string): Promise<ParamsSchem
     if (!part || part === "*" || part.startsWith("**") || part.startsWith("*")) continue
     const match = part.match(/^(\w+)\s*(?::\s*([^=]+?))?\s*(?:=\s*(.+))?$/)
     if (!match) continue
-    const [, name, rawType = "str", rawDefault] = match
+    const [, name, rawType, rawDefault] = match
     if (name === "self") continue
 
-    const type = mapPythonType(rawType)
+    const type = rawType
+      ? mapPythonType(rawType)
+      : inferLiteralType(rawDefault ?? exampleDocs[name] ?? "", "python")
+    if (!type) continue
     const def: ParamDef = { type }
-    if (rawDefault !== undefined) {
-      const value = parseDefaultValue(normalizeBoolLiterals(rawDefault), type)
-      if (value !== undefined) def.default = value
-    }
-    const exampleRaw = exampleDocs[name]
-    if (exampleRaw !== undefined) {
-      const value = parseDefaultValue(normalizeBoolLiterals(exampleRaw), type)
-      if (value !== undefined) def.example = value
-    }
+    if (rawDefault !== undefined) applyCodeDefault(def, rawDefault, "python")
+    const example = parseDefaultValue(exampleDocs[name] ?? "", type)
+    if (example !== undefined) def.example = example
     schema[name] = def
   }
 
@@ -56,9 +53,14 @@ function extractEmailfnExamples(source: string) {
   return examples
 }
 
-function mapPythonType(raw: string): ParamType {
-  const type = raw.trim().replace(/['"]/g, "")
-  if (["int", "float"].includes(type)) return "number"
-  if (type === "bool") return "boolean"
-  return "string"
+/** Null for types the Variables panel cannot edit; those params keep their Python default. */
+function mapPythonType(raw: string): ParamType | null {
+  const types = raw
+    .replace(/['"\s]/g, "")
+    .replace(/^(?:typing\.)?(?:Optional|Union)\[(.*)\]$/, "$1")
+    .split(/[|,]/)
+  if (types.includes("str") || types.includes("Any")) return "string"
+  if (types.includes("int") || types.includes("float")) return "number"
+  if (types.includes("bool")) return "boolean"
+  return null
 }

@@ -1,6 +1,7 @@
 import { descendants, nodeText, parseSource, splitTopLevel } from "../../core/ast"
 import { parseDefaultValue } from "../../core/params"
 import type { ParamDef, ParamsSchema } from "../../types"
+import { applyCodeDefault, inferLiteralType, parseCodeLiteral } from "../literals"
 
 export async function extractRubyParams(filePath: string): Promise<ParamsSchema> {
   const { source, root } = await parseSource("ruby", filePath)
@@ -26,20 +27,12 @@ export async function extractRubyParams(filePath: string): Promise<ParamsSchema>
     if (!match) continue
     const [, name, rawDefault] = match
     const exampleRaw = examples[name]
-    const type = rawDefault.trim()
-      ? inferLiteralType(rawDefault)
-      : exampleRaw
-        ? inferLiteralType(exampleRaw)
-        : "string"
+    const hasLiteralDefault = parseCodeLiteral(rawDefault, "ruby").kind === "value"
+    const type = inferLiteralType(hasLiteralDefault ? rawDefault : (exampleRaw ?? ""), "ruby")
     const def: ParamDef = { type }
-    if (rawDefault.trim()) {
-      const value = parseDefaultValue(rawDefault, type)
-      if (value !== undefined) def.default = value
-    }
-    if (exampleRaw !== undefined) {
-      const example = parseDefaultValue(exampleRaw, type)
-      if (example !== undefined) def.example = example
-    }
+    if (rawDefault.trim()) applyCodeDefault(def, rawDefault, "ruby")
+    const example = parseDefaultValue(exampleRaw ?? "", type)
+    if (example !== undefined) def.example = example
     schema[name] = def
   }
 
@@ -52,11 +45,4 @@ function extractEmailfnExamples(source: string) {
     examples[match[1]] = match[2].trim()
   }
   return examples
-}
-
-function inferLiteralType(raw: string): ParamDef["type"] {
-  const value = raw.trim()
-  if (value === "true" || value === "false") return "boolean"
-  if (/^-?\d+(?:\.\d+)?$/.test(value)) return "number"
-  return "string"
 }

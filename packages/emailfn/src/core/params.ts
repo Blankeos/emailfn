@@ -15,29 +15,32 @@ export function applyDefaults(
   return next
 }
 
+/** Parse the value written after an `@default` or `@example` tag. Quotes are optional. */
 export function parseDefaultValue(
   raw: string,
   type: ParamDef["type"]
 ): string | number | boolean | undefined {
   const trimmed = raw.trim()
-  if (!trimmed) return undefined
+  if (!trimmed || /^(?:null|NULL|nil|None|undefined)$/.test(trimmed)) return undefined
 
   if (type === "boolean") {
-    if (trimmed === "true") return true
-    if (trimmed === "false") return false
+    if (/^true$/i.test(trimmed)) return true
+    if (/^false$/i.test(trimmed)) return false
     return undefined
   }
 
   if (type === "number") {
-    const num = Number(trimmed)
+    const num = Number(unquote(trimmed))
     return Number.isNaN(num) ? undefined : num
   }
 
   return unquote(trimmed)
 }
 
+/** Strip one matching pair of quotes. Text with an apostrophe, like `it's`, is left alone. */
 export function unquote(value: string) {
-  return value.trim().replace(/^['"]|['"]$/g, "")
+  const match = value.trim().match(/^(["'])([\s\S]*)\1$/)
+  return match ? match[2].replace(/\\(["'])/g, "$1") : value.trim()
 }
 
 /** Interpret a query string value as the closest JSON scalar for legacy render URLs. */
@@ -57,8 +60,4 @@ export function parseQueryParamValue(value: string): unknown {
     }
   }
   return value
-}
-
-export function mergeSchemas(primary: ParamsSchema, fallback: ParamsSchema): ParamsSchema {
-  return { ...fallback, ...primary }
 }

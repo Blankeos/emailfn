@@ -1,62 +1,65 @@
 import {
+  applyDocs,
   childrenOfType,
   commentsBefore,
   descendants,
-  extractDocTag,
   firstChildOfType,
   nodeText,
   parseSource,
 } from "../../core/ast"
-import { parseDefaultValue } from "../../core/params"
 import type { ParamDef, ParamsSchema } from "../../types"
+import { applyCodeDefault } from "../literals"
 
 type ParamType = ParamDef["type"]
 
+export type DartProps = {
+  exists: boolean
+  fields: { name: string; dartType: string; def: ParamDef }[]
+}
+
 export async function extractDartParams(filePath: string): Promise<ParamsSchema> {
+  const { fields } = await readDartProps(filePath)
+  return Object.fromEntries(fields.map((field) => [field.name, field.def]))
+}
+
+export async function readDartProps(filePath: string): Promise<DartProps> {
   const { source, root } = await parseSource("dart", filePath)
   const propsClass = descendants(root).find(
     (node) =>
       node.type === "class_definition" &&
       nodeText(source, node.childForFieldName("name")).trim() === "Props"
   )
-  if (!propsClass) return {}
+  const classBody = propsClass && firstChildOfType(propsClass, "class_body")
+  const fields: DartProps["fields"] = []
+  if (!classBody) return { exists: Boolean(propsClass), fields }
 
-  const schema: ParamsSchema = {}
-  const classBody = firstChildOfType(propsClass, "class_body")
-  if (!classBody) return schema
-
+  const defaults = extractConstructorDefaults(source, classBody)
   for (const declaration of childrenOfType(classBody, "declaration")) {
-    const typeNode = declaration.namedChildren.find((node: any) =>
-      /type_identifier|generic_type/.test(node.type)
-    )
+    const text = nodeText(source, declaration)
+    if (/^\s*static\b/.test(text)) continue
+    const typeNode = declaration.namedChildren.find((node: any) => node.type === "type_identifier")
     if (!typeNode) continue
-    const type = mapDartType(nodeText(source, typeNode))
-    const example = extractDocTag(commentsBefore(source, declaration), "example")
+    const isNullable = source[typeNode.endIndex] === "?"
+    const dartType = nodeText(source, typeNode).trim()
+    const type = mapDartType(dartType)
+    if (!type) continue
 
-    for (const initialized of descendants(declaration).filter(
-      (node) => node.type === "initialized_identifier"
-    )) {
-      const nameNode = initialized.namedChildren.find((node: any) => node.type === "identifier")
-      const name = nodeText(source, nameNode).trim()
+    for (const initialized of descendants(declaration)) {
+      if (initialized.type !== "initialized_identifier") continue
+      const name = nodeText(source, firstChildOfType(initialized, "identifier")).trim()
       if (!name) continue
 
       const def: ParamDef = { type }
-      if (example !== undefined) {
-        const value = parseDefaultValue(example, type)
-        if (value !== undefined) def.example = value
-      }
-      schema[name] = def
+      const rawDefault = defaults.get(name)
+      if (rawDefault !== undefined) applyCodeDefault(def, rawDefault, "dart")
+      else if (isNullable) def.optional = true
+      applyDocs(def, commentsBefore(source, declaration))
+      if (def.default !== undefined) delete def.optional
+      fields.push({ name, dartType, def })
     }
   }
 
-  for (const [name, rawDefault] of extractConstructorDefaults(source, classBody)) {
-    const def = schema[name]
-    if (!def) continue
-    const value = parseDefaultValue(rawDefault, def.type)
-    if (value !== undefined) def.default = value
-  }
-
-  return schema
+  return { exists: true, fields }
 }
 
 function extractConstructorDefaults(source: string, classBody: any) {
@@ -81,7 +84,17 @@ function extractConstructorDefaults(source: string, classBody: any) {
           const valueNode = children[i + 1]
           if (!valueNode || valueNode.type === "formal_parameter") continue
           if (!source.slice(parameter.endIndex, valueNode.startIndex).includes("=")) continue
-          defaults.set(nodeText(source, nameNode).trim(), nodeText(source, valueNode))
+          // Take the text up to the next parameter: operators split a value over several nodes.
+          const next = children.slice(i + 1).find((node: any) => node.type === "formal_parameter")
+          const end = next ? next.startIndex : container.endIndex
+          defaults.set(
+            nodeText(source, nameNode).trim(),
+            source
+              .slice(parameter.endIndex, end)
+              .replace(/^\s*=\s*/, "")
+              .replace(/[\s,}\]]*(?:(?:\/\/[^\n]*\s*)|(?:\/\*[\s\S]*?\*\/\s*))*$/, "")
+              .replace(/,\s*(?:required\s*)?$/, "")
+          )
         }
       }
     }
@@ -89,9 +102,9 @@ function extractConstructorDefaults(source: string, classBody: any) {
   return defaults
 }
 
-function mapDartType(raw: string): ParamType {
-  const type = raw.replace(/[?\s]/g, "")
+/** Null for types the Variables panel cannot edit. */
+function mapDartType(type: string): ParamType | null {
   if (["int", "double", "num"].includes(type)) return "number"
   if (type === "bool") return "boolean"
-  return "string"
+  return type === "String" ? "string" : null
 }

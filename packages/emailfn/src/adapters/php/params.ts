@@ -1,7 +1,7 @@
 import { descendants, nodeText, parseSource, splitTopLevel } from "../../core/ast"
 import { parseDefaultValue } from "../../core/params"
 import type { ParamDef, ParamsSchema } from "../../types"
-import { normalizeBoolLiterals } from "../literals"
+import { applyCodeDefault, inferLiteralType } from "../literals"
 
 type ParamType = ParamDef["type"]
 
@@ -29,31 +29,25 @@ export async function extractPhpParams(filePath: string): Promise<ParamsSchema> 
     if (!part) continue
     const match = part.match(/^(?:([^$=]+?)\s+)?\$(\w+)\s*(?:=\s*(.+))?$/)
     if (!match) continue
-    const [, rawType = "string", name, rawDefault] = match
-    const type = mapPhpType(rawType)
+    const [, rawType, name, rawDefault] = match
+    const hint = rawDefault ?? examples[name] ?? docDefaults[name] ?? ""
+    const type = rawType ? mapPhpType(rawType) : inferLiteralType(hint, "php")
+    if (!type) continue
     const def: ParamDef = { type }
 
-    const defaultRaw = rawDefault ?? docDefaults[name]
-    if (defaultRaw !== undefined && !isNullLiteral(defaultRaw)) {
-      const value = parseDefaultValue(normalizeBoolLiterals(defaultRaw, true), type)
+    if (rawDefault !== undefined) applyCodeDefault(def, rawDefault, "php")
+    else if (docDefaults[name] !== undefined) {
+      const value = parseDefaultValue(docDefaults[name], type)
       if (value !== undefined) def.default = value
     }
 
-    const exampleRaw = examples[name]
-    if (exampleRaw !== undefined && !isNullLiteral(exampleRaw)) {
-      const value = parseDefaultValue(normalizeBoolLiterals(exampleRaw, true), type)
-      if (value !== undefined) def.example = value
-    }
+    const example = parseDefaultValue(examples[name] ?? "", type)
+    if (example !== undefined) def.example = example
 
     schema[name] = def
   }
 
   return schema
-}
-
-/** In PHP a `null` default means "no value", so it should not become the string "null". */
-function isNullLiteral(raw: string) {
-  return /^null$/i.test(raw.trim())
 }
 
 function extractEmailfnTags(source: string, tag: "default" | "example") {
@@ -63,9 +57,15 @@ function extractEmailfnTags(source: string, tag: "default" | "example") {
   return values
 }
 
-function mapPhpType(raw: string): ParamType {
-  const type = raw.trim().replace(/^\?/, "").replace(/^\\/, "").toLowerCase()
-  if (["int", "float", "double"].includes(type)) return "number"
-  if (type === "bool" || type === "boolean") return "boolean"
-  return "string"
+/** Null for types the Variables panel cannot edit; those params keep their PHP default. */
+function mapPhpType(raw: string): ParamType | null {
+  const types = raw
+    .toLowerCase()
+    .replace(/^\?/, "")
+    .split("|")
+    .map((part) => part.trim().replace(/^\\/, ""))
+  if (types.includes("string") || types.includes("mixed")) return "string"
+  if (types.some((type) => ["int", "float", "double"].includes(type))) return "number"
+  if (types.some((type) => ["bool", "boolean"].includes(type))) return "boolean"
+  return null
 }

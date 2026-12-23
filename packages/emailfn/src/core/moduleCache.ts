@@ -1,9 +1,44 @@
-import { mkdtempSync, rmSync } from "node:fs"
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, dirname, extname, join } from "node:path"
 import { pathToFileURL } from "node:url"
 
 let importSequence = 0
+
+/** Local files bundled by any render in this process. */
+export const loadedFiles = new Set<string>()
+
+/**
+ * Bundles run from a temp folder, so `import.meta.dir` and friends would point there and break
+ * templates that read files next to themselves. Replace them with the original location.
+ */
+const localSources: Bun.BunPlugin = {
+  name: "emailfn-local-sources",
+  setup(build) {
+    build.onLoad({ filter: /\.[cm]?[jt]sx?$/ }, ({ path }) => {
+      if (/[\\/]node_modules[\\/]/.test(path)) return undefined
+      loadedFiles.add(path)
+
+      const source = readFileSync(path, "utf8")
+      if (!source.includes("import.meta.")) return undefined
+      const values: Record<string, string> = {
+        dir: dirname(path),
+        dirname: dirname(path),
+        file: basename(path),
+        filename: path,
+        path,
+        url: pathToFileURL(path).href,
+      }
+      return {
+        contents: source.replace(
+          /\bimport\.meta\.(dirname|dir|filename|file|path|url)\b/g,
+          (_, key: string) => JSON.stringify(values[key])
+        ),
+        loader: extname(path).replace(/^\.[cm]?/, "") as Bun.Loader,
+      }
+    })
+  },
+}
 
 /**
  * Load a TypeScript email template with its current local imports.
@@ -13,7 +48,8 @@ let importSequence = 0
  * imports the result under a unique URL. The bundle is removed right after it has loaded.
  */
 export async function loadModule(path: string) {
-  const outdir = mkdtempSync(join(tmpdir(), "emailfn-template-"))
+  // Source maps are relative to this folder, so a symlink such as macOS's /tmp would break them.
+  const outdir = mkdtempSync(join(realpathSync(tmpdir()), "emailfn-template-"))
 
   try {
     let result: Awaited<ReturnType<typeof Bun.build>>
@@ -23,7 +59,9 @@ export async function loadModule(path: string) {
         target: "bun",
         format: "esm",
         outdir,
-        sourcemap: "none",
+        // Lets runtime errors point at the template instead of the bundle.
+        sourcemap: "inline",
+        plugins: [localSources],
       })
     } catch (error) {
       throw new Error(formatBuildError(error, path))

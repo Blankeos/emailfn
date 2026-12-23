@@ -1,131 +1,99 @@
-import { commentsBefore, descendants, extractDocTag, nodeText, parseSource } from "../../core/ast"
-import { parseDefaultValue } from "../../core/params"
+import {
+  applyDocs,
+  commentsBefore,
+  descendants,
+  firstChildOfType,
+  nodeText,
+  parseSource,
+} from "../../core/ast"
 import type { ParamDef, ParamsSchema } from "../../types"
-import { normalizeBoolLiterals } from "../literals"
+import { applyCodeDefault } from "../literals"
 
 type ParamType = ParamDef["type"]
 
 export async function extractCsharpParams(filePath: string): Promise<ParamsSchema> {
   const { source, root } = await parseSource("csharp", filePath)
-  const propsClass = descendants(root).find((node) => {
-    if (node.type !== "class_declaration") return false
-    return nodeText(source, node.childForFieldName("name")).endsWith("Props")
-  })
-  if (!propsClass) return {}
-
-  const body = propsClass.namedChildren.find((node: any) => node.type === "declaration_list")
-  if (!body) return {}
+  const props = descendants(root).find(
+    (node) =>
+      (node.type === "class_declaration" || node.type === "record_declaration") &&
+      nodeText(source, node.childForFieldName("name")).endsWith("Props")
+  )
+  if (!props) return {}
 
   const schema: ParamsSchema = {}
-  for (const member of body.namedChildren.filter(
-    (node: any) => node.type === "property_declaration" || node.type === "field_declaration"
-  )) {
-    const docs = commentsBefore(source, member)
-    const exampleRaw = extractDocTag(docs, "example")
-    const defaultRaw = extractDocTag(docs, "default")
+  const add = (rawName: string, rawType: string, initializer: string | undefined, node: any) => {
+    const type = mapCsharpType(rawType)
+    if (!rawName || !type) return
+    const def: ParamDef = { type }
+    // `= null!` only silences the compiler; the value is still required.
+    const isPlaceholder = /^(?:null|default)!$/.test(initializer?.trim() ?? "")
+    if (initializer !== undefined && !isPlaceholder) applyCodeDefault(def, initializer, "csharp")
+    else if (rawType.endsWith("?")) def.optional = true
+    applyDocs(def, commentsBefore(source, node))
+    if (def.default !== undefined) delete def.optional
+    schema[rawName.charAt(0).toLowerCase() + rawName.slice(1)] = def
+  }
 
-    for (const entry of csharpMemberEntries(source, member)) {
-      const name = lowerCamel(entry.name.trim())
-      if (!name) continue
+  // Positional records: `public record WelcomeProps(string Name, int Count = 3)`
+  for (const parameter of firstChildOfType(props, "parameter_list")?.namedChildren ?? []) {
+    if (parameter.type !== "parameter") continue
+    const nameNode = parameter.childForFieldName("name")
+    const initializer = nameNode && source.slice(nameNode.endIndex, parameter.endIndex)
+    add(
+      nodeText(source, nameNode),
+      nodeText(source, parameter.childForFieldName("type")).trim(),
+      initializer?.includes("=") ? initializer.replace(/^\s*=/, "") : undefined,
+      parameter
+    )
+  }
 
-      const type = mapCsharpType(entry.typeRaw)
-      const def: ParamDef = { type }
-      if (entry.valueText !== undefined) {
-        const value = parseLiteral(entry.valueText, type)
-        if (value !== undefined) def.default = value
-      }
-      if (exampleRaw !== undefined) {
-        const value = parseLiteral(exampleRaw, type)
-        if (value !== undefined) def.example = value
-      }
-      if (defaultRaw !== undefined) {
-        const value = parseLiteral(defaultRaw, type)
-        if (value !== undefined) def.default = value
-      }
+  for (const member of firstChildOfType(props, "declaration_list")?.namedChildren ?? []) {
+    if (/\b(?:static|const|readonly|private|protected)\b/.test(modifiersOf(source, member)))
+      continue
 
-      schema[name] = def
+    if (member.type === "property_declaration") {
+      const accessors = nodeText(source, firstChildOfType(member, "accessor_list"))
+      // Computed and get-only properties cannot be assigned.
+      if (!/\b(?:set|init)\b/.test(accessors)) continue
+      const value = member.childForFieldName("value")
+      add(
+        nodeText(source, member.childForFieldName("name")),
+        nodeText(source, member.childForFieldName("type")).trim(),
+        value ? nodeText(source, value) : undefined,
+        member
+      )
+    } else if (member.type === "field_declaration") {
+      const declaration = firstChildOfType(member, "variable_declaration")
+      if (!declaration) continue
+      const rawType = nodeText(source, declaration.childForFieldName("type")).trim()
+      for (const declarator of declaration.namedChildren) {
+        if (declarator.type !== "variable_declarator") continue
+        const [name, ...rest] = nodeText(source, declarator).split("=")
+        add(name.trim(), rawType, rest.length > 0 ? rest.join("=") : undefined, member)
+      }
     }
   }
 
   return schema
 }
 
-function csharpMemberEntries(source: string, member: any) {
-  if (member.type === "property_declaration") {
-    const nameNode = member.childForFieldName("name")
-    const typeNode = member.childForFieldName("type")
-    const valueNode = member.childForFieldName("value")
-    if (!nameNode) return []
-    return [
-      {
-        name: nodeText(source, nameNode),
-        typeRaw: nodeText(source, typeNode),
-        valueText:
-          valueNode && valueNode.type !== "arrow_expression_clause"
-            ? nodeText(source, valueNode)
-            : undefined,
-      },
-    ]
-  }
-
-  if (member.type === "field_declaration") {
-    const declaration = member.namedChildren.find(
-      (node: any) => node.type === "variable_declaration"
-    )
-    if (!declaration) return []
-    const typeRaw = nodeText(source, declaration.childForFieldName("type"))
-    return declaration.namedChildren
-      .filter((node: any) => node.type === "variable_declarator")
-      .flatMap((declarator: any) => {
-        const nameNode = declarator.childForFieldName("name")
-        if (!nameNode) return []
-        const children = declarator.namedChildren
-        const nameIndex = children.findIndex(
-          (node: any) =>
-            node.startIndex === nameNode.startIndex && node.endIndex === nameNode.endIndex
-        )
-        const valueNode = nameIndex >= 0 ? children[nameIndex + 1] : undefined
-        return [
-          {
-            name: nodeText(source, nameNode),
-            typeRaw,
-            valueText: valueNode ? nodeText(source, valueNode) : undefined,
-          },
-        ]
-      })
-  }
-
-  return []
+function modifiersOf(source: string, member: any) {
+  return member.namedChildren
+    .filter((node: any) => node.type === "modifier")
+    .map((node: any) => nodeText(source, node))
+    .join(" ")
 }
 
-function parseLiteral(raw: string, type: ParamType) {
-  const trimmed = raw.trim()
-  if (!trimmed || /^null!?$/.test(trimmed)) return undefined
-  return parseDefaultValue(normalizeBoolLiterals(trimmed), type)
-}
-
-function lowerCamel(value: string) {
-  return value ? value.charAt(0).toLowerCase() + value.slice(1) : value
-}
-
-function mapCsharpType(raw: string): ParamType {
-  const type = raw.trim().replace(/\?$/, "")
+/** Null for types the Variables panel cannot edit; those members keep their C# value. */
+function mapCsharpType(raw: string): ParamType | null {
+  const type = raw.replace(/\?$/, "")
   if (
-    [
-      "byte",
-      "sbyte",
-      "short",
-      "ushort",
-      "int",
-      "uint",
-      "long",
-      "ulong",
-      "float",
-      "double",
-      "decimal",
-    ].includes(type)
+    /^(?:s?byte|u?short|u?int|u?long|float|double|decimal|U?Int(?:16|32|64)|Single|Double|Decimal)$/.test(
+      type
+    )
   )
     return "number"
   if (type === "bool" || type === "Boolean") return "boolean"
-  return "string"
+  if (type === "string" || type === "String") return "string"
+  return null
 }

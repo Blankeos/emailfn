@@ -32,6 +32,8 @@ export interface EmailAdapter {
   render(dir: string, filename: string, params: Record<string, unknown>): Promise<RenderResult>
   /** Scan directory for template files */
   scan(dir: string): FileNode[]
+  /** Local source files read by renders so far, so the server can watch ones outside the dir. */
+  loadedFiles?(): Iterable<string>
 }
 
 /** A single param's schema extracted from the exported type */
@@ -42,7 +44,9 @@ export type ParamDef = {
   /** UI seed value. Does not imply the param is optional and is not applied at render time. */
   example?: string | number | boolean
   description?: string
-  /** True when the props type marks the field optional (`name?: string`). */
+  /** Allowed values, when the type is a union of literals (`"card" | "plain"`). */
+  options?: (string | number)[]
+  /** True when the template handles a missing value itself, e.g. `name?: string` or `= None`. */
   optional?: boolean
 }
 

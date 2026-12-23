@@ -1,10 +1,29 @@
+import { basename } from "node:path"
 import { findEmailFile, getEmailFiles, hasRenderFunction } from "../core/fileTree"
 import { applyDefaults } from "../core/params"
 import type { EmailAdapter, FileNode } from "../types"
 import type { HarnessSpec } from "./harness"
 import { runHarness } from "./harness"
 
-const renderQueues = new Map<string, Promise<unknown>>()
+const renderQueues = new Map<string, Promise<void>>()
+
+/** Run renders that share a build directory one at a time. */
+async function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const previous = renderQueues.get(key) ?? Promise.resolve()
+  const result = previous.then(task)
+  // The queue only tracks completion. The caller handles the failure; letting it reject here too
+  // would be an unhandled rejection, which takes the whole dev server down.
+  const settled = result.then(
+    () => {},
+    () => {}
+  )
+  renderQueues.set(key, settled)
+  try {
+    return await result
+  } finally {
+    if (renderQueues.get(key) === settled) renderQueues.delete(key)
+  }
+}
 
 export function createGeneratedHarnessAdapter(spec: HarnessSpec): EmailAdapter {
   return {
@@ -15,28 +34,26 @@ export function createGeneratedHarnessAdapter(spec: HarnessSpec): EmailAdapter {
     async render(dir: string, filename: string, params: Record<string, unknown>) {
       const emailPath = findEmailFile(dir, filename, this.extensions, hasRenderFunction)
       if (!emailPath) {
-        return { html: "Template not found", contentType: "text/plain" }
+        const exists = findEmailFile(dir, filename, this.extensions)
+        throw new Error(
+          exists ? `${basename(exists)} has no render function` : `Template "${filename}" not found`
+        )
       }
 
       const render = async () => {
-        const paramsWithDefaults = spec.extractParams
-          ? applyDefaults(await spec.extractParams(emailPath), params)
-          : params
-        return runHarness(await spec.buildHarness(dir, emailPath, paramsWithDefaults))
+        const schema = await spec.extractParams(emailPath)
+        const values = applyDefaults(schema, params)
+        if (!spec.hasZeroValues) {
+          for (const [name, def] of Object.entries(schema)) {
+            if (values[name] === undefined && !def.optional) {
+              throw new Error(`Missing param: ${name}`)
+            }
+          }
+        }
+        return runHarness(await spec.buildHarness(dir, emailPath, values))
       }
 
-      if (!spec.serializeRenders) return render()
-
-      const key = `${spec.language}:${dir}`
-      const previous = renderQueues.get(key) ?? Promise.resolve()
-      const next = previous.catch(() => {}).then(render)
-      renderQueues.set(
-        key,
-        next.finally(() => {
-          if (renderQueues.get(key) === next) renderQueues.delete(key)
-        })
-      )
-      return next
+      return spec.serializeRenders ? serialize(`${spec.language}:${dir}`, render) : render()
     },
 
     scan(dir: string): FileNode[] {

@@ -4,14 +4,17 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { extractCsharpParams } from "../src/adapters/csharp/params"
 import { extractDartParams } from "../src/adapters/dart/params"
+import { createGeneratedHarnessAdapter } from "../src/adapters/generated"
 import { extractGoParams } from "../src/adapters/go/params"
-import { runHarness } from "../src/adapters/harness"
+import { parseHarnessOutput, runHarness } from "../src/adapters/harness"
 import { getAdapter } from "../src/adapters/index"
 import { extractJavaParams } from "../src/adapters/java/params"
+import { type LiteralLanguage, parseCodeLiteral } from "../src/adapters/literals"
 import { extractPhpParams } from "../src/adapters/php/params"
 import { extractPythonParams } from "../src/adapters/python/params"
 import { extractRubyParams } from "../src/adapters/ruby/params"
 import { extractRustParams } from "../src/adapters/rust/params"
+import { collectSources } from "../src/adapters/sources"
 import { tsAdapter } from "../src/adapters/ts/index"
 import { extractParams } from "../src/adapters/ts/params"
 import { splitTopLevel } from "../src/core/ast"
@@ -63,7 +66,7 @@ describe("TypeScript adapter", () => {
       credits: { type: "number", example: 3 },
       enabled: { type: "boolean", default: false, optional: true },
       label: { type: "string", example: "a" },
-      kind: { type: "string", example: "card" },
+      kind: { type: "string", example: "card", options: ["card", "plain"] },
       mixed: { type: "string" },
     })
   })
@@ -96,6 +99,148 @@ export default function (props: WelcomeProps) {
       enabled: { type: "boolean", default: false, optional: true },
     })
     await expect(tsAdapter.render(dir, "missing", {})).rejects.toThrow(/not found/i)
+  })
+})
+
+describe("TypeScript props lookup", () => {
+  const extract = (source: string) => extractParams(write(tempDir(), "t.ts", source))
+
+  test("reads the default export's argument from interfaces, extends, and inline types", () => {
+    const expected = { name: { type: "string" }, count: { type: "number", optional: true } }
+    const base = "interface Base { name: string }\n"
+    expect(
+      extract(`${base}interface P extends Base { count?: number }
+export default function t(p: P) { return "" }`)
+    ).toEqual(expected as any)
+    expect(
+      extract(`${base}type P = Base & { count?: number }
+const t = ({ name }: P) => name
+export default t`)
+    ).toEqual(expected as any)
+    expect(extract(`export default (p: { name: string; count?: number }) => ""`)).toEqual(
+      expected as any
+    )
+  })
+
+  test("ignores other *Props types when the render function names its own", () => {
+    expect(
+      extract(`export type ButtonProps = { href: string }
+export type MailProps = { name: string }
+export default function t(p: MailProps) { return "" }`)
+    ).toEqual({ name: { type: "string" } })
+  })
+
+  test("offers literal unions as options and leaves out lists and objects", () => {
+    expect(
+      extract(`type Plan = "free" | "pro"
+type P = { plan: Plan; size?: 1 | 2; items: { id: string }[]; at: Date; on: true | false }
+export default function t(p: P) { return "" }`)
+    ).toEqual({
+      plan: { type: "string", options: ["free", "pro"] },
+      size: { type: "number", options: [1, 2], optional: true },
+      on: { type: "boolean" },
+    })
+  })
+})
+
+describe("TypeScript rendering", () => {
+  const renderError = async (source: string) => {
+    const dir = tempDir()
+    write(dir, "t.ts", source)
+    return tsAdapter.render(dir, "t", {}).then(
+      () => "rendered",
+      (error: Error) => error.message
+    )
+  }
+
+  test("explains missing exports and wrong return values", async () => {
+    expect(await renderError("export const a = 1")).toContain("t.ts needs a default export")
+    expect(await renderError("export default () => {}")).toContain("it returned undefined")
+    expect(await renderError("export default () => [1]")).toContain("it returned an array")
+  })
+
+  test("keeps import.meta paths pointing at the template folder", async () => {
+    const dir = tempDir()
+    write(dir, "logo.svg", "<svg/>")
+    write(
+      dir,
+      "t.ts",
+      `import { readFileSync } from "node:fs"
+export default () => readFileSync(import.meta.dir + "/logo.svg", "utf8") + readFileSync(new URL("./logo.svg", import.meta.url), "utf8")`
+    )
+    expect((await tsAdapter.render(dir, "t", {})).html).toBe("<svg/><svg/>")
+  })
+})
+
+describe("code literals", () => {
+  const cases: [LiteralLanguage, string, unknown][] = [
+    ["python", "'it\\'s'", "it's"],
+    ["python", 'r"C:\\d"', "C:\\d"],
+    ["python", '"""a "b" c"""', 'a "b" c'],
+    ["python", "-1_000", -1000],
+    ["python", "True", true],
+    ["java", "10L", 10],
+    ["java", "1.5f", 1.5],
+    ["java", "0xFF", 255],
+    ["csharp", "9.99m", 9.99],
+    ["csharp", '@"a\\b ""q"""', 'a\\b "q"'],
+    ["php", "'$5 \\n'", "$5 \\n"],
+    ["ruby", '"a\\tb"', "a\tb"],
+    ["dart", "r'$x'", "$x"],
+    ["dart", "'\\u{1F44B}'", "👋"],
+  ]
+  for (const [language, raw, value] of cases) {
+    test(`${language} ${raw}`, () => {
+      expect(parseCodeLiteral(raw, language)).toEqual({ kind: "value", value } as any)
+    })
+  }
+
+  test("does not guess at expressions or null", () => {
+    const expressions: [LiteralLanguage, string][] = [
+      ["python", "BASE_URL"],
+      ["python", 'f"{x}"'],
+      ["java", '"a" + B'],
+      ["php", '"$name"'],
+      ["ruby", '"#{x}"'],
+      ["dart", "'$x'"],
+      ["csharp", '$"{x}"'],
+    ]
+    for (const [language, raw] of expressions) {
+      expect(parseCodeLiteral(raw, language).kind).toBe("expression")
+    }
+    expect(parseCodeLiteral("None", "python").kind).toBe("null")
+    expect(parseCodeLiteral("nil", "ruby").kind).toBe("null")
+  })
+
+  test("params with a default only the language can evaluate stay optional", async () => {
+    const file = write(
+      tempDir(),
+      "t.py",
+      `def render(url: str = BASE_URL, note: Optional[str] = None, count: "int | None" = None, tags: list = []):
+    return ""
+`
+    )
+    expect(await extractPythonParams(file)).toEqual({
+      url: { type: "string", optional: true },
+      note: { type: "string", optional: true },
+      count: { type: "number", optional: true },
+    })
+  })
+})
+
+describe("source collection", () => {
+  test("includes only the helpers a template uses, transitively, closest first", () => {
+    const dir = tempDir()
+    const template = write(dir, "marketing/launch.x", "def launch uses button")
+    write(dir, "marketing/other.x", "def other broken")
+    write(dir, "_shared/button.x", "def button uses theme")
+    write(dir, "theme.x", "def theme root")
+    write(dir, "marketing/_theme.x", "def theme near")
+    const paths = collectSources(dir, template, {
+      extension: ".x",
+      declares: ({ source }) => [source.split(" ")[1]],
+    }).map(({ path }) => path.slice(dir.length + 1))
+    expect(paths).toEqual(["marketing/launch.x", "_shared/button.x", "marketing/_theme.x"])
   })
 })
 
@@ -163,8 +308,7 @@ public class Welcome {
       count: { type: "number", example: 3 },
       subscribed: { type: "boolean", default: false },
       label: { type: "string", default: "a;b" },
-      arrow: { type: "string" },
-      optionalCount: { type: "number" },
+      optionalCount: { type: "number", optional: true },
       first: { type: "string", default: "one" },
       second: { type: "string", default: "two" },
     })
@@ -202,7 +346,7 @@ String render(Props props) { return ""; }`
 
     expect(await extractDartParams(file)).toEqual({
       name: { type: "string", example: "Friend" },
-      count: { type: "number", example: 2 },
+      count: { type: "number", example: 2, optional: true },
       flag: { type: "boolean", example: true, default: false },
       note: { type: "string", default: "Hello, world" },
     })
@@ -284,7 +428,7 @@ def render(
       count: { type: "number", default: 3 },
       subscribed: { type: "boolean", default: false, example: true },
       note: { type: "string", default: "True story, not bool" },
-      path: { type: "string", default: "C:\\\\" },
+      path: { type: "string", default: "C:\\" },
       tail: { type: "string", default: "end" },
     })
   })
@@ -363,8 +507,8 @@ function render(string $name, ?string $label = null, ?string $note = NULL) {
 
     expect(await extractPhpParams(file)).toEqual({
       name: { type: "string" },
-      label: { type: "string" },
-      note: { type: "string" },
+      label: { type: "string", optional: true },
+      note: { type: "string", optional: true },
     })
   })
 
@@ -419,6 +563,51 @@ describe("AST helpers", () => {
 })
 
 describe("generated harness runner", () => {
+  test("finds the response after debug output and rejects anything else", () => {
+    expect(parseHarnessOutput('debug\n{"html":"<p>{\\"html\\":1}</p>"}\n').html).toBe(
+      '<p>{"html":1}</p>'
+    )
+    expect(() => parseHarnessOutput("<p>raw</p>")).toThrow(/must return an HTML string/)
+    expect(() => parseHarnessOutput('{"html":null}')).toThrow(/must return an HTML string/)
+  })
+
+  test("names the missing toolchain", async () => {
+    await expect(runHarness({ command: ["emailfn-no-such-tool"] })).rejects.toThrow(
+      /"emailfn-no-such-tool" was not found on your PATH/
+    )
+  })
+
+  test("stops renders that never finish", async () => {
+    await expect(
+      runHarness({ command: ["bun", "-e", "while (true) {}"], timeoutMs: 300 })
+    ).rejects.toThrow(/stopped after 0.3s/)
+  })
+
+  test("a failed queued render rejects once and does not block or crash later renders", async () => {
+    const dir = tempDir()
+    write(dir, "t.go", "func RenderT() {}")
+    let fail = true
+    const adapter = createGeneratedHarnessAdapter({
+      language: "go",
+      extensions: [".go"],
+      extractParams: () => ({}),
+      serializeRenders: true,
+      buildHarness: () => {
+        if (fail) throw new Error("does not compile")
+        return { command: ["bun", "-e", `console.log('{"html":"ok"}')`] }
+      },
+    })
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown) => unhandled.push(reason)
+    process.on("unhandledRejection", onUnhandled)
+    await expect(adapter.render(dir, "t", {})).rejects.toThrow("does not compile")
+    fail = false
+    expect((await adapter.render(dir, "t", {})).html).toBe("ok")
+    await Bun.sleep(10)
+    process.off("unhandledRejection", onUnhandled)
+    expect(unhandled).toEqual([])
+  })
+
   test("always runs cleanup, even when the harness command cannot be spawned", async () => {
     let cleaned = false
     await expect(

@@ -1,102 +1,103 @@
-import { existsSync, rmSync } from "node:fs"
-import { join, resolve } from "node:path"
+/**
+ * Renders the fixtures for every language with an installed toolchain and SKIPs the rest.
+ *
+ *   bun run _checks/smoke-language-adapters.ts            # all languages
+ *   bun run _checks/smoke-language-adapters.ts go php     # only these
+ */
+import { rmSync } from "node:fs"
+import { join } from "node:path"
 import { getAdapter } from "../packages/emailfn/src/adapters/index"
+import { describeError } from "../packages/emailfn/src/core/errors"
+import { initialParamValues } from "../packages/emailfn/src/core/runner"
 import type { AdapterName } from "../packages/emailfn/src/types"
 
-type Fixture = {
-  adapter: AdapterName
-  command: string
-  dir: string
-  expected: string
+const toolchains: Record<AdapterName, { dir: string; command: string[] }> = {
+  ts: { dir: "typescript-emails", command: ["bun", "--version"] },
+  python: { dir: "python-emails", command: ["python3", "--version"] },
+  ruby: { dir: "ruby-emails", command: ["ruby", "--version"] },
+  php: { dir: "php-emails", command: ["php", "--version"] },
+  go: { dir: "go-emails", command: ["go", "version"] },
+  rust: { dir: "rust-emails", command: ["cargo", "--version"] },
+  dart: { dir: "dart-emails", command: ["dart", "--version"] },
+  java: { dir: "java-emails", command: ["javac", "-version"] },
+  csharp: { dir: "csharp-emails", command: ["dotnet", "--version"] },
 }
 
-const fixtures: Fixture[] = [
-  {
-    adapter: "ts",
-    command: "bun",
-    dir: "typescript-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-  {
-    adapter: "rust",
-    command: "cargo",
-    dir: "rust-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-  {
-    adapter: "dart",
-    command: "dart",
-    dir: "dart-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-  {
-    adapter: "go",
-    command: "go",
-    dir: "go-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-  {
-    adapter: "java",
-    command: "javac",
-    dir: "java-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-  {
-    adapter: "csharp",
-    command: "dotnet",
-    dir: "csharp-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-  {
-    adapter: "php",
-    command: "php",
-    dir: "php-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-  {
-    adapter: "ruby",
-    command: "ruby",
-    dir: "ruby-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-  {
-    adapter: "python",
-    command: "python3",
-    dir: "python-emails",
-    expected: "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>",
-  },
-]
+/** Quotes, `$`, and non-ASCII text all have to survive the trip through each language. */
+const TRICKY = `Zoë "$5" \\ #{x} 👋`
+const HOME = "https://acme.test/home"
 
-const checksDir = import.meta.dir
+async function checkAdapter(name: AdapterName) {
+  const adapter = getAdapter(name)
+  const dir = join(import.meta.dir, toolchains[name].dir)
+  const render = async (template: string, params: Record<string, unknown>) =>
+    (await adapter.render(dir, template, params)).html
 
-for (const fixture of fixtures) {
-  if (!commandExists(fixture.command)) {
-    console.log(`SKIP ${fixture.adapter}: ${fixture.command} not found`)
-    continue
+  // Root template with a shared helper. `broken` next to it must not affect it.
+  expectEqual(
+    await render("welcome", { name: " carlo ", count: 3, subscribed: true }),
+    "<h1>Hello CARLO</h1><p>Count: 3</p><p>Subscribed: yes</p>"
+  )
+
+  // Nested template, helper from a partial folder, defaults only the language can evaluate,
+  // an unsupported list type, and debug output on stdout.
+  const schema = await adapter.extractParams?.(
+    join(dir, "marketing", `launch${adapter.extensions[0]}`)
+  )
+  expectEqual(await render("marketing/launch", initialParamValues(schema ?? {})), launch("Ana"))
+  expectEqual(await render("marketing/launch", { firstName: TRICKY }), launch(TRICKY))
+  expectEqual(
+    await render("marketing/launch", { firstName: "A", url: "/", note: "hi", ratio: 2.25 }),
+    "<p>A|/|hi|2.25|0</p>"
+  )
+
+  // Failures name the template's own file.
+  const error = await render("broken", {}).then(
+    () => null,
+    (reason: Error) => describeError(reason, dir)
+  )
+  if (!error?.toLowerCase().includes("broken.")) {
+    throw new Error(`expected an error that mentions the broken file, got: ${error}`)
   }
+}
 
-  const dir = resolve(checksDir, fixture.dir)
-  rmSync(join(dir, ".emailfn"), { recursive: true, force: true })
+function launch(name: string) {
+  return `<p>${name}|${HOME}|none|1.5|0</p>`
+}
 
-  const adapter = getAdapter(fixture.adapter)
-  const result = await adapter.render(dir, "welcome", {
-    name: " carlo ",
-    count: 3,
-    subscribed: true,
+function expectEqual(actual: string, expected: string) {
+  if (actual !== expected) throw new Error(`expected ${expected}\n     got ${actual}`)
+}
+
+function isInstalled(command: string[]) {
+  if (!Bun.which(command[0])) return false
+  // macOS has java and javac stubs on PATH that fail until a JDK is installed.
+  return Bun.spawnSync(command, { stdout: "ignore", stderr: "ignore" }).success
+}
+
+const requested = process.argv.slice(2) as AdapterName[]
+const names = requested.length > 0 ? requested : (Object.keys(toolchains) as AdapterName[])
+
+const results = await Promise.all(
+  names.map(async (name) => {
+    if (!isInstalled(toolchains[name].command)) {
+      console.log(`SKIP ${name}: ${toolchains[name].command[0]} not found`)
+      return true
+    }
+    const harness = join(import.meta.dir, toolchains[name].dir, ".emailfn")
+    const startedAt = performance.now()
+    try {
+      rmSync(harness, { recursive: true, force: true })
+      await checkAdapter(name)
+      console.log(`PASS ${name} (${((performance.now() - startedAt) / 1000).toFixed(1)}s)`)
+      return true
+    } catch (error) {
+      console.error(`FAIL ${name}: ${error instanceof Error ? error.message : error}`)
+      return false
+    } finally {
+      rmSync(harness, { recursive: true, force: true })
+    }
   })
-  rmSync(join(dir, ".emailfn"), { recursive: true, force: true })
+)
 
-  if (result.html !== fixture.expected) {
-    throw new Error(`${fixture.adapter}: expected ${fixture.expected}, got ${result.html}`)
-  }
-
-  console.log(`PASS ${fixture.adapter}`)
-}
-
-function commandExists(command: string) {
-  const path = process.env.PATH ?? ""
-  const extensions = process.platform === "win32" ? [".exe", ".cmd", ".bat", ""] : [""]
-  return path
-    .split(":")
-    .some((dir) => extensions.some((ext) => existsSync(join(dir, command + ext))))
-}
+if (results.includes(false)) process.exit(1)

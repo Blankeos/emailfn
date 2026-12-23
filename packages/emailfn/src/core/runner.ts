@@ -31,19 +31,23 @@ export function listTemplateKeys(dir: string, adapter: EmailAdapter): string[] {
 }
 
 /**
- * Seed values for a param schema, mirroring the viewer's initial inputs:
- * `@example`, then `@default`, then a type-appropriate empty value.
+ * Seed values for a param schema, mirroring the viewer's initial inputs: `@example`, then
+ * `@default`, then the first allowed option or an empty value of the right type. Optional params
+ * without either are left out, so the template's own fallback is what gets rendered.
  */
 export function initialParamValues(schema: ParamsSchema): Record<string, unknown> {
   const values: Record<string, unknown> = {}
 
   for (const [name, def] of Object.entries(schema)) {
-    values[name] =
-      def.example ?? def.default ?? (def.type === "string" ? "" : def.type === "number" ? 0 : false)
+    const seed = def.example ?? def.default
+    if (seed !== undefined) values[name] = seed
+    else if (!def.optional) values[name] = def.options?.[0] ?? EMPTY_VALUES[def.type]
   }
 
   return values
 }
+
+const EMPTY_VALUES = { string: "", number: 0, boolean: false }
 
 /** Fill params with schema defaults, leaving template resolution to the adapter. */
 export async function getParamsWithDefaults(

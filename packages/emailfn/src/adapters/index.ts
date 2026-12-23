@@ -1,4 +1,3 @@
-import { getEmailFiles, hasRenderFunction } from "../core/fileTree"
 import type { AdapterName, EmailAdapter } from "../types"
 import { csharpAdapter } from "./csharp/index"
 import { dartAdapter } from "./dart/index"
@@ -29,11 +28,12 @@ export function getAdapter(name: string): EmailAdapter {
   )
 }
 
-export function detectAdapter(dir: string): EmailAdapter | null {
-  const matches = Object.values(adapters).filter((adapter) => {
-    const filter = adapter.name === "ts" ? undefined : hasRenderFunction
-    return getEmailFiles(dir, adapter.extensions, filter).length > 0
-  })
+/** Every adapter that has templates in `dir`. */
+export function detectAdapters(dir: string): EmailAdapter[] {
+  return Object.values(adapters).filter((adapter) => adapter.scan(dir).length > 0)
+}
 
+export function detectAdapter(dir: string): EmailAdapter | null {
+  const matches = detectAdapters(dir)
   return matches.length === 1 ? matches[0] : null
 }

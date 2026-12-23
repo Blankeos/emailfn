@@ -1,25 +1,16 @@
-import { readdirSync } from "node:fs"
-import { extname, join } from "node:path"
+import { mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
 import {
   absolutePath,
-  jsString,
+  asciiJson,
+  harnessDir,
   safeModuleName,
   templateNameFromPath,
-  writeHarness,
+  templateSlug,
 } from "../harness"
+import { collectSources, hasNoRenderArgs } from "../sources"
 import { extractRustParams } from "./params"
-
-function rustString(value: string) {
-  return JSON.stringify(value)
-}
-
-function rootRustFiles(dir: string) {
-  return readdirSync(dir)
-    .filter((item) => extname(item) === ".rs")
-    .sort()
-    .map((item) => ({ name: templateNameFromPath(item), path: join(dir, item) }))
-}
 
 export const rustAdapter = createGeneratedHarnessAdapter({
   language: "rust",
@@ -28,56 +19,70 @@ export const rustAdapter = createGeneratedHarnessAdapter({
   serializeRenders: true,
 
   buildHarness(dir, emailPath, params) {
-    const files = rootRustFiles(dir)
-    const selected = templateNameFromPath(emailPath)
-    const manifestPath = absolutePath(
-      writeHarness(
-        dir,
-        "rust",
-        "Cargo.toml",
-        `[package]
-name = "emailfn_generated"
+    const moduleName = (path: string) => safeModuleName(templateNameFromPath(path))
+    const sources = collectSources(dir, emailPath, {
+      extension: ".rs",
+      declares: (file) => [moduleName(file.path)],
+    })
+    const template = moduleName(emailPath)
+    const noArgs = hasNoRenderArgs(sources[0].source, "render")
+    const name = templateSlug(dir, emailPath).toLowerCase()
+    const crateDir = harnessDir(dir, "rust", name)
+    mkdirSync(join(crateDir, "src"), { recursive: true })
+
+    writeFileSync(
+      join(crateDir, "Cargo.toml"),
+      `[package]
+name = "emailfn_${name}"
 version = "0.0.0"
 edition = "2021"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[workspace]
 `
-      )
     )
-
-    const modules = files
-      .map((file) => {
-        const modName = safeModuleName(file.name)
-        const visibility = file.name === selected ? "" : "pub "
-        return `#[path = ${rustString(absolutePath(file.path))}]\n${visibility}mod ${modName};`
-      })
+    const modules = sources
+      .map(
+        (file) =>
+          `#[path = ${JSON.stringify(absolutePath(file.path))}]\npub mod ${moduleName(file.path)};`
+      )
       .join("\n")
-
-    const selectedMod = safeModuleName(selected)
-    writeHarness(
-      dir,
-      "rust",
-      "src/main.rs",
-      `use std::io::{self, Read};
+    writeFileSync(
+      join(crateDir, "src", "main.rs"),
+      `#![allow(warnings)]
+use std::io::{self, Read};
 
 ${modules}
 
 fn main() {
     let mut input = String::new();
     io::stdin().read_to_string(&mut input).unwrap();
-    let props: ${selectedMod}::Props = serde_json::from_str(&input).unwrap();
-    let html = ${selectedMod}::render(props);
-    println!("{}", serde_json::json!({ "html": html }));
+${
+  noArgs
+    ? `    let html: String = ${template}::render().into();`
+    : `    let props: ${template}::Props = serde_json::from_str(&input).unwrap_or_else(|error| {
+        eprintln!("Could not read the variables into Props: {error}");
+        std::process::exit(1);
+    });
+    let html: String = ${template}::render(props).into();`
+}
+    println!("\\n{}", serde_json::json!({ "html": html }));
 }
 `
     )
 
     return {
-      command: ["cargo", "run", "--quiet", "--manifest-path", manifestPath],
+      command: ["cargo", "run", "--quiet", "--manifest-path", join(crateDir, "Cargo.toml")],
       cwd: dir,
-      stdin: jsString(params),
+      stdin: asciiJson(params),
+      // One target directory for all templates, so dependencies compile once.
+      env: { CARGO_TARGET_DIR: join(harnessDir(dir, "rust", "target")) },
+      timeoutMs: 300_000,
+      formatError: (output) =>
+        output.replace(/\nnote: run with `RUST_BACKTRACE=1`[^\n]*/g, "").replace(/^\s*\n/, ""),
     }
   },
 })

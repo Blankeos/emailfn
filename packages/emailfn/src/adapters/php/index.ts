@@ -1,7 +1,8 @@
-import { writeFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { createGeneratedHarnessAdapter } from "../generated"
-import { cleanupDir, createHarnessRunDir, jsString, posixRelative } from "../harness"
+import { absolutePath, asciiJson, cleanupDir, createHarnessRunDir, singleQuoted } from "../harness"
+import { hasNoRenderArgs } from "../sources"
 import { extractPhpParams } from "./params"
 
 export const phpAdapter = createGeneratedHarnessAdapter({
@@ -11,29 +12,46 @@ export const phpAdapter = createGeneratedHarnessAdapter({
 
   async buildHarness(dir, emailPath, params) {
     const harnessDir = createHarnessRunDir(dir, "php")
-    const schema = await extractPhpParams(emailPath)
-    const args = Object.keys(schema)
-      .map(
-        (name) =>
-          `${name}: ($props[${jsString(name)}] ?? throw new InvalidArgumentException(${jsString(`Missing param: ${name}`)}))`
-      )
-      .join(", ")
-    const renderCall = Object.keys(schema).length > 0 ? `render(${args})` : "render($props)"
+    const names = Object.keys(await extractPhpParams(emailPath))
+    const takesProps =
+      names.length === 0 &&
+      /\bfunction\s+render\s*\(\s*(?:array\s+)?\$props\b/.test(readFileSync(emailPath, "utf8"))
+    const renderArgs = hasNoRenderArgs(readFileSync(emailPath, "utf8"), "render")
+      ? ""
+      : takesProps
+        ? "$props"
+        : // Only pass known params, by name, so PHP applies its own defaults to the rest.
+          `...array_intersect_key($props, array_flip([${names.map(singleQuoted).join(", ")}]))`
     const harnessPath = join(harnessDir, "main.php")
+    // The path has to be absolute: PHP resolves `./` and `../` from the working directory.
     writeFileSync(
       harnessPath,
       `<?php
-require ${jsString(posixRelative(harnessDir, emailPath))};
-$props = json_decode(stream_get_contents(STDIN), true) ?: [];
-$html = ${renderCall};
-echo json_encode(['html' => $html]);
+$props = array_filter(json_decode(stream_get_contents(STDIN), true) ?: [], fn($value) => $value !== null);
+require ${singleQuoted(absolutePath(emailPath))};
+$html = render(${renderArgs});
+echo "\\n", json_encode(['html' => $html], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
 `
     )
 
     return {
-      command: ["php", harnessPath],
+      command: [
+        "php",
+        "-d",
+        "display_errors=stderr",
+        "-d",
+        "html_errors=0",
+        "-d",
+        "log_errors=0",
+        harnessPath,
+      ],
       cwd: dir,
-      stdin: jsString(params),
+      stdin: asciiJson(params),
+      formatError: (output) =>
+        output
+          .replace(/^PHP /gm, "")
+          .replace(/\nStack trace:[\s\S]*$/, "")
+          .replace(/^Fatal error: Uncaught /m, ""),
       cleanup: () => cleanupDir(harnessDir),
     }
   },

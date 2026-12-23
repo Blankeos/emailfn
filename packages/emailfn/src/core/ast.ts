@@ -1,8 +1,18 @@
 import { readFileSync } from "node:fs"
-import { createRequire } from "node:module"
+import { resolve } from "node:path"
+// Imported as files so `bun build --compile` embeds them in the standalone binary.
+import dartGrammar from "@winci/tree-sitter-dart/tree-sitter-dart.wasm" with { type: "file" }
+import csharpGrammar from "tree-sitter-c-sharp/tree-sitter-c_sharp.wasm" with { type: "file" }
+import goGrammar from "tree-sitter-go/tree-sitter-go.wasm" with { type: "file" }
+import javaGrammar from "tree-sitter-java/tree-sitter-java.wasm" with { type: "file" }
+import phpGrammar from "tree-sitter-php/tree-sitter-php.wasm" with { type: "file" }
+import pythonGrammar from "tree-sitter-python/tree-sitter-python.wasm" with { type: "file" }
+import rubyGrammar from "tree-sitter-ruby/tree-sitter-ruby.wasm" with { type: "file" }
+import rustGrammar from "tree-sitter-rust/tree-sitter-rust.wasm" with { type: "file" }
 import { Language, Parser, type Node as SyntaxNode } from "web-tree-sitter"
-
-const require = createRequire(import.meta.url)
+import parserRuntime from "web-tree-sitter/web-tree-sitter.wasm" with { type: "file" }
+import type { ParamDef } from "../types"
+import { parseDefaultValue } from "./params"
 
 export type AstLanguage = "csharp" | "dart" | "go" | "java" | "php" | "python" | "ruby" | "rust"
 
@@ -11,15 +21,20 @@ type ParsedSource = {
   root: SyntaxNode
 }
 
-const wasmByLanguage: Record<AstLanguage, string> = {
-  dart: "@winci/tree-sitter-dart/tree-sitter-dart.wasm",
-  csharp: "tree-sitter-c-sharp/tree-sitter-c_sharp.wasm",
-  go: "tree-sitter-go/tree-sitter-go.wasm",
-  java: "tree-sitter-java/tree-sitter-java.wasm",
-  php: "tree-sitter-php/tree-sitter-php.wasm",
-  python: "tree-sitter-python/tree-sitter-python.wasm",
-  ruby: "tree-sitter-ruby/tree-sitter-ruby.wasm",
-  rust: "tree-sitter-rust/tree-sitter-rust.wasm",
+const grammars: Record<AstLanguage, string> = {
+  csharp: csharpGrammar,
+  dart: dartGrammar,
+  go: goGrammar,
+  java: javaGrammar,
+  php: phpGrammar,
+  python: pythonGrammar,
+  ruby: rubyGrammar,
+  rust: rustGrammar,
+}
+
+function readWasm(path: string) {
+  // Relative to this module when running from source, absolute inside the compiled binary.
+  return readFileSync(resolve(import.meta.dir, path))
 }
 
 let initPromise: Promise<void> | null = null
@@ -27,7 +42,7 @@ const languagePromises = new Map<AstLanguage, Promise<Language>>()
 
 async function initParserRuntime() {
   initPromise ??= Parser.init({
-    locateFile: () => require.resolve("web-tree-sitter/web-tree-sitter.wasm"),
+    wasmBinary: readWasm(parserRuntime),
   })
   await initPromise
 }
@@ -37,7 +52,7 @@ async function loadLanguage(language: AstLanguage) {
   if (!promise) {
     promise = (async () => {
       await initParserRuntime()
-      return Language.load(require.resolve(wasmByLanguage[language]))
+      return Language.load(readWasm(grammars[language]))
     })()
     languagePromises.set(language, promise)
   }
@@ -130,7 +145,23 @@ export function splitTopLevel(value: string, delimiter = ",") {
 }
 
 export function extractDocTag(docs: string, tag: "default" | "example") {
-  return docs.match(new RegExp(`@${tag}\\s+([^\\n]+)`))?.[1]?.trim()
+  return docs
+    .match(new RegExp(`@${tag}[ \\t]+(.+?)(?=[ \\t]+@(?:default|example)\\b|$)`, "m"))?.[1]
+    ?.trim()
+}
+
+/** Read `@default`, `@example` and the leading help text from a doc comment onto a param. */
+export function applyDocs(def: ParamDef, docs: string) {
+  const example = parseDefaultValue(extractDocTag(docs, "example") ?? "", def.type)
+  if (example !== undefined) def.example = example
+  const fallback = parseDefaultValue(extractDocTag(docs, "default") ?? "", def.type)
+  if (fallback !== undefined) def.default = fallback
+  const description = docs
+    .split(/(?:^|\s)@\w+/)[0]
+    .replace(/<\/?summary>/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+  if (description) def.description = description
 }
 
 export function commentsBefore(source: string, node: SyntaxNode) {

@@ -23,7 +23,7 @@ export function normalizeTemplateKey(template: string) {
   return template.trim().replace(/\\/g, "/").replace(/^\/+/, "")
 }
 
-function isInsideDir(dir: string, target: string) {
+export function isInsideDir(dir: string, target: string) {
   const rel = relative(dir, target)
   return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)
 }
@@ -155,11 +155,20 @@ function findLegacyByBasename(
   return null
 }
 
+const RENDER_FUNCTION = new RegExp(
+  [
+    // Python, Ruby, PHP and Rust: `def render`, `function render`, `pub fn render`
+    String.raw`^\s*(?:pub\s+)?(?:async\s+)?(?:function|def|fn)\s+render\b`,
+    // Go: `func RenderWelcome`
+    String.raw`^func\s+Render\w*\s*\(`,
+    // Java, C# and Dart: `static String render(`, `string Render(`, `Future<String> render(`
+    String.raw`\b[Ss]tring>?\s+[Rr]ender\s*\(`,
+  ].join("|"),
+  "m"
+)
+
 export function hasRenderFunction(path: string): boolean {
-  const source = readFileSync(path, "utf8")
-  return /(?:^|\n)\s*(?:export\s+)?(?:pub\s+)?(?:public\s+)?(?:static\s+)?(?:async\s+)?(?:function\s+render\b|def\s+render\b|String\s+render\b|string\s+Render\b|String\s+Render\b|fn\s+render\b|func\s+Render\w*\b)/.test(
-    source
-  )
+  return RENDER_FUNCTION.test(readFileSync(path, "utf8"))
 }
 
 /** Convert a FileNode path (`/marketing/launch`) into the API template key. */
