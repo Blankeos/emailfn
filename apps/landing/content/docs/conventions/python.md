@@ -8,9 +8,10 @@ description: How emailfn reads Python params, examples, and defaults.
 Use typed arguments on `render`. Keyword-only arguments after `*` and `emailfn` comments are both supported.
 
 ```py
-# emailfn: name @example "Friend"
-def render(name: str, *, new_user: bool = False):
-    return f"<h1>Hello {name}</h1>"
+# emailfn: name @example "Ada"
+def render(name: str, new_user: bool = True):
+    greeting = "Welcome" if new_user else "Welcome back"
+    return f"<h1>{greeting}, {name}</h1>"
 ```
 
 ## Examples
@@ -33,5 +34,7 @@ def render(new_user: bool = False, note: str = "Hi, there"):
 ```
 
 Supported types: `str`, `int`, `float`, `bool`.
+
+`render` can be `async`. Defaults that are not plain values (`BASE_URL`, `None`) are left to Python: the variable starts as "Not set" and your default runs.
 
 Existing `render(props)` templates can render, but variables are not inferred.

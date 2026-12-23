@@ -8,13 +8,19 @@ description: How emailfn reads Go params, examples, and defaults.
 Define a typed props struct and pass it to `Render<Name>`.
 
 ```go
+package emails
+
 type WelcomeProps struct {
-	Name    string `json:"name" example:"Friend"`
-	NewUser bool   `json:"newUser" default:"false"`
+	Name    string `json:"name" example:"Ada"`
+	NewUser bool   `json:"newUser" default:"true"`
 }
 
 func RenderWelcome(props WelcomeProps) (string, error) {
-	return "<h1>Hello " + props.Name + "</h1>", nil
+	greeting := "Welcome back"
+	if props.NewUser {
+		greeting = "Welcome"
+	}
+	return "<h1>" + greeting + ", " + props.Name + "</h1>", nil
 }
 ```
 
@@ -35,3 +41,9 @@ NewUser bool `json:"newUser" default:"false"`
 ```
 
 Supported types: `string`, numeric primitives, `bool`.
+
+## Helpers and imports
+
+The function name follows the file name: `marketing/order_receipt.go` needs `RenderOrderReceipt`. It may return `string` or `(string, error)`, and may take no props at all.
+
+If your templates live inside a Go module, they render in that module, so its packages and dependencies are available. Without a `go.mod`, only the standard library is.

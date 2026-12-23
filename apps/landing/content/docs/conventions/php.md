@@ -9,9 +9,10 @@ Use a top-level `render` function with typed parameters.
 
 ```php
 <?php
-# emailfn: name @example "Friend"
-function render(string $name, bool $newUser = false): string {
-  return "<h1>Hello " . $name . "</h1>";
+# emailfn: name @example "Ada"
+function render(string $name, bool $newUser = true): string {
+  $greeting = $newUser ? "Welcome" : "Welcome back";
+  return "<h1>$greeting, $name</h1>";
 }
 ```
 
@@ -38,5 +39,7 @@ function render(string $name, string $label, bool $newUser = false): string {
 ```
 
 Nullable type hints like `?string` map to their underlying type. Supported types: `string`, `int`, `float`, `bool`.
+
+Constants and `null` defaults are left to PHP: the variable starts as "Not set" and your default runs.
 
 Existing `render($props)` templates can render, but variables are not inferred.

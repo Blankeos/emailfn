@@ -10,19 +10,19 @@ Use a template class named after the file, a nested `Props` class, and a static 
 ```java
 class Welcome {
   static class Props {
-    /** @example "Friend" */
+    /** @example "Ada" */
     public String name;
-
-    public boolean newUser = false;
+    public boolean newUser = true;
   }
 
   static String render(Props props) {
-    return "<h1>Hello " + props.name + "</h1>";
+    String greeting = props.newUser ? "Welcome" : "Welcome back";
+    return "<h1>" + greeting + ", " + props.name + "</h1>";
   }
 }
 ```
 
-For `welcome.java`, emailfn calls `Welcome.render(props)`.
+For `welcome.java`, emailfn calls `Welcome.render(props)`. A `package` line and a `record Props(...)` work too.
 
 ## Examples
 

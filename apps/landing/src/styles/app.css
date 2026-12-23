@@ -7,6 +7,9 @@
 @import "../gittydocs/styles/themes/ocean.css";
 @import "../gittydocs/styles/themes/sand.css";
 
+/* The theme toggle sets `.dark`, so `dark:` has to follow it and not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* HTML Defaults */
 body {
   font-family: var(--font-sans);

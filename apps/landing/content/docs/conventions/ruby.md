@@ -8,9 +8,10 @@ description: How emailfn reads Ruby params, examples, and defaults.
 Use keyword arguments on `render`.
 
 ```rb
-# emailfn: name @example "Friend"
-def render(name:, new_user: false)
-  "<h1>Hello #{name}</h1>"
+# emailfn: name @example "Ada"
+def render(name:, new_user: true)
+  greeting = new_user ? "Welcome" : "Welcome back"
+  "<h1>#{greeting}, #{name}</h1>"
 end
 ```
 
@@ -36,5 +37,7 @@ end
 ```
 
 String, number, and boolean defaults are supported.
+
+Defaults that are not plain values (`BASE_URL`, `nil`) are left to Ruby: the variable starts as "Not set" and your default runs.
 
 Existing `render(props)` templates can render, but variables are not inferred.

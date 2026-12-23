@@ -39,17 +39,17 @@ export function SiteNav() {
           emailfn
         </a>
 
-        <nav class="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Main" class="flex items-center gap-4 sm:gap-5">
           <a href={withBasePath("/templates")} class={navLinkClass("/templates")}>
             Templates
           </a>
           <a
             href={withBasePath("/overview/introduction")}
-            class={cn(navLinkClass("/overview/introduction"), "hidden sm:inline-flex")}
+            class={navLinkClass("/overview/introduction")}
           >
             Docs
           </a>
-          <Button variant="ghost" size="icon" class="ml-1 h-9 w-9" onClick={toggleTheme}>
+          <Button variant="ghost" size="icon" class="-mr-2 h-9 w-9" onClick={toggleTheme}>
             <Show when={inferredTheme() === "dark"} fallback={<IconSun class="h-[1.15rem] w-[1.15rem]" />}>
               <IconMoon class="h-[1.15rem] w-[1.15rem]" />
             </Show>

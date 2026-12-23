@@ -6,6 +6,7 @@ import rehypeSlug from "rehype-slug"
 import remarkGfm from "remark-gfm"
 import remarkGithubBlockquoteAlert from "remark-github-blockquote-alert"
 import remarkMath from "remark-math"
+import { codeToHtml } from "shiki"
 import { defineConfig, s } from "velite"
 
 export default defineConfig({
@@ -50,6 +51,20 @@ export default defineConfig({
             slugAsParams: data.slug.split("/").slice(1).join("/"),
           }
         }),
+    },
+    // The first code block of each convention page, highlighted at build time for the landing page.
+    // `_checks/smoke-language-adapters.ts` renders the same blocks, so they are known to work.
+    languageExamples: {
+      name: "LanguageExample",
+      pattern: "docs/conventions/!(index).md",
+      schema: s.object({ slug: s.path(), raw: s.raw() }).transform(async ({ slug, raw }) => {
+        const [, lang, code] = raw.match(/```(\w+)\n([\s\S]*?)\n```/) ?? []
+        if (!lang || !code) throw new Error(`${slug} needs a code block`)
+        return {
+          language: slug.replace(/^.*\//, ""),
+          html: await codeToHtml(code, { lang, theme: "one-dark-pro" }),
+        }
+      }),
     },
     templates: {
       name: "Templates",

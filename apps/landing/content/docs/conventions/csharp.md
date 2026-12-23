@@ -9,20 +9,20 @@ Use a props class named `<Template>Props` and a template class with a static `Re
 
 ```csharp
 public class WelcomeProps {
-  /// @example "Friend"
+  /// @example "Ada"
   public string Name { get; set; } = null!;
-
-  public bool NewUser { get; set; } = false;
+  public bool NewUser { get; set; } = true;
 }
 
 public class Welcome {
   public static string Render(WelcomeProps props) {
-    return $"<h1>Hello {props.Name}</h1>";
+    var greeting = props.NewUser ? "Welcome" : "Welcome back";
+    return $"<h1>{greeting}, {props.Name}</h1>";
   }
 }
 ```
 
-For `welcome.cs`, emailfn calls `Welcome.Render(props)`.
+For `welcome.cs`, emailfn calls `Welcome.Render(props)`. Namespaces and `record` props work too.
 
 ## Examples
 
@@ -45,6 +45,6 @@ public string Label = "a;b";
 public int? Retries;
 ```
 
-Both properties and fields are read, including multiple fields in one declaration (`public string First = "one", Second = "two";`). Nullable value types like `int?` map to their underlying type. Expression-bodied properties (`public string Label => "computed";`) are listed without a default.
+Both properties and fields are read, including multiple fields in one declaration (`public string First = "one", Second = "two";`). Nullable value types like `int?` map to their underlying type. Computed properties (`public string Label => "computed";`) cannot be set, so they are not listed.
 
 Supported types: `string`, numeric primitives, `bool`.

@@ -35,7 +35,6 @@ useMetadata.setGlobalDefaults({
   otherJSX: () => (
     <>
       <script innerHTML={themeInitScript} />
-      <script src="https://tweakcn.com/live-preview.min.js"></script>
       {faviconHref ? <link rel="icon" href={faviconHref} /> : null}
       {themeCssHref ? <link rel="stylesheet" href={withBasePath(themeCssHref)} /> : null}
     </>

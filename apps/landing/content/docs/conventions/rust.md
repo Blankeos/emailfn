@@ -12,15 +12,15 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Props {
-    /// @example "Friend"
+    /// @example "Ada"
     pub name: String,
-
-    /// @default false
+    /// @default true
     pub new_user: bool,
 }
 
 pub fn render(props: Props) -> String {
-    format!("<h1>Hello {}</h1>", props.name)
+    let greeting = if props.new_user { "Welcome" } else { "Welcome back" };
+    format!("<h1>{greeting}, {}</h1>", props.name)
 }
 ```
 
@@ -43,4 +43,6 @@ Use `@default` only for values emailfn should merge into JSON before deserializi
 pub new_user: bool,
 ```
 
-Supported types: `String`, numeric primitives, `bool`. Param names come from the Rust field names, so keep any `#[serde(rename = "…")]` value matching the field name (or omit the rename) so the generated harness can deserialize the params JSON.
+Supported types: `String`, numeric primitives, `bool`, and `Option<T>` of those. An `Option` field starts as "Not set". `#[serde(rename = "…")]` and `#[serde(rename_all = "…")]` are respected, so the Variables panel shows the JSON names.
+
+Templates can use the standard library, `serde`, and `serde_json`. Other crates are not available during preview.

@@ -26,11 +26,16 @@ newUser: boolean // optional at render time
 
 ## Shared rules
 
-- Use one render entrypoint per template.
-- Keep preview params in the typed props shape or render signature.
-- Supported variable types: `string`, `number`, `boolean`.
-- `emailfn` parses conventions per adapter; the core only asks the adapter for a JS schema.
-- `emailfn check` renders each template once using the same `@example`/`@default` seeds, so broken or invalid templates fail fast.
+- Use one render function per template file. It may take no props.
+- Supported variable types are `string`, `number`, and `boolean`. Lists and objects are left out of the Variables panel, so give them a default in the template if you want it to render in preview.
+- Optional fields, and defaults only the language can work out (a constant, `null`), start as "Not set" and are not passed to your function.
+- In TypeScript, Go, Rust, Dart, Java, and C#, the first line of a field's doc comment appears under its input.
+
+## Folders and helpers
+
+Templates can be nested. `marketing/launch.py` becomes `marketing/launch`.
+
+Files and folders starting with `_` are helpers: templates can use them, but they are not listed. This works in every language, and one broken template does not stop the others from rendering.
 
 ## Languages
 

@@ -9,19 +9,16 @@ Define a `Props` class and render with `Props`.
 
 ```dart
 class Props {
-  /// @example "Friend"
+  /// @example "Ada"
   final String name;
-
   final bool newUser;
 
-  const Props({
-    required this.name,
-    this.newUser = false,
-  });
+  const Props({required this.name, this.newUser = true});
 }
 
 String render(Props props) {
-  return '<h1>Hello ${props.name}</h1>';
+  final greeting = props.newUser ? 'Welcome' : 'Welcome back';
+  return '<h1>$greeting, ${props.name}</h1>';
 }
 ```
 

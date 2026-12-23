@@ -5,19 +5,19 @@ description: How emailfn reads TypeScript params, examples, and defaults.
 
 ## Shape
 
-Export a `type` alias ending in `Props` (not an `interface`) with top-level properties, then pass it to the default render function.
+Export a default function that takes one typed props object. A `type`, an `interface`, or an inline object type all work, as long as it lives in the same file.
 
 ```ts
 export type WelcomeProps = {
-  /** @example "Friend" */
+  /** @example "Ada" */
   name: string
-
-  /** @default false */
+  /** @default true */
   newUser: boolean
 }
 
-export default function render(params: WelcomeProps) {
-  return `<h1>Hello ${params.name}</h1>`
+export default function render({ name, newUser }: WelcomeProps) {
+  const greeting = newUser ? "Welcome" : "Welcome back"
+  return `<h1>${greeting}, ${name}</h1>`
 }
 ```
 
@@ -53,7 +53,7 @@ The first line of a JSDoc block is shown under the input in the Variables panel.
 actionUrl: string
 ```
 
-Mark a field optional in the type (`note?: string`) to show an `optional` hint.
+Mark a field optional (`note?: string`) and it starts as "Not set", so you can preview the email both with and without it.
 
 ## Shared partials and helpers
 
@@ -77,7 +77,13 @@ enabled?: boolean | undefined
 label: (string | null)
 ```
 
-These map to `number`, `boolean`, and `string` controls. Mixed unions (`number | string`) and string literal unions (`"card" | "plain"`) fall back to `string`.
+These map to `number`, `boolean`, and `string` controls. Mixed unions (`number | string`) fall back to `string`.
+
+Literal unions become a dropdown:
+
+```ts
+plan: "free" | "pro" | "team"
+```
 
 Tags can be split across adjacent JSDoc blocks above one field:
 
