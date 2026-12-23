@@ -1,15 +1,17 @@
 #!/usr/bin/env bun
 
 import { existsSync } from "node:fs"
-import { resolve } from "node:path"
+import { relative, resolve } from "node:path"
 import commander from "commander"
-import { adapters, detectAdapter, getAdapter } from "./adapters/index"
+import { adapters, detectAdapters, getAdapter } from "./adapters/index"
 import { checkTemplates } from "./core/check"
 import { openBrowser } from "./core/openBrowser"
+import { createTemplateFromStarter, TemplateCreateError } from "./core/templates"
 import { startServer } from "./server"
 
 const { Command, InvalidOptionArgumentError, Option } = commander
 const version = "0.1.0"
+const DEFAULT_DIR = "./src/emails"
 const adapterNames = Object.keys(adapters)
 
 function parsePort(value: string) {
@@ -28,7 +30,20 @@ function fail(message: string): never {
 }
 
 function resolveAdapter(dir: string, name?: string) {
-  return name ? getAdapter(name) : (detectAdapter(dir) ?? getAdapter("ts"))
+  if (name) return getAdapter(name)
+  const found = detectAdapters(dir)
+  const adapter = found.length === 1 ? found[0] : getAdapter("ts")
+  if (found.length > 1) {
+    console.error(
+      `Found templates in several languages (${found.map((item) => item.name).join(", ")}). Using ${adapter.name}; pick another with --adapter.`
+    )
+  }
+  return adapter
+}
+
+function missingDirHint(dir: string) {
+  const flag = dir === DEFAULT_DIR ? "" : ` --dir ${dir}`
+  return `Run "emailfn init${flag}" to create it with a starter template, or point --dir at your templates.`
 }
 
 const program = new Command()
@@ -40,9 +55,35 @@ program
   .version(version, "-V, --version", "Print version")
 
 program
+  .command("init")
+  .description("Create a starter template")
+  .option("-d, --dir <dir>", "Directory for your email templates", DEFAULT_DIR)
+  .addOption(
+    new Option("-a, --adapter <adapter>", "Template language").choices(adapterNames).default("ts")
+  )
+  .action((options: { dir: string; adapter: string }) => {
+    try {
+      const adapter = getAdapter(options.adapter)
+      const { path } = createTemplateFromStarter(
+        resolve(options.dir),
+        "welcome",
+        "welcome",
+        adapter
+      )
+      const flag = options.dir === DEFAULT_DIR ? "" : ` --dir ${options.dir}`
+      console.log(
+        `Created ${relative(process.cwd(), path)}\nPreview it with: emailfn dev${flag} --open`
+      )
+    } catch (error) {
+      if (error instanceof TemplateCreateError) fail(error.message)
+      throw error
+    }
+  })
+
+program
   .command("dev")
   .description("Start the email preview server with live reload")
-  .option("-d, --dir <dir>", "Directory containing email templates", "./src/emails")
+  .option("-d, --dir <dir>", "Directory containing email templates", DEFAULT_DIR)
   .option("-p, --port <port>", "Port for the preview server", parsePort, 3333)
   .addOption(
     new Option(
@@ -55,9 +96,7 @@ program
     const dir = resolve(options.dir)
 
     if (!existsSync(dir)) {
-      fail(
-        `Directory does not exist: ${dir}\nCreate it or use --dir to point to your email templates.`
-      )
+      fail(`Directory does not exist: ${dir}\n${missingDirHint(options.dir)}`)
     }
 
     const adapter = resolveAdapter(dir, options.adapter)
@@ -85,7 +124,7 @@ program
 program
   .command("check")
   .description("Render every email template once and report failures")
-  .option("-d, --dir <dir>", "Directory containing email templates", "./src/emails")
+  .option("-d, --dir <dir>", "Directory containing email templates", DEFAULT_DIR)
   .addOption(
     new Option(
       "-a, --adapter <adapter>",
@@ -116,11 +155,15 @@ program
         process.exitCode = 1
         return
       }
-      fail(`${message}\nCreate it or use --dir to point to your email templates.`)
+      fail(`${message}\n${missingDirHint(options.dir)}`)
     }
 
     const adapter = resolveAdapter(dir, options.adapter)
+    // Templates may log while rendering. Keep that off stdout, which carries the report.
+    const print = console.log
+    console.log = console.info = console.debug = console.error
     const report = await checkTemplates(dir, adapter)
+    console.log = print
 
     if (options.json) {
       console.log(JSON.stringify(report, null, 2))
@@ -131,7 +174,8 @@ program
         if (result.ok) {
           console.log(`✓ ${result.template}`)
         } else {
-          console.log(`✗ ${result.template}  ${result.error}`)
+          const location = result.location ? ` (${result.location})` : ""
+          console.log(`✗ ${result.template}  ${result.error}${location}`)
         }
       }
       console.log("")

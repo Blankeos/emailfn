@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { getAdapter } from "../src/adapters/index"
+import { adapters, getAdapter } from "../src/adapters/index"
 import { tsAdapter } from "../src/adapters/ts/index"
 import { extractParams } from "../src/adapters/ts/params"
 import { findEmailFile, getEmailFiles } from "../src/core/fileTree"
@@ -15,7 +15,7 @@ import {
   listTemplateKeys,
   resolveTemplate,
 } from "../src/core/runner"
-import { serveStatic } from "../src/core/staticServe"
+import { serveEmbedded, serveStatic } from "../src/core/staticServe"
 import {
   createTemplateFromStarter,
   TemplateCreateError,
@@ -24,6 +24,7 @@ import {
 } from "../src/core/templates"
 import { isIgnoredWatchPath } from "../src/core/watch"
 import { type RunningServer, startServer } from "../src/server"
+import type { AdapterName } from "../src/types"
 
 const createdDirs: string[] = []
 
@@ -201,7 +202,12 @@ describe("template starters", () => {
     const adapter = getAdapter("ts")
 
     for (const starter of templateStarters) {
-      const created = createTemplateFromStarter(dir, `starters/${starter.id}`, starter.id)
+      const created = createTemplateFromStarter(
+        dir,
+        `starters/${starter.id}`,
+        starter.id,
+        tsAdapter
+      )
       const schema = await adapter.extractParams?.(created.path)
       expect(Object.keys(schema ?? {}).length).toBeGreaterThan(0)
 
@@ -217,9 +223,50 @@ describe("template starters", () => {
 
   test("refuses to overwrite existing templates", () => {
     const dir = tempDir()
-    createTemplateFromStarter(dir, "welcome", "blank")
-    expect(() => createTemplateFromStarter(dir, "welcome", "welcome")).toThrow(/already exists/)
+    createTemplateFromStarter(dir, "welcome", "blank", tsAdapter)
+    expect(() => createTemplateFromStarter(dir, "welcome", "welcome", tsAdapter)).toThrow(
+      /already exists/
+    )
     expect(readFileSync(join(dir, "welcome.ts"), "utf8")).toContain("HelloEmailProps")
+  })
+})
+
+describe("language starters", () => {
+  for (const name of Object.keys(adapters) as AdapterName[]) {
+    test(`${name} starter is a template with the documented params`, async () => {
+      const dir = tempDir()
+      const adapter = getAdapter(name)
+      const { path } = createTemplateFromStarter(dir, "marketing/order-shipped", "welcome", adapter)
+      expect(listTemplateKeys(dir, adapter)).toEqual(["marketing/order-shipped"])
+
+      const schema = Object.values((await adapter.extractParams?.(path)) ?? {})
+      expect(schema).toHaveLength(2)
+      expect(schema[0]).toMatchObject({ type: "string", example: "Ada" })
+      expect(schema[1]).toMatchObject({ type: "string", default: "https://example.com" })
+    })
+  }
+
+  test("rejects names that cannot become a class", () => {
+    expect(() =>
+      createTemplateFromStarter(tempDir(), "2fa", "welcome", getAdapter("java"))
+    ).toThrow("Start the file name with a letter")
+  })
+})
+
+describe("embedded viewer", () => {
+  const files = {
+    "index.html": Buffer.from("<html>").toString("base64"),
+    "assets/a.js": Buffer.from("1").toString("base64"),
+  }
+
+  test("serves files, falls back to the shell for routes, and 404s missing assets", async () => {
+    expect(await serveEmbedded(files, "/")?.text()).toBe("<html>")
+    expect(await serveEmbedded(files, "/some/route")?.text()).toBe("<html>")
+    expect(serveEmbedded(files, "/assets/a.js")?.headers.get("content-type")).toContain(
+      "javascript"
+    )
+    expect(serveEmbedded(files, "/assets/b.js")).toBeNull()
+    expect(serveEmbedded(files, "/constructor.js")).toBeNull()
   })
 })
 
@@ -484,6 +531,64 @@ export default function (params: TypedProps) { return \`<p>\${typeof params.valu
     } finally {
       socket.close()
     }
+  })
+
+  test("reloads when a helper imported from outside the template folder changes", async () => {
+    const outside = tempDir()
+    const helper = write(outside, "brand.ts", `export const brand = "one"`)
+    write(dir, "outside.ts", `import { brand } from "${helper}"\nexport default () => brand`)
+    const render = async () =>
+      (await fetch(`${base}/api/render?template=outside`).then((res) => res.json())).html
+    expect(await render()).toBe("one")
+    await Bun.sleep(300)
+
+    const socket = new WebSocket(`${base.replace("http", "ws")}/`)
+    try {
+      await new Promise((resolve) => {
+        socket.onopen = resolve
+      })
+      const reloaded = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("Timed out waiting for reload")), 3000)
+        socket.onmessage = () => {
+          clearTimeout(timer)
+          resolve(true)
+        }
+      })
+      writeFileSync(helper, `export const brand = "two"`)
+      await reloaded
+      expect(await render()).toBe("two")
+    } finally {
+      socket.close()
+    }
+  })
+
+  test("rejects writes and sockets from other websites", async () => {
+    const attack = await fetch(`${base}/api/create`, {
+      method: "POST",
+      headers: { Origin: "https://evil.example", "Content-Type": "text/plain" },
+      body: JSON.stringify({ name: "planted", starter: "blank" }),
+    })
+    expect(attack.status).toBe(403)
+    expect(existsSync(join(dir, "planted.ts"))).toBe(false)
+
+    const upgrade = await fetch(base, {
+      headers: { Origin: "null", Upgrade: "websocket", Connection: "Upgrade" },
+    })
+    expect(upgrade.status).toBe(403)
+
+    const own = await fetch(`${base}/api/render`, {
+      method: "POST",
+      headers: { Origin: base, "Content-Type": "application/json" },
+      body: JSON.stringify({ template: "outside" }),
+    })
+    expect(own.status).toBe(200)
+  })
+
+  test("render errors include the template line that threw", async () => {
+    write(dir, "throws.ts", `export default (p: any) => {\n  return p.items.map(String)\n}`)
+    const response = await fetch(`${base}/api/render?template=throws`)
+    expect(response.status).toBe(500)
+    expect((await response.json()).error).toMatch(/\n {2}at throws\.ts:2:\d+$/)
   })
 
   test("validates send-test input before contacting a mail service", async () => {

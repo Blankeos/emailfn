@@ -1,4 +1,5 @@
 import type { EmailAdapter } from "../types"
+import { errorLocation } from "./errors"
 import { initialParamValues, listTemplateKeys, resolveTemplate } from "./runner"
 
 export type CheckTemplateResult = {
@@ -6,6 +7,8 @@ export type CheckTemplateResult = {
   ok: boolean
   durationMs: number
   error?: string
+  /** Where the error was thrown, relative to the template dir, when known. */
+  location?: string
 }
 
 export type CheckReport = {
@@ -49,11 +52,7 @@ export async function checkTemplates(dir: string, adapter: EmailAdapter): Promis
 
       const schema = (await adapter.extractParams?.(resolved.path)) ?? {}
       const params = initialParamValues(schema)
-      const result = await adapter.render(dir, template, params)
-
-      if (typeof result?.html !== "string") {
-        throw new Error("Template render did not return HTML")
-      }
+      await adapter.render(dir, template, params)
 
       templates.push({
         template,
@@ -61,11 +60,13 @@ export async function checkTemplates(dir: string, adapter: EmailAdapter): Promis
         durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
       })
     } catch (error) {
+      const location = errorLocation(error, dir)
       templates.push({
         template,
         ok: false,
         durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
         error: conciseError(error),
+        ...(location ? { location } : {}),
       })
     }
   }

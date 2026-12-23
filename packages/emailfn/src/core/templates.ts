@@ -1,7 +1,11 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: generated template files contain TS template placeholders
-import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+
+import { mkdirSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
+import { pascalCase, templateNameFromPath } from "../adapters/harness"
+import type { EmailAdapter } from "../types"
 import { normalizeTemplateKey } from "./fileTree"
+import { languageStarter } from "./languageStarters"
 
 export const templateStarters = [
   {
@@ -41,8 +45,11 @@ export class TemplateCreateError extends Error {
 }
 
 /** Validate a user-entered template key such as `marketing/launch` or `welcome`. */
-export function validateTemplateName(input: string) {
-  const key = normalizeTemplateKey(input).replace(/\.ts$/i, "")
+export function validateTemplateName(input: string, extension = ".ts") {
+  const normalized = normalizeTemplateKey(input)
+  const key = normalized.toLowerCase().endsWith(extension)
+    ? normalized.slice(0, -extension.length)
+    : normalized
 
   if (!key) {
     throw new TemplateCreateError("Enter a template name")
@@ -122,7 +129,7 @@ function welcomeStarter() {
   return `export type WelcomeEmailProps = {
   /**
    * The recipient's first name.
-   * @example "Carlo"
+   * @example "Ada"
    */
   firstName: string
 
@@ -196,7 +203,7 @@ function resetPasswordStarter() {
   return `export type ResetPasswordEmailProps = {
   /**
    * The recipient's first name.
-   * @example "Carlo"
+   * @example "Ada"
    */
   firstName: string
 
@@ -230,7 +237,7 @@ function blankStarter() {
   return `export type HelloEmailProps = {
   /**
    * Who the email is for.
-   * @example "Carlo"
+   * @example "Ada"
    */
   name: string
 }
@@ -266,15 +273,32 @@ export function starterContent(id: string) {
   return starterBuilders[id]()
 }
 
-export function createTemplateFromStarter(dir: string, name: string, starter = "welcome") {
-  const key = validateTemplateName(name)
-  const content = starterContent(starter)
-  const root = resolve(dir)
-  const target = resolve(root, `${key}.ts`)
+/** Starters offered for an adapter. The first one is the default. */
+export function startersFor(adapter: EmailAdapter) {
+  return adapter.name === "ts" ? templateStarters : templateStarters.slice(0, 1)
+}
 
-  if (existsSync(target)) {
-    throw new TemplateCreateError(`Template "${key}" already exists`, 409, "TEMPLATE_EXISTS")
+export function createTemplateFromStarter(
+  dir: string,
+  name: string,
+  starter: string,
+  adapter: EmailAdapter
+) {
+  const extension = adapter.extensions[0]
+  const key = validateTemplateName(name, extension)
+  if (!startersFor(adapter).some((option) => option.id === starter)) {
+    throw new TemplateCreateError(`Unknown starter "${starter}"`)
   }
+  // Java and C# derive a class name from the file name.
+  if (
+    (adapter.name === "java" || adapter.name === "csharp") &&
+    /^\d/.test(pascalCase(templateNameFromPath(key)))
+  ) {
+    throw new TemplateCreateError("Start the file name with a letter")
+  }
+  const content =
+    adapter.name === "ts" ? starterContent(starter) : languageStarter(adapter.name, key)
+  const target = resolve(dir, `${key}${extension}`)
 
   mkdirSync(dirname(target), { recursive: true })
 

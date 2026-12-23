@@ -132,6 +132,8 @@ export default function (params: WelcomeProps) {
         fourth: { type: "string" },
         fifth: { type: "number" },
         sixth: { type: "boolean" },
+        seventh: { type: "string", options: ["card", "plain"] },
+        optional: { type: "string", optional: true },
       })
     ).toEqual({
       first: "Ada",
@@ -140,6 +142,7 @@ export default function (params: WelcomeProps) {
       fourth: "",
       fifth: 0,
       sixth: false,
+      seventh: "card",
     })
   })
 
@@ -243,6 +246,37 @@ describe("emailfn check CLI", () => {
     expect(report.summary).toEqual({ total: 2, passed: 1, failed: 1 })
     expect(report.templates).toHaveLength(2)
     expect(report.templates.find((entry: any) => entry.template === "bad").error).toBe("boom")
+  })
+
+  test("keeps template logs out of the JSON report and reports where errors come from", () => {
+    const dir = tempDir()
+    write(
+      dir,
+      "noisy.ts",
+      `export default () => {\n  console.log("debug")\n  throw new Error("boom")\n}`
+    )
+    const result = runCli(["check", "--dir", dir, "--json"], dir)
+    expect(result.stderr).toContain("debug")
+    expect(JSON.parse(result.stdout).templates[0]).toMatchObject({
+      error: "boom",
+      location: expect.stringMatching(/^noisy\.ts:3:/),
+    })
+  })
+
+  test("init creates a starter that check accepts, and never overwrites it", () => {
+    const dir = tempDir()
+    const missing = runCli(["dev"], dir)
+    expect(missing.code).toBe(1)
+    expect(missing.stderr).toContain('Run "emailfn init"')
+
+    const created = runCli(["init"], dir)
+    expect(created.code).toBe(0)
+    expect(created.stdout).toContain("Created src/emails/welcome.ts")
+    expect(runCli(["check"], dir).code).toBe(0)
+
+    const again = runCli(["init"], dir)
+    expect(again.code).toBe(1)
+    expect(again.stderr).toContain("already exists")
   })
 
   test("handles an empty directory with a clear message and exit 0", () => {

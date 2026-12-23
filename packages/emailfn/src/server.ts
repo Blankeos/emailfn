@@ -1,40 +1,29 @@
-import { existsSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { realpathSync } from "node:fs"
+import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import chokidar from "chokidar"
 import crossws from "crossws/adapters/bun"
 import nodemailer from "nodemailer"
-import { normalizeTemplateKey } from "./core/fileTree"
-import { isRecord, jsonResponse, methodNotAllowed, readJsonObject } from "./core/http"
+import { embeddedViewer } from "./core/embeddedViewer"
+import { describeError } from "./core/errors"
+import { isInsideDir, normalizeTemplateKey } from "./core/fileTree"
+import {
+  isCrossOrigin,
+  isRecord,
+  jsonResponse,
+  methodNotAllowed,
+  readJsonObject,
+} from "./core/http"
 import { parseQueryParamValue } from "./core/params"
 import { parseCreateInput, parseSendTestInput } from "./core/payloads"
 import { findTemplatePath, getParamsWithDefaults } from "./core/runner"
-import { serveStatic } from "./core/staticServe"
-import { createTemplateFromStarter, TemplateCreateError, templateStarters } from "./core/templates"
+import { serveEmbedded, serveStatic } from "./core/staticServe"
+import { createTemplateFromStarter, startersFor, TemplateCreateError } from "./core/templates"
 import { isIgnoredWatchPath } from "./core/watch"
 import type { EmailAdapter, ParamsSchema } from "./types"
 
-const clients = new Set<any>()
-
-function resolveViewerDistPath() {
-  const moduleDir = dirname(fileURLToPath(import.meta.url))
-  const candidates = [
-    // Running the compiled binary next to the built viewer dist.
-    join(dirname(process.execPath), "dist"),
-    // Running from source with `bun run src/cli.ts`.
-    join(dirname(moduleDir), "dist"),
-    // Running the compiled binary at `packages/emailfn/emailfn` from repo root.
-    join(process.cwd(), "packages/emailfn/dist"),
-    // Running from the package directory.
-    join(process.cwd(), "dist"),
-  ]
-
-  return candidates.find((path) => existsSync(join(path, "index.html"))) ?? candidates[0]
-}
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error)
-}
+/** The viewer built by Vite, next to `src/` in the repo and in the npm package. */
+const DEFAULT_VIEWER_DIST = resolve(dirname(fileURLToPath(import.meta.url)), "../dist")
 
 function escapeHtml(value: string) {
   return value
@@ -61,6 +50,7 @@ export async function startServer(
   adapter: EmailAdapter,
   options: StartServerOptions = {}
 ): Promise<RunningServer> {
+  const clients = new Set<any>()
   const ws = crossws({
     hooks: {
       open(peer) {
@@ -85,6 +75,8 @@ export async function startServer(
     reloadTimer = setTimeout(() => broadcast("reload"), 60)
   }
   const watcherRoot = resolve(dir)
+  const watcherRealRoot = realpathSync(dir)
+  const watchedOutside = new Set<string>()
   const onWatchEvent = (path: string) => {
     // Chokidar can emit events for the watched root itself when ignored dotfiles change.
     if (resolve(path) === watcherRoot || isIgnoredWatchPath(watcherRoot, path)) return
@@ -106,11 +98,25 @@ export async function startServer(
     }
   }
 
+  /** Render with defaults applied, then watch any imported files that live outside `dir`. */
+  async function renderTemplate(template: string, params: Record<string, unknown>) {
+    try {
+      const paramsWithDefaults = await getParamsWithDefaults(dir, adapter, template, params)
+      return await adapter.render(dir, template, paramsWithDefaults)
+    } finally {
+      for (const path of adapter.loadedFiles?.() ?? []) {
+        if (watchedOutside.has(path) || isInsideDir(watcherRealRoot, path)) continue
+        watchedOutside.add(path)
+        watcher.add(path)
+      }
+    }
+  }
+
   function findTemplate(template: string) {
     return findTemplatePath(dir, adapter, template)
   }
 
-  const viewerDistPath = options.viewerDistPath ?? resolveViewerDistPath()
+  const viewerDistPath = options.viewerDistPath ?? DEFAULT_VIEWER_DIST
 
   await new Promise<void>((resolveReady) => {
     watcher.once("ready", () => resolveReady())
@@ -121,6 +127,10 @@ export async function startServer(
     hostname: "127.0.0.1",
     websocket: ws.websocket,
     async fetch(req, server) {
+      if (isCrossOrigin(req)) {
+        return jsonResponse({ error: "Cross-origin requests are not allowed" }, 403)
+      }
+
       // Complete the WebSocket upgrade for live reload clients.
       if (req.headers.get("upgrade")?.toLowerCase() === "websocket") {
         return ws.handleUpgrade(req, server)
@@ -135,8 +145,8 @@ export async function startServer(
           return jsonResponse({
             adapter: adapter.name,
             extensions: adapter.extensions,
-            canCreateTemplates: adapter.name === "ts",
-            starters: templateStarters,
+            canCreateTemplates: true,
+            starters: startersFor(adapter),
           })
         }
 
@@ -167,7 +177,7 @@ export async function startServer(
             const schema: ParamsSchema = (await adapter.extractParams?.(emailPath)) ?? {}
             return jsonResponse(schema)
           } catch (e) {
-            return jsonResponse({ error: errorMessage(e) }, 500)
+            return jsonResponse({ error: describeError(e, dir) }, 500)
           }
         }
 
@@ -211,30 +221,19 @@ export async function startServer(
           }
 
           try {
-            const paramsWithDefaults = await getParamsWithDefaults(dir, adapter, template, params)
-            const result = await adapter.render(dir, template, paramsWithDefaults)
+            const result = await renderTemplate(template, params)
             return jsonResponse({
               html: result.html,
               contentType: result.contentType ?? "text/html",
             })
           } catch (e) {
-            return jsonResponse({ error: errorMessage(e) }, 500)
+            return jsonResponse({ error: describeError(e, dir) }, 500)
           }
         }
 
-        // API: create a new TypeScript template from a starter
+        // API: create a new template from a starter
         if (url.pathname === "/api/create") {
           if (req.method !== "POST") return methodNotAllowed(req.method, ["POST"])
-
-          if (adapter.name !== "ts") {
-            return jsonResponse(
-              {
-                error:
-                  "Creating templates from the viewer is only available for the TypeScript adapter.",
-              },
-              400
-            )
-          }
 
           const parsed = await readJsonObject(req)
           if (!parsed.ok) return parsed.response
@@ -242,13 +241,18 @@ export async function startServer(
           if (!input.ok) return jsonResponse({ error: input.error }, 400)
 
           try {
-            const created = createTemplateFromStarter(dir, input.value.name, input.value.starter)
+            const created = createTemplateFromStarter(
+              dir,
+              input.value.name,
+              input.value.starter,
+              adapter
+            )
             return jsonResponse({ template: created.template }, 201)
           } catch (e) {
             if (e instanceof TemplateCreateError) {
               return jsonResponse({ error: e.message, code: e.code }, e.status)
             }
-            return jsonResponse({ error: errorMessage(e) }, 500)
+            return jsonResponse({ error: describeError(e, dir) }, 500)
           }
         }
 
@@ -267,8 +271,7 @@ export async function startServer(
           }
 
           try {
-            const paramsWithDefaults = await getParamsWithDefaults(dir, adapter, template, params)
-            const result = await adapter.render(dir, template, paramsWithDefaults)
+            const result = await renderTemplate(template, params)
             const testAccount = await nodemailer.createTestAccount()
             const transporter = nodemailer.createTransport({
               host: testAccount.smtp.host,
@@ -296,7 +299,7 @@ export async function startServer(
               etherealUser: testAccount.user,
             })
           } catch (e) {
-            return jsonResponse({ error: errorMessage(e) }, 500)
+            return jsonResponse({ error: describeError(e, dir) }, 500)
           }
         }
 
@@ -329,14 +332,13 @@ export async function startServer(
             params[key] = parseQueryParamValue(value)
           }
 
-          const paramsWithDefaults = await getParamsWithDefaults(dir, adapter, filename, params)
-          const result = await adapter.render(dir, filename, paramsWithDefaults)
+          const result = await renderTemplate(filename, params)
           return new Response(result.html, {
             headers: { "Content-Type": result.contentType ?? "text/html" },
           })
         } catch (e) {
           return new Response(
-            `<pre style="font-family: ui-monospace, monospace; padding: 20px; white-space: pre-wrap;">Error: ${escapeHtml(errorMessage(e))}</pre>`,
+            `<pre style="font-family: ui-monospace, monospace; padding: 20px; white-space: pre-wrap;">Error: ${escapeHtml(describeError(e, dir))}</pre>`,
             {
               status: 500,
               headers: { "Content-Type": "text/html" },
@@ -346,8 +348,17 @@ export async function startServer(
       }
 
       // Serve static viewer files
-      const staticResult = serveStatic(viewerDistPath, url.pathname)
-      if (staticResult) return staticResult
+      const viewerFile =
+        serveStatic(viewerDistPath, url.pathname) ?? serveEmbedded(embeddedViewer, url.pathname)
+      if (viewerFile) return viewerFile
+      if (url.pathname === "/") {
+        return new Response(
+          "The viewer is not built yet. Run: bun run --filter emailfn build:vite",
+          {
+            status: 404,
+          }
+        )
+      }
 
       return new Response("Not found", { status: 404 })
     },

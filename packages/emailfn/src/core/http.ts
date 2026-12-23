@@ -41,3 +41,18 @@ export async function readJsonObject(req: Request): Promise<JsonObjectResult> {
 
   return { ok: true, body: raw }
 }
+
+/**
+ * Any website can send requests to localhost. Browsers attach the page's origin to writes and
+ * WebSocket upgrades, so reject the ones that did not come from the viewer itself.
+ */
+export function isCrossOrigin(req: Request) {
+  const origin = req.headers.get("origin")
+  if (!origin) return false
+  try {
+    return new URL(origin).host !== req.headers.get("host")
+  } catch {
+    // Sandboxed and file:// pages send `Origin: null`.
+    return true
+  }
+}
