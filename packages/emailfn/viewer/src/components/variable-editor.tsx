@@ -1,15 +1,10 @@
 import { createEffect, createSignal, For, Index, type JSX, on, Show, untrack } from "solid-js"
-import {
-  IconAdjustments,
-  IconChevronRight,
-  IconLoading,
-  IconPlus,
-  IconRotateCcw,
-  IconXSmall,
-} from "../assets/icons"
+import type { ViewerApi } from "../api"
+import { IconChevronRight, IconLoading, IconPlus, IconX } from "../assets/icons"
 import type { ListItemDef, ParamDef, ParamsSchema } from "../types"
 import { cn } from "../utils/cn"
-import { createMediaQuery } from "../utils/media-query"
+import { Button, IconButton } from "./button"
+import { FIELD_CLASS, LABEL_CLASS } from "./field"
 
 interface VariableEditorProps {
   /** Canonical template key, e.g. `welcome` or `marketing/launch`. */
@@ -19,14 +14,17 @@ interface VariableEditorProps {
   /** Bump to refetch the schema after a file reload while keeping edits to surviving fields. */
   refreshKey?: number
   onParamsChange: (params: Record<string, unknown>, templateName: string) => void
+  loadSchema: ViewerApi["params"]
+  /** Beside the preview on wide screens, below it on narrow ones. */
+  isWide: boolean
+  isOpen: boolean
+  onOpenChange: (open: boolean) => void
 }
 
-/** The panel sits beside the preview on wide screens and below it on narrow ones. */
 const SIZES = {
-  side: { min: 260, max: 560, initial: 320, storageKey: "emailfn:variables-width" },
-  bottom: { min: 140, max: 440, initial: 220, storageKey: "emailfn:variables-height" },
+  side: { min: 260, max: 560, initial: 304, storageKey: "emailfn:variables-width" },
+  bottom: { min: 140, max: 440, initial: 260, storageKey: "emailfn:variables-height" },
 }
-const OPEN_STORAGE_KEY = "emailfn:variables-open"
 const EMPTY_VALUES = { string: "", number: 0, boolean: false }
 
 /** Keep in sync with `initialParamValues` in the CLI, which `emailfn check` uses. */
@@ -89,9 +87,7 @@ function readStoredSize(placement: keyof typeof SIZES) {
 }
 
 export function VariableEditor(props: VariableEditorProps) {
-  const isWide = createMediaQuery("(min-width: 1024px)")
-  const placement = () => (isWide() ? "side" : "bottom")
-  const [isOpen, setIsOpen] = createSignal(readStored(OPEN_STORAGE_KEY) !== "false")
+  const placement = () => (props.isWide ? "side" : "bottom")
   const [sizes, setSizes] = createSignal({
     side: readStoredSize("side"),
     bottom: readStoredSize("bottom"),
@@ -125,12 +121,8 @@ export function VariableEditor(props: VariableEditorProps) {
 
   async function loadSchema(name: string, requestId: number, isReload: boolean) {
     try {
-      const res = await fetch(`/api/params?template=${encodeURIComponent(name)}`)
-      const data = await res.json().catch(() => null)
+      const nextSchema = await props.loadSchema(name)
       if (requestId !== schemaRequestId) return
-      if (!res.ok) throw new Error(data?.error || `Could not load variables (${res.status})`)
-
-      const nextSchema = (data ?? {}) as ParamsSchema
       const seeds = initialValues(nextSchema)
       const current = paramValues()
       const previousSeeds = initialParams()
@@ -167,12 +159,6 @@ export function VariableEditor(props: VariableEditorProps) {
     applyValues(withValue(paramValues(), key, value))
   }
 
-  function toggleOpen() {
-    const open = !isOpen()
-    setIsOpen(open)
-    writeStored(OPEN_STORAGE_KEY, String(open))
-  }
-
   function resize(value: number, save: boolean) {
     const key = placement()
     const next = clamp(value, SIZES[key])
@@ -183,13 +169,13 @@ export function VariableEditor(props: VariableEditorProps) {
   function startResize(e: PointerEvent & { currentTarget: HTMLElement }) {
     e.preventDefault()
     const handle = e.currentTarget
-    const start = isWide() ? e.clientX : e.clientY
+    const start = props.isWide ? e.clientX : e.clientY
     const startSize = size()
     // Capture keeps the drag alive while the pointer is over the preview iframe.
     handle.setPointerCapture(e.pointerId)
 
     const onMove = (event: PointerEvent) => {
-      resize(startSize + start - (isWide() ? event.clientX : event.clientY), false)
+      resize(startSize + start - (props.isWide ? event.clientX : event.clientY), false)
     }
     const onEnd = () => {
       handle.removeEventListener("pointermove", onMove)
@@ -205,8 +191,8 @@ export function VariableEditor(props: VariableEditorProps) {
   function handleResizeKeyDown(e: KeyboardEvent) {
     const { min, max } = SIZES[placement()]
     const next = {
-      [isWide() ? "ArrowLeft" : "ArrowUp"]: size() + 16,
-      [isWide() ? "ArrowRight" : "ArrowDown"]: size() - 16,
+      [props.isWide ? "ArrowLeft" : "ArrowUp"]: size() + 16,
+      [props.isWide ? "ArrowRight" : "ArrowDown"]: size() - 16,
       Home: min,
       End: max,
     }[e.key]
@@ -219,139 +205,121 @@ export function VariableEditor(props: VariableEditorProps) {
   const isDirty = () => !isSame(paramValues(), initialParams())
 
   return (
-    <section
-      aria-label="Variables"
-      class={cn(
-        "relative flex shrink-0 flex-col border-border bg-card",
-        isWide() ? "border-l" : "border-t"
-      )}
-      style={{ width: isWide() ? (isOpen() ? `${size()}px` : "3rem") : undefined }}
-    >
-      <Show when={isOpen()}>
-        <hr
-          aria-orientation={isWide() ? "vertical" : "horizontal"}
-          aria-label="Resize variables panel"
-          aria-controls="variables-panel"
-          aria-valuemin={SIZES[placement()].min}
-          aria-valuemax={SIZES[placement()].max}
-          aria-valuenow={Math.round(size())}
-          aria-valuetext={`${Math.round(size())} pixels`}
-          tabIndex={0}
-          class={cn(
-            "absolute z-10 m-0 touch-none border-0 bg-transparent outline-none transition-colors duration-150 ease-out hover:bg-foreground/15 focus-visible:bg-ring",
-            isWide()
-              ? "-left-1 inset-y-0 h-full w-1.5 cursor-col-resize"
-              : "-top-1 inset-x-0 h-2 w-full cursor-row-resize"
-          )}
-          onPointerDown={startResize}
-          onKeyDown={handleResizeKeyDown}
-        />
-      </Show>
-
-      <div
-        class={cn(
-          "flex h-11 shrink-0 select-none items-center justify-between",
-          isWide() && !isOpen() ? "justify-center" : "px-2.5",
-          isOpen() && "border-border border-b"
-        )}
+    <Show when={props.isOpen || !props.isWide}>
+      <section
+        aria-label="Variables"
+        class="relative flex shrink-0 flex-col"
+        style={{ width: props.isWide ? `${size()}px` : undefined }}
       >
-        <button
-          type="button"
-          class="flex h-9 items-center gap-2 rounded-md px-1.5 font-medium text-foreground text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring lg:h-8"
-          aria-label={isOpen() ? "Hide variables" : "Show variables"}
-          aria-expanded={isOpen()}
-          aria-controls="variables-panel"
-          title={isOpen() ? "Hide variables" : "Show variables"}
-          onClick={toggleOpen}
-        >
-          <Show
-            when={!isWide() || isOpen()}
-            fallback={<IconAdjustments class="size-4 text-muted-foreground" />}
-          >
-            <IconChevronRight
-              class={cn(
-                "size-3.5 text-muted-foreground transition-transform duration-150 ease-out",
-                isOpen() && !isWide() && "rotate-90"
-              )}
-            />
-            <span>Variables</span>
-            <Show when={entries().length > 0}>
-              <span class="font-mono font-normal text-[11px] text-muted-foreground">
-                {entries().length}
-              </span>
-            </Show>
-          </Show>
-        </button>
-
-        <Show when={isOpen() && isDirty()}>
-          <button
-            type="button"
-            class="inline-flex h-9 items-center gap-1.5 rounded-md px-2 font-medium text-[11px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:h-8"
-            onClick={() => applyValues({ ...initialParams() })}
-            title="Reset variables to their examples and defaults"
-          >
-            <IconRotateCcw class="size-3.5" />
-            Reset
-          </button>
+        <Show when={props.isOpen}>
+          <hr
+            aria-orientation={props.isWide ? "vertical" : "horizontal"}
+            aria-label="Resize variables panel"
+            aria-controls="variables-panel"
+            aria-valuemin={SIZES[placement()].min}
+            aria-valuemax={SIZES[placement()].max}
+            aria-valuenow={Math.round(size())}
+            aria-valuetext={`${Math.round(size())} pixels`}
+            tabIndex={0}
+            class={cn(
+              "absolute z-10 m-0 touch-none rounded-full border-0 bg-transparent outline-none transition-colors hover:bg-accent focus-visible:bg-ring",
+              props.isWide
+                ? "-left-1 inset-y-0 h-full w-1.5 cursor-col-resize"
+                : "-top-1 inset-x-0 h-2 w-full cursor-row-resize"
+            )}
+            onPointerDown={startResize}
+            onKeyDown={handleResizeKeyDown}
+          />
         </Show>
-      </div>
 
-      <Show when={isOpen()}>
-        <div
-          id="variables-panel"
-          class="max-h-[45vh] min-h-0 overflow-y-auto p-4 lg:max-h-none lg:flex-1"
-          style={{ height: isWide() ? undefined : `${size()}px` }}
-        >
+        <div class="flex h-12 shrink-0 select-none items-center justify-between pr-4 pl-4 lg:h-8 lg:pl-2">
           <Show
-            when={!isLoading()}
-            fallback={
-              <p class="flex items-center gap-2 text-muted-foreground text-xs">
-                <IconLoading class="size-3.5 animate-spin" />
-                Loading variables…
-              </p>
-            }
+            when={!props.isWide}
+            fallback={<h2 class="font-medium text-[13px] text-foreground">Variables</h2>}
           >
-            <Show when={schemaError()}>
-              <div class="mb-4 space-y-1">
-                <p class="font-medium text-destructive text-xs">Could not load variables</p>
-                <p class="break-words font-mono text-[11px] text-muted-foreground">
-                  {schemaError()}
-                </p>
-              </div>
-            </Show>
-
-            <Show
-              when={entries().length > 0}
-              fallback={
-                <Show when={!schemaError()}>
-                  <EmptyVariables hasTemplate={!!props.templateName} adapter={props.adapter} />
-                </Show>
-              }
+            <button
+              type="button"
+              class="-ml-1.5 flex h-10 items-center gap-1.5 rounded-lg px-1.5 font-medium text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-expanded={props.isOpen}
+              aria-controls="variables-panel"
+              onClick={() => props.onOpenChange(!props.isOpen)}
             >
-              <div class="grid gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-1">
-                <For each={entries()}>
-                  {([key, def]) => (
-                    <ParamField
-                      id={fieldId(key)}
-                      name={key}
-                      def={def}
-                      value={paramValues()[key]}
-                      onChange={(value) => updateParam(key, value)}
-                    />
-                  )}
-                </For>
-              </div>
-            </Show>
+              <IconChevronRight
+                class={cn(
+                  "icon text-muted-foreground transition-transform",
+                  props.isOpen ? "rotate-90" : "-rotate-90"
+                )}
+              />
+              Variables
+            </button>
+          </Show>
+          <Show when={props.isOpen && isDirty()}>
+            <Button
+              variant="ghost"
+              class="-mr-3"
+              onClick={() => applyValues({ ...initialParams() })}
+              title="Back to the examples and defaults"
+            >
+              Reset
+            </Button>
           </Show>
         </div>
-      </Show>
-    </section>
+
+        <Show when={props.isOpen}>
+          <div
+            id="variables-panel"
+            class="min-h-0 overflow-y-auto px-4 pt-1 pb-6 lg:flex-1 lg:pt-3 lg:pl-2"
+            style={{ "max-height": props.isWide ? undefined : `min(45vh, ${size()}px)` }}
+          >
+            <Show
+              when={!isLoading()}
+              fallback={
+                <p class="flex animate-late items-center gap-2 text-[13px] text-muted-foreground">
+                  <IconLoading class="icon" />
+                  Loading variables…
+                </p>
+              }
+            >
+              <Show when={schemaError()}>
+                <div class="mb-5 space-y-1">
+                  <p class="font-medium text-[13px] text-destructive">Could not load variables</p>
+                  <p class="break-words font-mono text-muted-foreground text-xs">{schemaError()}</p>
+                </div>
+              </Show>
+
+              <Show
+                when={entries().length > 0}
+                fallback={
+                  <Show when={!schemaError()}>
+                    <EmptyVariables hasTemplate={!!props.templateName} adapter={props.adapter} />
+                  </Show>
+                }
+              >
+                <div class="grid gap-x-6 gap-y-5 md:grid-cols-2 lg:grid-cols-1">
+                  <For each={entries()}>
+                    {([key, def]) => (
+                      <ParamField
+                        id={fieldId(key)}
+                        name={key}
+                        def={def}
+                        value={paramValues()[key]}
+                        onChange={(value) => updateParam(key, value)}
+                      />
+                    )}
+                  </For>
+                </div>
+              </Show>
+            </Show>
+          </div>
+        </Show>
+      </section>
+    </Show>
   )
 }
 
 function EmptyVariables(props: { hasTemplate: boolean; adapter?: string }) {
   return (
-    <div class="space-y-1.5 text-muted-foreground text-xs leading-relaxed">
+    <div class="space-y-1.5 text-[13px] text-muted-foreground leading-relaxed">
       <Show when={props.hasTemplate} fallback={<p>Select a template to edit its variables.</p>}>
         <p class="font-medium text-foreground">No variables yet</p>
         <p>
@@ -368,11 +336,7 @@ function EmptyVariables(props: { hasTemplate: boolean; adapter?: string }) {
 }
 
 function Code(props: { children: JSX.Element }) {
-  return (
-    <code class="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
-      {props.children}
-    </code>
-  )
+  return <code class="font-mono text-foreground text-xs">{props.children}</code>
 }
 
 interface ParamFieldProps {
@@ -383,9 +347,6 @@ interface ParamFieldProps {
   onChange: (value: unknown) => void
 }
 
-const FIELD_CLASS =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-[13px] outline-none transition-colors placeholder:text-muted-foreground/80 hover:border-muted-foreground/40 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring lg:h-9"
-
 function fieldId(...parts: (string | number)[]) {
   return ["param", ...parts].join("-").replace(/[^a-zA-Z0-9_-]/g, "-")
 }
@@ -394,33 +355,26 @@ function ParamField(props: ParamFieldProps) {
   const hintId = () => (props.def.description ? `${props.id}-hint` : undefined)
   const Hint = () => (
     <Show when={props.def.description}>
-      <p id={hintId()} class="text-[11px] text-muted-foreground leading-relaxed">
+      <p id={hintId()} class="text-muted-foreground text-xs leading-relaxed">
         {props.def.description}
       </p>
     </Show>
   )
-  const typeLabel = () => `${props.def.type}${props.def.optional ? "?" : ""}`
 
   return (
     <div class="min-w-0 space-y-1.5">
-      <div class="flex items-baseline justify-between gap-3">
-        <Show
-          when={props.def.type !== "list"}
-          fallback={
-            <span
-              id={`${props.id}-label`}
-              class="min-w-0 truncate font-medium text-foreground text-xs"
-            >
-              {props.name}
-            </span>
-          }
-        >
-          <label for={props.id} class="min-w-0 truncate font-medium text-foreground text-xs">
+      <Show
+        when={props.def.type !== "list"}
+        fallback={
+          <span id={`${props.id}-label`} class={cn(LABEL_CLASS, "truncate")}>
             {props.name}
-          </label>
-        </Show>
-        <span class="shrink-0 font-mono text-[11px] text-muted-foreground">{typeLabel()}</span>
-      </div>
+          </span>
+        }
+      >
+        <label for={props.id} class={cn(LABEL_CLASS, "truncate")} title={props.def.type}>
+          {props.name}
+        </label>
+      </Show>
 
       <Show
         when={props.def.type === "list" && props.def.item}
@@ -506,16 +460,13 @@ function ListInput(props: {
   }
 
   const RemoveButton = (button: { index: number }) => (
-    <button
-      type="button"
+    <IconButton
       data-list-remove
-      class="flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:size-8"
-      aria-label={`Remove ${props.name} ${button.index + 1}`}
-      title="Remove"
+      label={`Remove ${props.name} ${button.index + 1}`}
       onClick={() => remove(button.index)}
     >
-      <IconXSmall class="size-3.5" />
-    </button>
+      <IconX class="icon" />
+    </IconButton>
   )
 
   return (
@@ -545,11 +496,11 @@ function ListInput(props: {
             }
           >
             {(fields) => (
-              <div data-list-item class="rounded-md bg-muted">
+              <div data-list-item class="rounded-lg bg-muted">
                 <div class="flex items-center gap-1 pr-1">
                   <button
                     type="button"
-                    class="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md pr-1 pl-2.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring lg:h-9"
+                    class="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg pr-1 pl-2.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9"
                     aria-expanded={openItems()[index] === true}
                     onClick={() =>
                       setOpenItems((open) =>
@@ -559,17 +510,18 @@ function ListInput(props: {
                   >
                     <IconChevronRight
                       class={cn(
-                        "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-out",
+                        "icon text-muted-foreground transition-transform",
                         openItems()[index] && "rotate-90"
                       )}
                     />
-                    <span class="shrink-0 text-muted-foreground tabular-nums">{index + 1}</span>
-                    <span class="min-w-0 truncate">{summarize(fields(), value())}</span>
+                    <span class="min-w-0 truncate">
+                      {summarize(fields(), value()) || `${props.name} ${index + 1}`}
+                    </span>
                   </button>
                   <RemoveButton index={index} />
                 </div>
                 <Show when={openItems()[index]}>
-                  <div class="space-y-4 px-2.5 pt-1 pb-3">
+                  <div class="space-y-4 px-3 pt-1 pb-3">
                     <For each={Object.entries(fields())}>
                       {([key, def]) => (
                         <ParamField
@@ -595,15 +547,10 @@ function ListInput(props: {
           </Show>
         )}
       </Index>
-      <button
-        ref={addButton}
-        type="button"
-        class="-ml-1.5 inline-flex h-10 items-center gap-1.5 rounded-md px-1.5 font-medium text-muted-foreground text-xs outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:h-7"
-        onClick={add}
-      >
-        <IconPlus class="size-3.5" />
-        Add item
-      </button>
+      <Button ref={addButton} variant="ghost" class="-ml-2 px-2 md:px-2" onClick={add}>
+        <IconPlus class="icon" />
+        Add
+      </Button>
     </fieldset>
   )
 }
@@ -636,19 +583,19 @@ function ValueInput(props: {
                 aria-checked={props.value === true}
                 aria-describedby={props.describedBy}
                 class={cn(
-                  "after:-inset-2.5 relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent outline-none transition-colors duration-150 ease-out after:absolute after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                  props.value === true ? "bg-foreground" : "bg-muted-foreground/50"
+                  "after:-inset-2.5 relative inline-flex h-5 w-9 shrink-0 items-center rounded-full outline-none transition-colors after:absolute after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  props.value === true ? "bg-foreground" : "bg-muted-foreground/55"
                 )}
                 onClick={() => props.onChange(props.value !== true)}
               >
                 <span
                   class={cn(
-                    "inline-block size-3.5 rounded-full bg-background shadow-sm transition-transform duration-150 ease-out",
-                    props.value === true ? "translate-x-[18px]" : "translate-x-0.5"
+                    "inline-block size-3.5 rounded-full bg-background transition-transform",
+                    props.value === true ? "translate-x-[19px]" : "translate-x-[3px]"
                   )}
                 />
               </button>
-              <span class="text-muted-foreground text-xs">
+              <span class="text-[13px] text-muted-foreground">
                 {props.value === undefined ? "Not set" : String(props.value)}
               </span>
             </div>
@@ -689,7 +636,10 @@ function ValueInput(props: {
             id={props.id}
             aria-label={props.label}
             aria-describedby={props.describedBy}
-            class={cn(FIELD_CLASS, "cursor-pointer appearance-none pr-9")}
+            class={cn(
+              FIELD_CLASS,
+              "cursor-pointer appearance-none pr-9 dark:[&>option]:bg-popover"
+            )}
             onChange={(e) => {
               const index = Number(e.currentTarget.value)
               props.onChange(index < 0 ? undefined : options()[index])
@@ -708,7 +658,7 @@ function ValueInput(props: {
               )}
             </For>
           </select>
-          <IconChevronRight class="-translate-y-1/2 pointer-events-none absolute top-1/2 right-3 size-3.5 rotate-90 text-muted-foreground" />
+          <IconChevronRight class="-translate-y-1/2 icon pointer-events-none absolute top-1/2 right-3 rotate-90 text-muted-foreground" />
         </div>
       )}
     </Show>

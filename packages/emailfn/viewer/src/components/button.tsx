@@ -1,79 +1,45 @@
-import { cva, type VariantProps } from "class-variance-authority"
-import { Show, splitProps, type ValidComponent } from "solid-js"
-import type { JSX } from "solid-js/jsx-runtime"
-import { Dynamic } from "solid-js/web"
-
+import { type ComponentProps, Show, splitProps } from "solid-js"
 import { IconLoading } from "../assets/icons"
+import { cn } from "../utils/cn"
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium text-sm ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 not-disabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-input hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3 text-xs",
-        xs: "h-8 rounded-md px-2 py-0 text-[11px]",
-        lg: "h-11 px-8",
-        icon: "size-10",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-)
+const BASE =
+  "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45"
 
-type ButtonProps = VariantProps<typeof buttonVariants> & {
-  loading?: boolean
-  class?: string | undefined
-  children?: JSX.Element
-  /** Render as another element, e.g. `a` for links. Defaults to `button`. */
-  as?: ValidComponent
-} & Omit<JSX.ButtonHTMLAttributes<HTMLButtonElement>, "class" | "children" | "type"> &
-  Partial<Pick<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "target" | "rel">> & {
-    type?: "button" | "submit" | "reset"
-  }
+const VARIANTS = {
+  primary: "bg-primary font-medium text-primary-foreground hover:bg-primary/85",
+  soft: "bg-muted font-medium text-foreground hover:bg-accent",
+  ghost:
+    "text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground",
+}
 
-const Button = (props: ButtonProps) => {
-  const [local, others] = splitProps(props, [
-    "variant",
-    "size",
-    "class",
-    "loading",
-    "disabled",
-    "children",
-    "as",
-  ])
-  const isNativeButton = () => local.as === undefined || local.as === "button"
+/** Taller below `md`, where fingers use them. */
+const SIZES = {
+  text: "h-10 px-3.5 md:h-8 md:px-3",
+  icon: "size-10 md:size-8",
+}
 
+type Look = { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES; class?: string }
+
+export function buttonClass(look: Look = {}) {
+  return cn(BASE, VARIANTS[look.variant ?? "primary"], SIZES[look.size ?? "text"], look.class)
+}
+
+export function Button(props: ComponentProps<"button"> & Look & { loading?: boolean }) {
+  const [local, rest] = splitProps(props, ["variant", "size", "class", "loading", "children"])
   return (
-    <Dynamic
-      component={local.as ?? "button"}
-      type={isNativeButton() ? (others.type ?? "button") : undefined}
-      class={buttonVariants({
-        variant: local.variant,
-        size: local.size,
-        class: [local.loading && "disabled:cursor-progress", local.class],
-      })}
-      disabled={local.disabled || local.loading}
-      {...others}
-    >
+    <button type="button" {...rest} class={buttonClass(local)}>
       <Show when={local.loading}>
-        <IconLoading class="mr-2 h-4 w-4" />
+        <IconLoading class="icon" />
       </Show>
       {local.children}
-    </Dynamic>
+    </button>
   )
 }
 
-export { Button, buttonVariants }
-export type { ButtonProps }
+/** An icon on its own. `label` is its name for screen readers and its tooltip. */
+export function IconButton(props: ComponentProps<"button"> & Look & { label: string }) {
+  const [local, rest] = splitProps(props, ["label"])
+  return (
+    <Button variant="ghost" size="icon" aria-label={local.label} title={local.label} {...rest} />
+  )
+}

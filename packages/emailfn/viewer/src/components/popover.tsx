@@ -8,7 +8,7 @@ import { cn } from "../utils/cn"
 const PopoverTrigger = PopoverPrimitive.Trigger
 
 const Popover: Component<PopoverPrimitive.PopoverRootProps> = (props) => {
-  return <PopoverPrimitive.Root gutter={4} {...props} />
+  return <PopoverPrimitive.Root gutter={8} {...props} />
 }
 
 type PopoverContentProps<T extends ValidComponent = "div"> =
@@ -22,7 +22,7 @@ const PopoverContent = <T extends ValidComponent = "div">(
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         class={cn(
-          "z-50 w-72 origin-[var(--kb-popover-content-transform-origin)] rounded-lg border border-border bg-popover text-popover-foreground shadow-sm outline-none data-[closed]:animate-flyUpAndScaleExit data-[expanded]:animate-flyUpAndScale",
+          "z-50 origin-[var(--kb-popover-content-transform-origin)] rounded-xl bg-popover text-foreground shadow-popover outline-none data-[expanded]:animate-pop",
           local.class
         )}
         {...others}

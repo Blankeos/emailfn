@@ -6,7 +6,7 @@
 
 import { type Accessor, createEffect, createResource, createSignal, For, Show } from "solid-js"
 import { createStore } from "solid-js/store"
-import { IconFileTextSpark, IconFolder, IconFolderOpen, IconLoading } from "../assets/icons"
+import { IconChevronRight, IconLoading } from "../assets/icons"
 import { cn } from "../utils/cn"
 
 export const _generatePlaceholderData = (): FileNode<unknown> => {
@@ -297,6 +297,10 @@ function isAString(string?: string | null): string is string {
   return typeof string === "string"
 }
 
+export const ROW_CLASS =
+  "flex h-10 w-full items-center gap-1 rounded-lg pr-2 text-left text-[13px] text-foreground/80 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-8"
+export const SELECTED_ROW_CLASS = "bg-accent font-medium text-foreground hover:bg-accent"
+
 export const SimpleFileTree = <TMeta,>(props: {
   initialNode: FileNode<TMeta> | undefined
   expandedFolders: Accessor<Set<string>>
@@ -317,7 +321,7 @@ export const SimpleFileTree = <TMeta,>(props: {
 }) => {
   const depth = () => props._depth ?? 0
   const showRoot = () => props.showRoot ?? false
-  const leftOffset = () => (props.showRoot === false ? -12 : 0)
+  const leftOffset = () => (props.showRoot === false ? -14 : 0)
 
   const isRoot = () => depth() === 0
   const isExpanded = () =>
@@ -339,10 +343,10 @@ export const SimpleFileTree = <TMeta,>(props: {
           aria-current={props.initialNode?.type === "file" && isSelected() ? "true" : undefined}
           title={props.initialNode?.path}
           class={cn(
-            "flex w-full min-w-max shrink-0 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-2.5 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] md:py-1.5",
-            isSelected() && "border-border bg-foreground text-background hover:bg-foreground/90"
+            ROW_CLASS,
+            isSelected() && props.initialNode?.type === "file" && SELECTED_ROW_CLASS
           )}
-          style={{ "padding-left": `${leftOffset() + depth() * 12 + 8}px` }}
+          style={{ "padding-left": `${leftOffset() + depth() * 14 + 6}px` }}
           onKeyDown={(e) => {
             if (e.metaKey || e.ctrlKey || e.altKey || props.initialNode?.type !== "folder") return
             if (e.key === "ArrowRight" && !isExpanded()) {
@@ -366,24 +370,17 @@ export const SimpleFileTree = <TMeta,>(props: {
             }
           }}
         >
-          <Show
-            when={props.initialNode?.type === "folder"}
-            fallback={
-              <>
-                <IconFileTextSpark class="size-4 shrink-0" />
-              </>
-            }
-          >
-            <Show when={isExpanded()} fallback={<IconFolder class="size-4 shrink-0" />}>
-              <IconFolderOpen class="size-4 shrink-0" />
+          {/* Files keep the chevron's space, so every name lines up. */}
+          <span class="icon text-muted-foreground">
+            <Show when={props.initialNode?.type === "folder"}>
+              <Show when={!isLoading()} fallback={<IconLoading class="icon" />}>
+                <IconChevronRight
+                  class={cn("icon transition-transform", isExpanded() && "rotate-90")}
+                />
+              </Show>
             </Show>
-          </Show>
-          <Show when={isLoading()}>
-            <IconLoading class="h-3 w-3 shrink-0" />
-          </Show>
-          <span class="shrink-0 select-none whitespace-nowrap text-[13px]">
-            {props.initialNode?.name}
           </span>
+          <span class="min-w-0 select-none truncate">{props.initialNode?.name}</span>
         </button>
       </Show>
       <Show when={props.initialNode?.type === "folder" && (isExpanded() || isRoot())}>
@@ -392,9 +389,9 @@ export const SimpleFileTree = <TMeta,>(props: {
             when={props.initialNode?.children && props.initialNode.children.length > 0}
             fallback={
               <div
-                class="select-none whitespace-nowrap px-2 py-1 text-muted-foreground text-xs italic"
+                class="select-none whitespace-nowrap px-2 py-1 text-[13px] text-muted-foreground"
                 style={{
-                  "padding-left": `${(depth() + (isRoot() && !showRoot() ? 0 : 1)) * 12 + 8}px`,
+                  "padding-left": `${leftOffset() + (depth() + 1) * 14 + 26}px`,
                 }}
               >
                 {isLoading() ? "Fetching contents..." : "Empty"}
