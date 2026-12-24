@@ -35,7 +35,8 @@ export function conciseError(error: unknown, maxLength = MAX_ERROR_LENGTH) {
 
 /**
  * Render every template once using `@example`/`@default` seeded params (with
- * type-appropriate fallbacks) and report per-template pass/fail.
+ * type-appropriate fallbacks) and report per-template pass/fail. A template also fails when its
+ * `subject` or `text` export does.
  */
 export async function checkTemplates(dir: string, adapter: EmailAdapter): Promise<CheckReport> {
   const keys = listTemplateKeys(dir, adapter)
@@ -52,7 +53,8 @@ export async function checkTemplates(dir: string, adapter: EmailAdapter): Promis
 
       const schema = (await adapter.extractParams?.(resolved.path)) ?? {}
       const params = initialParamValues(schema)
-      await adapter.render(dir, template, params)
+      const { errors } = await adapter.render(dir, template, params)
+      if (errors) throw errors.subject ?? errors.text
 
       templates.push({
         template,

@@ -5,11 +5,20 @@ export type FileNode = {
   children?: FileNode[]
 }
 
+export type ScalarType = "string" | "number" | "boolean"
+
+/** What a list holds: plain values, or objects with scalar fields. */
+export type ListItemDef =
+  | { type: ScalarType; options?: (string | number)[] }
+  | { type: "object"; fields: ParamsSchema }
+
 export type ParamDef = {
-  type: "string" | "number" | "boolean"
-  default?: string | number | boolean
-  example?: string | number | boolean
+  type: ScalarType | "list"
+  default?: string | number | boolean | unknown[]
+  example?: string | number | boolean | unknown[]
   description?: string
+  /** Set when `type` is "list". */
+  item?: ListItemDef
   /** Allowed values, for unions of literals. */
   options?: (string | number)[]
   optional?: boolean
@@ -27,5 +36,10 @@ export type ServerInfo = {
 export type RenderResponse = {
   html?: string
   contentType?: string
+  /** Only set when the template exports them. */
+  subject?: string
+  text?: string
+  /** Why `subject` or `text` could not be rendered, while the HTML could. */
+  errors?: { subject?: string; text?: string }
   error?: string
 }

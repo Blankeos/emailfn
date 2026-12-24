@@ -181,7 +181,7 @@ export async function startServer(
           }
         }
 
-        // API: render an email → returns JSON { html } or { error }
+        // API: render an email → returns JSON { html, subject?, text?, errors? } or { error }
         if (url.pathname === "/api/render") {
           if (req.method !== "GET" && req.method !== "POST") {
             return methodNotAllowed(req.method, ["GET", "POST"])
@@ -225,6 +225,12 @@ export async function startServer(
             return jsonResponse({
               html: result.html,
               contentType: result.contentType ?? "text/html",
+              subject: result.subject,
+              text: result.text,
+              errors: result.errors && {
+                subject: result.errors.subject && describeError(result.errors.subject, dir),
+                text: result.errors.text && describeError(result.errors.text, dir),
+              },
             })
           } catch (e) {
             return jsonResponse({ error: describeError(e, dir) }, 500)
@@ -272,6 +278,8 @@ export async function startServer(
 
           try {
             const result = await renderTemplate(template, params)
+            if (result.errors?.text) throw result.errors.text
+            if (!subject && result.errors?.subject) throw result.errors.subject
             const testAccount = await nodemailer.createTestAccount()
             const transporter = nodemailer.createTransport({
               host: testAccount.smtp.host,
@@ -287,8 +295,9 @@ export async function startServer(
             const info = await transporter.sendMail({
               from: `emailfn <${testAccount.user}>`,
               to,
-              subject: subject || `Test email: ${templateName}`,
+              subject: subject || result.subject || `Test email: ${templateName}`,
               html: result.html,
+              text: result.text,
             })
 
             const previewUrl = nodemailer.getTestMessageUrl(info)

@@ -67,7 +67,7 @@ emailfn check --dir ./emails --json
 | `-a, --adapter <name>` | auto-detect | Force an adapter (same names as `dev`) |
 | `--json` | off | Print the report as JSON |
 
-Each template is rendered with the values the viewer starts with: `@example`, then `@default`, then the first option of a literal union, then an empty value (`""`, `0`, or `false`). Optional variables without an example or default are not passed. Partials (dotfiles and `_`-prefixed files/folders) are skipped.
+Each template is rendered with the values the viewer starts with: `@example`, then `@default`, then the first option of a literal union, then an empty value (`""`, `0`, or `false`). A list without an example gets one item built the same way. If a TypeScript template exports `subject` or `text`, they are rendered too and count as failures when they throw. Optional variables without an example or default are not passed. Partials (dotfiles and `_`-prefixed files/folders) are skipped.
 
 Text output lists one line per template and a summary:
 

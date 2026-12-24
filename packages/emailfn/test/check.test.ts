@@ -42,6 +42,21 @@ afterAll(() => {
 })
 
 describe("checkTemplates", () => {
+  test("fails a template whose subject or text throws", async () => {
+    const dir = tempDir()
+    write(
+      dir,
+      "receipt.ts",
+      `export const text = () => { throw new Error("no text") }\nexport default () => "<p/>"`
+    )
+    const report = await checkTemplates(dir, tsAdapter)
+    expect(report.templates[0]).toMatchObject({
+      ok: false,
+      error: "no text",
+      location: expect.stringContaining("receipt.ts"),
+    })
+  })
+
   test("renders every template with example/default seeded params and skips partials", async () => {
     const dir = tempDir()
     write(

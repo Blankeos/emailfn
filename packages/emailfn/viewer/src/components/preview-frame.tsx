@@ -5,12 +5,18 @@ interface PreviewFrameProps {
   title: string
   /** Changing this starts the preview at the top again. */
   templateKey: string | null
+  /** What `prefers-color-scheme` matches inside the email. */
+  colorScheme: "light" | "dark"
 }
 
 /**
  * Renders the email in a sandboxed frame. `allow-same-origin` without `allow-scripts` keeps email
  * scripts off while letting the viewer reach into the document, so a reload can keep the scroll
  * position, links open in a new tab, and shortcuts still work after clicking into the preview.
+ *
+ * Browsers take a frame's preferred color scheme from the `color-scheme` of its element, so the
+ * email switches on its own: its HTML is never changed, and neither the OS nor the viewer theme
+ * leaks in. `Canvas` is the page color behind an email that doesn't paint its own.
  */
 export function PreviewFrame(props: PreviewFrameProps) {
   let frame!: HTMLIFrameElement
@@ -66,7 +72,8 @@ export function PreviewFrame(props: PreviewFrameProps) {
   return (
     <iframe
       ref={frame}
-      class="h-full w-full flex-1 bg-white"
+      class="h-full w-full flex-1 bg-[Canvas]"
+      style={{ "color-scheme": props.colorScheme }}
       srcdoc={props.html}
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       title={props.title}

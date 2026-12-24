@@ -23,6 +23,7 @@ import {
   IconSearch,
   IconSendMail,
   IconSun,
+  IconText,
   IconXSmall,
 } from "../assets/icons"
 import { Button, buttonVariants } from "../components/button"
@@ -36,7 +37,8 @@ import type { FileNode, RenderResponse, ServerInfo } from "../types"
 import { debounce } from "../utils/debounce"
 
 type PreviewMode = "desktop" | "mobile"
-type ViewMode = "preview" | "html"
+type ViewMode = "preview" | "html" | "text"
+type ColorScheme = "light" | "dark"
 
 const ADAPTER_LABELS: Record<string, string> = {
   ts: "TypeScript",
@@ -51,6 +53,10 @@ const ADAPTER_LABELS: Record<string, string> = {
 }
 
 const PREVIEW_MODE_STORAGE_KEY = "emailfn:preview-mode"
+const EMAIL_SCHEME_STORAGE_KEY = "emailfn:email-color-scheme"
+
+/** Matches the media query, the `color-scheme` property and meta tag, and `light-dark()`. */
+const DARK_STYLES = /color-scheme\b[^;{}>]*\bdark\b|light-dark\(/i
 
 /** Selected segments are tinted, which leaves Send as the only solid button in the header. */
 function segmentClass(isActive: boolean) {
@@ -64,14 +70,23 @@ function formatBytes(bytes: number) {
   return `${(bytes / 1024).toFixed(1)} kB`
 }
 
-function readStoredPreviewMode(): PreviewMode {
+/** The first choice is the default. */
+function readStoredChoice<T extends string>(key: string, choices: [T, ...T[]]): T {
   try {
-    const raw = window.localStorage.getItem(PREVIEW_MODE_STORAGE_KEY)
-    if (raw === "desktop" || raw === "mobile") return raw
+    const raw = window.localStorage.getItem(key)
+    return choices.find((choice) => choice === raw) ?? choices[0]
   } catch {
     // localStorage can be unavailable in private/locked-down contexts.
+    return choices[0]
   }
-  return "desktop"
+}
+
+function storeChoice(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // ignore
+  }
 }
 
 function keyFromPath(path: string) {
@@ -136,8 +151,15 @@ export default function Home() {
   const [pendingSelectPath, setPendingSelectPath] = createSignal<string | null>(null)
   const [reloadKey, setReloadKey] = createSignal(0)
   const [viewMode, setViewMode] = createSignal<ViewMode>("preview")
-  const [previewMode, setPreviewMode] = createSignal<PreviewMode>(readStoredPreviewMode())
+  const [previewMode, setPreviewMode] = createSignal<PreviewMode>(
+    readStoredChoice(PREVIEW_MODE_STORAGE_KEY, ["desktop", "mobile"])
+  )
+  const [emailScheme, setEmailScheme] = createSignal<ColorScheme>(
+    readStoredChoice(EMAIL_SCHEME_STORAGE_KEY, ["light", "dark"])
+  )
   const [previewHtml, setPreviewHtml] = createSignal<string | null>(null)
+  /** What the template's `subject` and `text` exports gave. Only meaningful next to the HTML. */
+  const [previewParts, setPreviewParts] = createSignal<RenderResponse>({})
   const [previewError, setPreviewError] = createSignal<string | null>(null)
   const [isPreviewLoading, setIsPreviewLoading] = createSignal(false)
   const [params, setParams] = createSignal<Record<string, unknown>>({})
@@ -193,16 +215,25 @@ export default function Home() {
     )
   })
   const isLoadingTemplates = () => fileTreeProps.queryData.loading
-  const htmlLines = createMemo(() => (previewHtml() ?? "").split("\n"))
-  const htmlBytes = createMemo(() => new TextEncoder().encode(previewHtml() ?? "").length)
+  const hasDarkStyles = createMemo(() => DARK_STYLES.test(previewHtml() ?? ""))
+  const shownScheme = () => (hasDarkStyles() ? emailScheme() : "light")
+  const parts = () => (previewHtml() === null ? {} : previewParts())
+  /** What the HTML and Text views show, copy and download. */
+  const source = () => (viewMode() === "text" ? (parts().text ?? null) : previewHtml())
+  const sourceError = () =>
+    previewError() ?? (viewMode() === "text" ? (parts().errors?.text ?? null) : null)
+  const sourceLines = createMemo(() => (source() ?? "").split("\n"))
+  const sourceBytes = createMemo(() => new TextEncoder().encode(source() ?? "").length)
+  const supportsText = () => serverInfo()?.adapter === "ts"
 
   function updatePreviewMode(next: PreviewMode) {
     setPreviewMode(next)
-    try {
-      window.localStorage.setItem(PREVIEW_MODE_STORAGE_KEY, next)
-    } catch {
-      // ignore
-    }
+    storeChoice(PREVIEW_MODE_STORAGE_KEY, next)
+  }
+
+  function updateEmailScheme(next: ColorScheme) {
+    setEmailScheme(next)
+    storeChoice(EMAIL_SCHEME_STORAGE_KEY, next)
   }
 
   function updateTemplateUrl(path: string | null) {
@@ -236,7 +267,7 @@ export default function Home() {
       fileTreeProps.setExpandedFolders((previous) => new Set([...previous, ...ancestors]))
     }
 
-    setEmailSubject(`Test email: ${node.name}`)
+    setEditedSubject(null)
     setEmailStreamParts([])
     if (options.updateUrl !== false) updateTemplateUrl(node.path)
     if (isMobileView()) setShowSidebar(false)
@@ -471,6 +502,7 @@ export default function Home() {
         setPreviewHtml(null)
         announcePreviewStatus("Preview failed to render")
       } else {
+        setPreviewParts(data)
         setPreviewHtml(data.html)
         setPreviewError(null)
         announcePreviewStatus("Preview updated")
@@ -651,7 +683,10 @@ export default function Home() {
   const { toggleTheme, inferredTheme } = useThemeContext()
 
   const [recipientEmail, setRecipientEmail] = createSignal("")
-  const [emailSubject, setEmailSubject] = createSignal("Test email")
+  /** Null until someone types one, so it follows the template's own subject. */
+  const [editedSubject, setEditedSubject] = createSignal<string | null>(null)
+  const emailSubject = () =>
+    editedSubject() ?? parts().subject ?? `Test email: ${activeNode()?.name ?? ""}`
   const [isSendingEmail, setIsSendingEmail] = createSignal(false)
   const [emailStreamParts, setEmailStreamParts] = createStore<
     { type: string; text: string; url?: string }[]
@@ -700,16 +735,19 @@ export default function Home() {
     }
   }
 
-  async function copyHtml() {
-    const html = previewHtml()
-    if (html === null) return
-    const ok = await copyText(html)
+  const sourceLabel = () => (viewMode() === "text" ? "plain text" : "HTML")
+
+  async function copySource() {
+    const content = source()
+    if (content === null) return
+    const label = sourceLabel()
+    const ok = await copyText(content)
     if (!ok) {
-      toast.error("Could not copy HTML")
+      toast.error(`Could not copy ${label}`)
       return
     }
     setCopied(true)
-    toast.success("Copied HTML")
+    toast.success(`Copied ${label}`)
     if (copiedTimer) clearTimeout(copiedTimer)
     copiedTimer = setTimeout(() => setCopied(false), 1600)
   }
@@ -730,15 +768,16 @@ export default function Home() {
     linkCopiedTimer = setTimeout(() => setLinkCopied(false), 1600)
   }
 
-  function downloadHtml() {
-    const html = previewHtml()
-    if (html === null) return
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" })
+  function downloadSource() {
+    const content = source()
+    if (content === null) return
+    const [type, extension] = viewMode() === "text" ? ["text/plain", "txt"] : ["text/html", "html"]
+    const blob = new Blob([content], { type: `${type};charset=utf-8` })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
     const baseName = (selectedKey() ?? activeNode()?.name ?? "email").replace(/[\\/]+/g, "-")
-    link.download = `${baseName}.html`
+    link.download = `${baseName}.${extension}`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -983,11 +1022,11 @@ export default function Home() {
           >
             <Show when={inferredTheme() === "light"}>
               <IconMoon class="size-4 shrink-0 opacity-70" />
-              Dark mode
+              Dark viewer
             </Show>
             <Show when={inferredTheme() === "dark"}>
               <IconSun class="size-4 shrink-0 opacity-70" />
-              Light mode
+              Light viewer
             </Show>
           </Button>
           <Button
@@ -1083,27 +1122,41 @@ export default function Home() {
               <Button
                 variant="ghost"
                 size="xs"
-                class={`h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 sm:w-auto sm:px-2.5 ${segmentClass(viewMode() === "preview")}`}
+                class={`h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 lg:w-auto lg:px-2.5 ${segmentClass(viewMode() === "preview")}`}
                 aria-pressed={viewMode() === "preview"}
                 aria-label="Preview"
                 title="Preview"
                 onClick={() => setViewMode("preview")}
               >
                 <IconEye class="size-3.5" />
-                <span class="hidden sm:inline">Preview</span>
+                <span class="hidden lg:inline">Preview</span>
               </Button>
               <Button
                 variant="ghost"
                 size="xs"
-                class={`h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 sm:w-auto sm:px-2.5 ${segmentClass(viewMode() === "html")}`}
+                class={`h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 lg:w-auto lg:px-2.5 ${segmentClass(viewMode() === "html")}`}
                 aria-pressed={viewMode() === "html"}
                 aria-label="HTML source"
                 title="HTML source"
                 onClick={() => setViewMode("html")}
               >
                 <IconCode class="size-3.5" />
-                <span class="hidden sm:inline">HTML</span>
+                <span class="hidden lg:inline">HTML</span>
               </Button>
+              <Show when={supportsText()}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  class={`h-10 w-10 gap-1.5 px-0 shadow-none sm:h-7 lg:w-auto lg:px-2.5 ${segmentClass(viewMode() === "text")}`}
+                  aria-pressed={viewMode() === "text"}
+                  aria-label="Plain text"
+                  title="Plain text"
+                  onClick={() => setViewMode("text")}
+                >
+                  <IconText class="size-3.5" />
+                  <span class="hidden lg:inline">Text</span>
+                </Button>
+              </Show>
             </fieldset>
 
             <Show when={viewMode() === "preview"}>
@@ -1134,6 +1187,41 @@ export default function Home() {
                 >
                   <IconDeviceMobile class="size-3.5" />
                   <span class="hidden lg:inline">Mobile</span>
+                </Button>
+              </fieldset>
+              <fieldset
+                class="m-0 hidden min-w-0 rounded-md border border-border p-0.5 sm:flex"
+                aria-label="Email color scheme"
+                title={
+                  previewHtml() !== null && !hasDarkStyles()
+                    ? "This email has no dark styles"
+                    : undefined
+                }
+              >
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  class={`h-10 gap-1.5 px-2.5 shadow-none lg:h-7 ${segmentClass(shownScheme() === "light")}`}
+                  aria-pressed={shownScheme() === "light"}
+                  aria-label="Light email"
+                  title={hasDarkStyles() ? "Email in light mode" : undefined}
+                  onClick={() => updateEmailScheme("light")}
+                >
+                  <IconSun class="size-3.5" />
+                  <span class="hidden xl:inline">Light</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  class={`h-10 gap-1.5 px-2.5 shadow-none lg:h-7 ${segmentClass(shownScheme() === "dark")}`}
+                  aria-pressed={shownScheme() === "dark"}
+                  aria-label="Dark email"
+                  title={hasDarkStyles() ? "Email in dark mode" : undefined}
+                  disabled={!hasDarkStyles()}
+                  onClick={() => updateEmailScheme("dark")}
+                >
+                  <IconMoon class="size-3.5" />
+                  <span class="hidden xl:inline">Dark</span>
                 </Button>
               </fieldset>
             </Show>
@@ -1198,7 +1286,7 @@ export default function Home() {
                         placeholder="Subject"
                         class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none ring-ring focus-visible:ring-1 sm:h-9"
                         value={emailSubject()}
-                        onInput={(e) => setEmailSubject(e.currentTarget.value)}
+                        onInput={(e) => setEditedSubject(e.currentTarget.value)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" && !isSendingEmail() && activeNode()) {
                             e.preventDefault()
@@ -1273,7 +1361,27 @@ export default function Home() {
         </header>
 
         <main class="flex min-h-0 flex-1 flex-col overflow-hidden bg-background lg:flex-row">
-          <div class="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <Show when={parts().subject !== undefined || parts().errors?.subject}>
+              <div class="flex h-11 shrink-0 items-center gap-3 border-border border-b bg-card px-4 text-xs md:px-5">
+                <span class="shrink-0 text-muted-foreground">Subject</span>
+                <Show
+                  when={!parts().errors?.subject}
+                  fallback={
+                    <span
+                      class="min-w-0 truncate font-mono text-[11px] text-destructive dark:text-red-300"
+                      title={parts().errors?.subject}
+                    >
+                      {parts().errors?.subject}
+                    </span>
+                  }
+                >
+                  <span class="min-w-0 truncate font-medium" title={parts().subject}>
+                    {parts().subject || "(empty)"}
+                  </span>
+                </Show>
+              </div>
+            </Show>
             <Show when={viewMode() === "preview"}>
               <div class="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3 md:p-5">
                 <Show
@@ -1318,21 +1426,23 @@ export default function Home() {
                         when={previewMode() === "desktop"}
                         fallback={
                           <div class="flex h-full min-h-0 w-full items-center justify-center">
-                            <div class="relative flex h-full max-h-[780px] w-full max-w-[390px] flex-col overflow-hidden rounded-[28px] border-[#1f1f1f] border-[7px] bg-white shadow-xl ring-1 ring-black/15 dark:border-[#2c2c2c] dark:ring-white/10">
+                            <div class="relative flex h-full max-h-[780px] w-full max-w-[390px] flex-col overflow-hidden rounded-[28px] border-[#1f1f1f] border-[7px] shadow-xl ring-1 ring-black/15 dark:border-[#2c2c2c] dark:ring-white/10">
                               <PreviewFrame
                                 html={previewHtml()!}
                                 templateKey={selectedKey()}
                                 title="Email preview (mobile)"
+                                colorScheme={shownScheme()}
                               />
                             </div>
                           </div>
                         }
                       >
-                        <div class="preview h-full min-h-0 w-full max-w-[1100px] overflow-hidden rounded-lg border border-border bg-white shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.06]">
+                        <div class="preview h-full min-h-0 w-full max-w-[1100px] overflow-hidden rounded-lg border border-border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.06]">
                           <PreviewFrame
                             html={previewHtml()!}
                             templateKey={selectedKey()}
                             title="Email preview"
+                            colorScheme={shownScheme()}
                           />
                         </div>
                       </Show>
@@ -1342,19 +1452,24 @@ export default function Home() {
               </div>
             </Show>
 
-            <Show when={viewMode() === "html"}>
+            <Show when={viewMode() !== "preview"}>
               <div class="flex min-h-0 flex-1 flex-col p-3 md:p-5">
                 <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm">
                   <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-border border-b px-3 py-2">
                     <div class="flex min-w-0 flex-1 items-center gap-2">
-                      <IconCode class="size-3.5 shrink-0 text-muted-foreground" />
+                      <Show
+                        when={viewMode() === "text"}
+                        fallback={<IconCode class="size-3.5 shrink-0 text-muted-foreground" />}
+                      >
+                        <IconText class="size-3.5 shrink-0 text-muted-foreground" />
+                      </Show>
                       <span class="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
-                        {selectedKey() ? `${selectedKey()}${fileExtension()}` : "No template"} →
-                        HTML
+                        {selectedKey() ? `${selectedKey()}${fileExtension()}` : "No template"} →{" "}
+                        {sourceLabel()}
                       </span>
-                      <Show when={previewHtml() !== null && !previewError()}>
+                      <Show when={source() !== null && !sourceError()}>
                         <span class="shrink-0 font-mono text-[10px] text-muted-foreground">
-                          {htmlLines().length} lines · {formatBytes(htmlBytes())}
+                          {sourceLines().length} lines · {formatBytes(sourceBytes())}
                         </span>
                       </Show>
                     </div>
@@ -1363,9 +1478,9 @@ export default function Home() {
                         size="xs"
                         variant="outline"
                         class="h-9 gap-1.5 px-2.5 sm:h-7"
-                        onClick={copyHtml}
-                        disabled={previewHtml() === null}
-                        aria-label="Copy HTML"
+                        onClick={copySource}
+                        disabled={source() === null}
+                        aria-label={`Copy ${sourceLabel()}`}
                       >
                         <Show when={copied()} fallback={<IconCopy class="size-3.5" />}>
                           <IconCheck class="size-3.5 text-success" />
@@ -1376,9 +1491,9 @@ export default function Home() {
                         size="xs"
                         variant="outline"
                         class="h-9 gap-1.5 px-2.5 sm:h-7"
-                        onClick={downloadHtml}
-                        disabled={previewHtml() === null}
-                        aria-label="Download HTML"
+                        onClick={downloadSource}
+                        disabled={source() === null}
+                        aria-label={`Download ${sourceLabel()}`}
                       >
                         <IconDownload class="size-3.5" />
                         <span>Download</span>
@@ -1387,10 +1502,10 @@ export default function Home() {
                   </div>
                   <div class="min-h-0 flex-1 overflow-auto bg-[#fbfbfa] dark:bg-[#171717]">
                     <Show
-                      when={!previewError()}
+                      when={!sourceError()}
                       fallback={
                         <pre class="whitespace-pre-wrap break-words p-4 font-mono text-[11px] text-destructive leading-relaxed">
-                          {previewError()}
+                          {sourceError()}
                         </pre>
                       }
                     >
@@ -1400,25 +1515,29 @@ export default function Home() {
                           <div class="flex h-full items-center justify-center gap-2 text-muted-foreground text-xs">
                             <Show when={activeNode()}>
                               <IconLoading class="size-4 animate-spin" />
-                              Rendering HTML…
+                              Rendering…
                             </Show>
-                            <Show when={!activeNode()}>Select a template to see its HTML.</Show>
+                            <Show when={!activeNode()}>
+                              Select a template to see its {sourceLabel()}.
+                            </Show>
                           </div>
                         }
                       >
-                        <div class="flex min-h-full min-w-max">
-                          <pre
-                            aria-hidden="true"
-                            class="sticky left-0 z-10 shrink-0 select-none border-border border-r bg-[#f4f4f2] px-3 py-4 text-right font-mono text-[11px] text-muted-foreground leading-relaxed dark:bg-[#1d1d1d]"
-                          >
-                            {htmlLines()
-                              .map((_, index) => index + 1)
-                              .join("\n")}
-                          </pre>
-                          <pre class="min-w-0 flex-1 px-4 py-4 font-mono text-[11px] text-foreground/90 leading-relaxed">
-                            {previewHtml()}
-                          </pre>
-                        </div>
+                        <Show when={viewMode() === "html"} fallback={<PlainText text={source()} />}>
+                          <div class="flex min-h-full min-w-max">
+                            <pre
+                              aria-hidden="true"
+                              class="sticky left-0 z-10 shrink-0 select-none border-border border-r bg-[#f4f4f2] px-3 py-4 text-right font-mono text-[11px] text-muted-foreground leading-relaxed dark:bg-[#1d1d1d]"
+                            >
+                              {sourceLines()
+                                .map((_, index) => index + 1)
+                                .join("\n")}
+                            </pre>
+                            <pre class="min-w-0 flex-1 px-4 py-4 font-mono text-[11px] text-foreground/90 leading-relaxed">
+                              {source()}
+                            </pre>
+                          </div>
+                        </Show>
                       </Show>
                     </Show>
                   </div>
@@ -1447,6 +1566,28 @@ export default function Home() {
         onCreated={handleTemplateCreated}
       />
     </div>
+  )
+}
+
+/** Wraps like a mail client does, or says how to add a plain-text version. */
+function PlainText(props: { text: string | null }) {
+  return (
+    <Show
+      when={props.text !== null}
+      fallback={
+        <div class="flex h-full flex-col items-center justify-center gap-1.5 p-4 text-center">
+          <p class="font-medium text-sm">No plain-text version</p>
+          <p class="text-muted-foreground text-xs leading-relaxed">
+            Export a <code class="font-mono text-foreground">text</code> function next to the
+            template to add one.
+          </p>
+        </div>
+      }
+    >
+      <pre class="max-w-[80ch] whitespace-pre-wrap break-words p-4 font-mono text-foreground/90 text-xs leading-relaxed">
+        {props.text}
+      </pre>
+    </Show>
   )
 }
 

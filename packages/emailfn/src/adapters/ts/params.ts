@@ -10,10 +10,11 @@ import {
   type TypeNode,
 } from "ts-morph"
 import { parseDefaultValue } from "../../core/params"
-import type { ParamDef, ParamsSchema } from "../../types"
+import type { ListItemDef, ParamDef, ParamsSchema, ScalarType } from "../../types"
+import { parseListLiteral } from "./literal"
 
 type RenderFunction = FunctionDeclaration | ArrowFunction | FunctionExpression
-type ParamType = Pick<ParamDef, "type" | "options">
+type ScalarParamType = { type: ScalarType; options?: (string | number)[] }
 
 // Reuse project across calls for performance
 let _project: Project | null = null
@@ -28,7 +29,8 @@ function getProject(): Project {
  * The props come from the default export's first argument: a `type`, an `interface`, or an inline
  * object type in the same file. When the function is untyped, every exported `*Props` type is used.
  *
- * `@default` is a runtime fallback and `@example` seeds the UI. Only top-level properties count.
+ * `@default` is a runtime fallback and `@example` seeds the UI. Lists hold scalars, or objects from
+ * the same file with scalar fields. Other objects are left out.
  */
 export function extractParams(filePath: string): ParamsSchema {
   const sourceFile = getProject().createSourceFile(
@@ -46,9 +48,16 @@ export function extractParams(filePath: string): ParamsSchema {
       .flatMap((alias) => membersOf(alias.getTypeNode()))
   }
 
+  return schemaOf(members, describeParam)
+}
+
+function schemaOf(
+  members: PropertySignature[],
+  describe: (type: TypeNode) => Pick<ParamDef, "type" | "options" | "item"> | null
+) {
   const schema: ParamsSchema = {}
   for (const member of members) {
-    const def = describeMember(member)
+    const def = describeMember(member, describe)
     if (def) schema[member.getName().replace(/^(["'])(.*)\1$/, "$2")] = def
   }
   return schema
@@ -98,9 +107,12 @@ function membersOf(type: Node | undefined, seen = new Set<string>()): PropertySi
   ]
 }
 
-function describeMember(member: PropertySignature): ParamDef | null {
+function describeMember(
+  member: PropertySignature,
+  describe: Parameters<typeof schemaOf>[1]
+): ParamDef | null {
   const typeNode = member.getTypeNode()
-  const paramType = typeNode && describeType(typeNode)
+  const paramType = typeNode && describe(typeNode)
   if (!paramType) return null
 
   const def: ParamDef = { ...paramType }
@@ -110,7 +122,8 @@ function describeMember(member: PropertySignature): ParamDef | null {
     for (const tag of doc.getTags()) {
       const tagName = tag.getTagName()
       if (tagName !== "default" && tagName !== "example") continue
-      const value = parseDefaultValue(tag.getCommentText() ?? "", def.type)
+      const text = tag.getCommentText() ?? ""
+      const value = def.type === "list" ? parseListLiteral(text) : parseDefaultValue(text, def.type)
       if (value !== undefined) def[tagName] = value
     }
   }
@@ -121,15 +134,49 @@ function describeMember(member: PropertySignature): ParamDef | null {
 const NON_SCALAR_REFERENCE =
   /^(?:Array|ReadonlyArray|Record|Map|Set|Date|URL|Partial|Pick|Omit|Promise)$/
 
-/** Null for lists and objects, which the Variables panel cannot edit. */
-function describeType(node: TypeNode, depth = 0): ParamType | null {
+function describeParam(node: TypeNode) {
+  const element = listElement(node)
+  if (!element) return describeType(node)
+  const item = describeItem(element)
+  return item && { type: "list" as const, item }
+}
+
+/** The `T` in `T[]`, `readonly T[]`, `Array<T>`, or a local name or nullable union for one. */
+function listElement(node: TypeNode | undefined, depth = 0): TypeNode | undefined {
+  if (depth > 10) return undefined
+  if (Node.isParenthesizedTypeNode(node) || Node.isTypeOperatorTypeNode(node)) {
+    return listElement(node.getTypeNode(), depth + 1)
+  }
+  if (Node.isArrayTypeNode(node)) return node.getElementTypeNode()
+  if (Node.isUnionTypeNode(node)) {
+    const branches = node.getTypeNodes().filter((branch) => !isNullish(branch))
+    return branches.length === 1 ? listElement(branches[0], depth + 1) : undefined
+  }
+  if (!Node.isTypeReference(node)) return undefined
+  const name = node.getTypeName().getText()
+  if (name === "Array" || name === "ReadonlyArray") return node.getTypeArguments()[0]
+  return listElement(node.getSourceFile().getTypeAlias(name)?.getTypeNode(), depth + 1)
+}
+
+function describeItem(node: TypeNode): ListItemDef | null {
+  if (Node.isParenthesizedTypeNode(node)) return describeItem(node.getTypeNode())
+  // Nested lists stay out of the fields, so a type that contains itself is fine.
+  const fields = schemaOf(membersOf(node), (type) => describeType(type))
+  if (Object.keys(fields).length > 0) return { type: "object", fields }
+  // An imported type could be anything, and a string in place of an object breaks the template.
+  if (Node.isTypeReference(node) && !node.getSourceFile().getTypeAlias(node.getText())) return null
+  return describeType(node)
+}
+
+/** Null for lists and objects. */
+function describeType(node: TypeNode, depth = 0): ScalarParamType | null {
   if (Node.isParenthesizedTypeNode(node)) return describeType(node.getTypeNode(), depth)
 
   if (Node.isUnionTypeNode(node)) {
     const branches = node.getTypeNodes().filter((branch) => !isNullish(branch))
     const types = branches.map((branch) => describeType(branch, depth))
     if (types.length === 0 || types.some((type) => type === null)) return null
-    const described = types as ParamType[]
+    const described = types as ScalarParamType[]
     if (described.some((type) => type.type !== described[0].type)) return { type: "string" }
     // Every branch is a literal, so the values are known: `"card" | "plain"`
     const options = described.every((type) => type.options)

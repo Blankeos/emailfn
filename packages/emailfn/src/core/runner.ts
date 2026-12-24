@@ -1,4 +1,4 @@
-import type { EmailAdapter, FileNode, ParamsSchema } from "../types"
+import type { EmailAdapter, FileNode, ListItemDef, ParamDef, ParamsSchema } from "../types"
 import { findEmailFile, normalizeTemplateKey, templateKeyFromNodePath } from "./fileTree"
 import { applyDefaults } from "./params"
 
@@ -32,8 +32,9 @@ export function listTemplateKeys(dir: string, adapter: EmailAdapter): string[] {
 
 /**
  * Seed values for a param schema, mirroring the viewer's initial inputs: `@example`, then
- * `@default`, then the first allowed option or an empty value of the right type. Optional params
- * without either are left out, so the template's own fallback is what gets rendered.
+ * `@default`, then the first allowed option or an empty value of the right type. A list starts with
+ * one item built the same way. Optional params without either are left out, so the template's own
+ * fallback is what gets rendered.
  */
 export function initialParamValues(schema: ParamsSchema): Record<string, unknown> {
   const values: Record<string, unknown> = {}
@@ -41,10 +42,20 @@ export function initialParamValues(schema: ParamsSchema): Record<string, unknown
   for (const [name, def] of Object.entries(schema)) {
     const seed = def.example ?? def.default
     if (seed !== undefined) values[name] = seed
-    else if (!def.optional) values[name] = def.options?.[0] ?? EMPTY_VALUES[def.type]
+    else if (!def.optional) values[name] = emptyValue(def)
   }
 
   return values
+}
+
+function emptyValue(def: ParamDef) {
+  if (def.type === "list") return def.item ? [initialItem(def.item)] : []
+  return def.options?.[0] ?? EMPTY_VALUES[def.type]
+}
+
+function initialItem(item: ListItemDef) {
+  if (item.type === "object") return initialParamValues(item.fields)
+  return item.options?.[0] ?? EMPTY_VALUES[item.type]
 }
 
 const EMPTY_VALUES = { string: "", number: 0, boolean: false }

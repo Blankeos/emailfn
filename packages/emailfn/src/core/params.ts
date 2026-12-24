@@ -22,6 +22,8 @@ export function parseDefaultValue(
 ): string | number | boolean | undefined {
   const trimmed = raw.trim()
   if (!trimmed || /^(?:null|NULL|nil|None|undefined)$/.test(trimmed)) return undefined
+  // Lists are written in the template's language, so its adapter reads them.
+  if (type === "list") return undefined
 
   if (type === "boolean") {
     if (/^true$/i.test(trimmed)) return true

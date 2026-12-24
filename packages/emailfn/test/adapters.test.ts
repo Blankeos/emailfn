@@ -18,6 +18,7 @@ import { collectSources } from "../src/adapters/sources"
 import { tsAdapter } from "../src/adapters/ts/index"
 import { extractParams } from "../src/adapters/ts/params"
 import { splitTopLevel } from "../src/core/ast"
+import type { ParamDef } from "../src/types"
 
 const createdDirs: string[] = []
 
@@ -130,16 +131,86 @@ export default function t(p: MailProps) { return "" }`)
     ).toEqual({ name: { type: "string" } })
   })
 
-  test("offers literal unions as options and leaves out lists and objects", () => {
+  test("offers literal unions as options and leaves out objects", () => {
     expect(
       extract(`type Plan = "free" | "pro"
-type P = { plan: Plan; size?: 1 | 2; items: { id: string }[]; at: Date; on: true | false }
+type P = { plan: Plan; size?: 1 | 2; owner: { id: string }; at: Date; on: true | false }
 export default function t(p: P) { return "" }`)
     ).toEqual({
       plan: { type: "string", options: ["free", "pro"] },
       size: { type: "number", options: [1, 2], optional: true },
       on: { type: "boolean" },
     })
+  })
+
+  test("reads every way to write a list", () => {
+    const text: ParamDef = { type: "list", item: { type: "string" } }
+    expect(
+      extract(`import type { Remote } from "./remote"
+type Names = string[]
+interface Line {
+  /** @example 2 */
+  quantity: number
+  note?: string
+}
+type Comment = { body: string; replies: Comment[] }
+type P = {
+  a: string[]; b: readonly string[]; c: Array<string>; d: ReadonlyArray<string>; e: Names | null
+  size?: ("s" | "m")[]
+  lines: Line[]
+  comments: Comment[]
+  grid: string[][]
+  remote: Remote[]
+}
+export default function t(p: P) { return "" }`)
+    ).toEqual({
+      a: text,
+      b: text,
+      c: text,
+      d: text,
+      e: text,
+      size: { type: "list", item: { type: "string", options: ["s", "m"] }, optional: true },
+      lines: {
+        type: "list",
+        item: {
+          type: "object",
+          fields: {
+            quantity: { type: "number", example: 2 },
+            note: { type: "string", optional: true },
+          },
+        },
+      },
+      comments: { type: "list", item: { type: "object", fields: { body: { type: "string" } } } },
+    })
+  })
+
+  test("reads list examples written as code or JSON, and never runs them", () => {
+    const schema = extract(`type P = {
+  /**
+   * What was ordered.
+   * @example
+   * [
+   *   { name: 'Beans', "price": -4.5, to: "a@example.com", gift: null },
+   *   { name: "Mug", tags: ["new"], sold: true },
+   * ]
+   */
+  code: { name: string }[]
+  /** @default ["a", "b"] */
+  json: string[]
+  /** @example [process.exit(1)] */
+  call: string[]
+  /** @example [oops */
+  broken: string[]
+}
+export default function t(p: P) { return "" }`)
+    expect(schema.code.description).toBe("What was ordered.")
+    expect(schema.code.example).toEqual([
+      { name: "Beans", price: -4.5, to: "a@example.com", gift: null },
+      { name: "Mug", tags: ["new"], sold: true },
+    ])
+    expect(schema.json.default).toEqual(["a", "b"])
+    expect(schema.call).not.toHaveProperty("example")
+    expect(schema.broken).not.toHaveProperty("example")
   })
 })
 
@@ -157,6 +228,46 @@ describe("TypeScript rendering", () => {
     expect(await renderError("export const a = 1")).toContain("t.ts needs a default export")
     expect(await renderError("export default () => {}")).toContain("it returned undefined")
     expect(await renderError("export default () => [1]")).toContain("it returned an array")
+  })
+
+  test("renders optional subject and text exports with the same props", async () => {
+    const dir = tempDir()
+    write(
+      dir,
+      "t.ts",
+      `type P = {
+  name: string
+  /** @default "Sam" */
+  from: string
+}
+export const subject = (p: P) => p.from + " invited " + p.name
+export const text = "See you there"
+export default (p: P) => "<p>" + p.name + "</p>"`
+    )
+    expect(await tsAdapter.render(dir, "t", { name: "Ada" })).toEqual({
+      html: "<p>Ada</p>",
+      subject: "Sam invited Ada",
+      text: "See you there",
+    })
+  })
+
+  test("keeps the HTML when subject or text fails, and ignores unrelated exports", async () => {
+    const dir = tempDir()
+    write(
+      dir,
+      "broken.ts",
+      `export const subject = () => { throw new Error("no items") }
+export const text = () => 42
+export default () => "<p>ok</p>"`
+    )
+    const broken = await tsAdapter.render(dir, "broken", {})
+    expect(broken.html).toBe("<p>ok</p>")
+    expect(broken).not.toHaveProperty("subject")
+    expect(String(broken.errors?.subject)).toContain("no items")
+    expect(String(broken.errors?.text)).toContain('"text" in broken.ts must be a string')
+
+    write(dir, "styles.ts", `export const text = { color: "red" }\nexport default () => "<p/>"`)
+    expect(await tsAdapter.render(dir, "styles", {})).toEqual({ html: "<p/>" })
   })
 
   test("keeps import.meta paths pointing at the template folder", async () => {

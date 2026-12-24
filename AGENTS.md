@@ -96,12 +96,18 @@ Shared rules (details and per-language examples live in `apps/landing/content/do
 
 - A template file exports/defines a render entrypoint that returns an HTML string (sync or
   async). Async render is supported by the viewer/server API contract: adapters return
-  `Promise<RenderResult>` where `RenderResult = { html: string; contentType?: string }`.
+  `Promise<RenderResult>` where
+  `RenderResult = { html: string; contentType?: string; subject?: string; text?: string; errors? }`.
+- TypeScript only: optional `subject` and `text` named exports, each a string or a function of the
+  same props. When one throws, the HTML still renders and the error goes in `errors`; `check` fails.
 - Nested folders are supported; template keys are slash-separated relative paths without the
   extension (e.g. `marketing/loyalcustomer`). Files/folders starting with `_` or `.` are
   partials/helpers and excluded from template lists (`_footer.ts`, `.emailfn/`, dotfiles).
-- Param types: `string`, `number`, `boolean` only, top-level fields only. Other types are left out
-  of the schema. Literal unions add `options`.
+- Param types: `string`, `number`, `boolean`. Literal unions add `options`. TypeScript adds `list`,
+  with `item` describing a scalar or `{ type: "object", fields }` whose fields are scalars. Other
+  types are left out of the schema.
+- Seeding lives twice, in `initialParamValues` (`core/runner.ts`) and `initialValues` (viewer's
+  `variable-editor.tsx`). Change both.
 - `default` holds literals only. A default the language must evaluate, or a nullable type, sets
   `optional: true` instead, and the param is omitted unless the user sets it.
 - `@example` seeds the Variables panel and `emailfn check`; it is not applied at render time.
@@ -124,20 +130,22 @@ Server binds `127.0.0.1` (default port 3333) and exposes:
 
 - `GET /api/info` — adapter name, extensions, `canCreateTemplates`, and `starters`.
 - `GET /api/templates` — file tree (`FileNode[]` from `adapter.scan`).
-- `GET /api/params?template=<key>` — `ParamsSchema` (`{ [name]: { type, default?, example?, description?, optional?, options? } }`).
+- `GET /api/params?template=<key>` — `ParamsSchema` (`{ [name]: { type, default?, example?, description?, optional?, options?, item? } }`).
 - `GET|POST /api/render` — render a template. GET uses `?template=&other=query+params`;
-  POST body is JSON `{ template, params }`. Response `{ html, contentType }` or `{ error }`.
+  POST body is JSON `{ template, params }`. Response
+  `{ html, contentType, subject?, text?, errors?: { subject?, text? } }` or `{ error }`.
 - `GET /emails/<key>?params...` — legacy direct HTML render (used by the preview iframe).
 - Cross-origin requests get a 403, so other websites cannot reach the local server.
 - `POST /api/create` — works for every adapter; body `{ name, starter }`; validates new template
   key and writes from a starter (`welcome`, `otp`, `reset-password`, `blank` for TypeScript; `welcome` for the others).
 - `POST /api/send-test` — renders and sends via a zero-config Ethereal test inbox; body
-  `{ template, to?, subject?, params? }`; returns message id and preview URL.
+  `{ template, to?, subject?, params? }`; `subject` falls back to the template's own; returns message id and preview URL.
 - WebSocket upgrades on the same server broadcast `reload` when watched files change
   (debounced ~60ms). `core/watch.ts` ignores dot-directories/dotfiles such as `.emailfn` and `.git`.
 
 Viewer (`packages/emailfn/viewer/src/`) is a SolidJS SPA: template sidebar with search and
-keyboard navigation, desktop/mobile preview frames, HTML source view, variables editor seeded
+keyboard navigation, desktop/mobile preview frames, light/dark email (the `color-scheme` of the iframe element, separate
+from the viewer theme), subject line, HTML and plain-text views, variables editor seeded
 from schema, persisted UI state (selected template in URL, panel/device prefs), and reload on
 WebSocket `reload`. Keep accessibility and API contract behavior covered by
 `packages/emailfn/test/server.test.ts` and `test/core.test.ts`.

@@ -132,6 +132,33 @@ export default function () { return "" }`
     expect(await getParamsWithDefaults(dir, tsAdapter, "missing", { a: 1 })).toEqual({ a: 1 })
   })
 
+  test("starts a list with one item built from its fields", async () => {
+    const path = write(
+      dir,
+      "_lists.ts",
+      `type Item = {
+  /** @example "Beans" */
+  name: string
+  size: "s" | "m"
+  price: number
+  note?: string
+}
+type P = {
+  items: Item[]
+  tags: string[]
+  extra?: Item[]
+  /** @example [] */
+  none: Item[]
+}
+export default function (p: P) { return "" }`
+    )
+    expect(initialParamValues((await tsAdapter.extractParams?.(path)) ?? {})).toEqual({
+      items: [{ name: "Beans", size: "s", price: 0 }],
+      tags: [""],
+      none: [],
+    })
+  })
+
   test("parses legacy query values into typed params", () => {
     expect(parseQueryParamValue("")).toBe("")
     expect(parseQueryParamValue("true")).toBe(true)
@@ -456,6 +483,37 @@ export default function (params: TypedProps) { return \`<p>\${typeof params.valu
     const response = await fetch(`${base}/api/render?template=typed&value=123`)
     const data = await response.json()
     expect(data.html).toContain("number:123")
+  })
+
+  test("returns subject and text, and their errors next to the HTML", async () => {
+    write(
+      dir,
+      "parts.ts",
+      `type P = { items: { name: string }[] }
+export const subject = (p: P) => p.items[0].name + " is ready"
+export const text = (p: P) => p.items.map((item) => item.name).join(", ")
+export default (p: P) => "<p>" + p.items.length + "</p>"`
+    )
+    const post = async (path: string, params: unknown) => {
+      const response = await fetch(`${base}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ template: "parts", params }),
+      })
+      return response.json()
+    }
+    expect(await post("/api/render", { items: [{ name: "Mug" }, { name: "Beans" }] })).toEqual({
+      html: "<p>2</p>",
+      contentType: "text/html",
+      subject: "Mug is ready",
+      text: "Mug, Beans",
+    })
+
+    const empty = await post("/api/render", { items: [] })
+    expect(empty).toMatchObject({ html: "<p>0</p>", text: "" })
+    expect(empty.errors.subject).toContain("parts.ts")
+    // Stops before any mail service is contacted.
+    expect((await post("/api/send-test", { items: [] })).error).toContain("parts.ts")
   })
 
   test("returns 404 for unknown templates", async () => {

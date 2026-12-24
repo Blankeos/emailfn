@@ -13,7 +13,7 @@
 
 - [x] **Plain functions** — default export returns HTML; your stack stays boring on purpose.
 - [x] **Live preview** — nested file tree, search (`/` or `⌘K`), variables from your types, and reload on save that also picks up helpers.
-- [x] **Preview tools** — desktop and mobile frames, HTML source with line numbers and copy/download, deep links (`?template=…`, plus a copy-link button), manual refresh (`R`), and one-click template starters.
+- [x] **Preview tools** — desktop and mobile frames, the email in light or dark mode, its subject and plain text, HTML source with copy/download, deep links (`?template=…`, plus a copy-link button), manual refresh (`R`), and one-click template starters.
 - [x] **Send a test** — one click sends to a temporary [Ethereal](https://ethereal.email) inbox you open in the browser. No SMTP setup, and nothing reaches a real address.
 - [x] **AI-friendly** — small files, obvious contract; coding agents can write templates without learning a mail framework.
 - [x] **No config file** — `emailfn dev --dir …` and you're done.
@@ -36,7 +36,7 @@ emailfn init         # --adapter python, go, rust, ruby, php, java, csharp, dart
 emailfn dev --open   # http://localhost:3333
 ```
 
-2. Write your own — props type in the **same file**, top-level fields only:
+2. Write your own — props type in the **same file**:
 
 ```typescript
 export type WelcomeEmailProps = {
@@ -55,9 +55,16 @@ export default function welcome(params: WelcomeEmailProps) {
 }
 ```
 
-Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input, `"free" | "pro"` becomes a dropdown, and optional fields can be left "Not set".
+Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input, `"free" | "pro"` becomes a dropdown, and optional fields can be left "Not set". In TypeScript, lists work too: `string[]`, or a list of objects like `{ name: string; price: number }[]`, with `@example [{ name: "Beans", price: 12 }]`.
 
-3. Use the viewer — pick or search a template, tweak variables, flip between desktop/mobile and preview/HTML (with line numbers), copy or download the rendered HTML, press `R` to refresh, and send a test to a temporary inbox. Use **New template** to add another email without leaving the viewer.
+A TypeScript template can also export its subject and plain-text version. Both are optional, take the same props, and show up in the viewer:
+
+```typescript
+export const subject = (params: WelcomeEmailProps) => `Welcome, ${params.firstName}`;
+export const text = (params: WelcomeEmailProps) => `Open your account: ${params.actionUrl}`;
+```
+
+3. Use the viewer — pick or search a template, tweak variables, flip between desktop and mobile, light and dark, and preview, HTML and plain text, copy or download the source, press `R` to refresh, and send a test to a temporary inbox. Use **New template** to add another email without leaving the viewer.
 
 <img src="https://raw.githubusercontent.com/Blankeos/emailfn/main/.github/assets/viewer-mobile.png" width="1280" alt="The same receipt at phone width, with the status changed to shipped and a gift note added">
 
@@ -95,7 +102,7 @@ emailfn -V
 - `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (falling back to `ts`).
 - `emailfn init` creates `welcome` in the language you pick and never overwrites an existing one.
 - `emailfn dev --open` (or `-o`) opens the preview URL in your default browser once the server is ready. The dev server binds to `127.0.0.1` and prints the URL it is running on.
-- `emailfn check` renders every template once using `@example`/`@default` seeds and exits `1` if any fail. `--json` prints a machine-readable report (`ok`, `dir`, `adapter`, `templates`, `summary`).
+- `emailfn check` renders every template once using `@example`/`@default` seeds, with its subject and plain text, and exits `1` if any fail. `--json` prints a machine-readable report (`ok`, `dir`, `adapter`, `templates`, `summary`).
 - Missing directories and busy ports exit with a short message.
 
 In the viewer:
