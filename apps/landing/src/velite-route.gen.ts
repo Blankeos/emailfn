@@ -14,12 +14,16 @@ export const veliteRoutes = [
   "/overview/cli",
   "/overview/introduction",
   "/templates",
-  "/templates/email-footer_standard",
-  "/templates/email-verification_standard",
-  "/templates/forgot-password_standard",
-  "/templates/magic-link_standard",
-  "/templates/otp_standard",
-  "/templates/welcome_standard"
+  "/templates/announcement",
+  "/templates/magic-link",
+  "/templates/password-changed",
+  "/templates/receipt",
+  "/templates/reset-password",
+  "/templates/sign-in-code",
+  "/templates/team-invite",
+  "/templates/verify-email",
+  "/templates/weekly-digest",
+  "/templates/welcome"
 ] as const
 
 export type VeliteRoute = typeof veliteRoutes[number]

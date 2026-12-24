@@ -1,6 +1,6 @@
-import { templates } from "@velite"
 import { useClipboard } from "bagon-hooks"
-import { createMemo, createSignal, Show } from "solid-js"
+import { type Component, createEffect, createMemo, createSignal, For, Show } from "solid-js"
+import { Dynamic } from "solid-js/web"
 import { useMetadata } from "vike-metadata-solid"
 import { usePageContext } from "vike-solid/usePageContext"
 import {
@@ -9,38 +9,33 @@ import {
   IconCopy,
   IconDeviceLaptop,
   IconDeviceMobile,
+  IconMoon,
+  IconSun,
 } from "@/assets/icons"
 import { TemplateSourceCode } from "@/components/template-source-code"
 import { BreadcrumbComp } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuComp } from "@/components/ui/dropdown-menu"
-import getTitle from "@/utils/get-title"
-import {
-  extractTemplateCodeBlock,
-  extractTemplatePreviewHtml,
-  SUPPORTED_LANGUAGES,
-  templateExcerpt,
-} from "@/utils/template-markdown"
-import { templateGithubBlobUrl } from "@/utils/template-github"
+import { useThemeContext } from "@/contexts/theme.context"
 import { withBasePath } from "@/utils/base-path"
+import { emailTemplates, SUPPORTED_LANGUAGES, withEmailTheme } from "@/utils/email-templates"
+import getTitle from "@/utils/get-title"
+import { templateGithubBlobUrl } from "@/utils/template-github"
 
 export default function TemplateDetailPage() {
   const pageContext = usePageContext()
   const slug = createMemo(() => String(pageContext.routeParams?.slug ?? ""))
 
-  const template = createMemo(() => templates.find((t) => t.slugAsParams === slug()))
+  const template = createMemo(() => emailTemplates.find((t) => t.slug === slug()))
 
-  const code = createMemo(() => {
-    const raw = template()?.rawMarkdown
-    return raw ? extractTemplateCodeBlock(raw) : null
-  })
-
-  const previewHtml = createMemo(() => {
-    const raw = template()?.rawMarkdown
-    return raw ? extractTemplatePreviewHtml(raw) : null
-  })
-
+  const { inferredTheme } = useThemeContext()
   const [viewport, setViewport] = createSignal<"desktop" | "mobile">("desktop")
+  /** Follows the site's theme until someone picks one here. */
+  const [pickedTheme, setPickedTheme] = createSignal<"light" | "dark">()
+  const emailTheme = () => pickedTheme() ?? inferredTheme()
+  const [fileName, setFileName] = createSignal("_layout.ts")
+  createEffect(() => setFileName(`${slug()}.ts`))
+  const file = () => template()?.files.find((f) => f.name === fileName()) ?? template()?.files[0]
   const [language, setLanguage] = createSignal("typescript")
   const { copied, copy } = useClipboard()
 
@@ -49,11 +44,11 @@ export default function TemplateDetailPage() {
     if (!t) return { title: getTitle("Template") }
     return {
       title: getTitle(t.title),
-      description: templateExcerpt(t),
+      description: t.description,
     }
   })
 
-  const sourceGithubUrl = createMemo(() => templateGithubBlobUrl(slug()))
+  const sourceGithubUrl = createMemo(() => templateGithubBlobUrl(file()?.name ?? ""))
 
   const activeLanguage = createMemo(
     () => SUPPORTED_LANGUAGES.find((l) => l.id === language()) ?? SUPPORTED_LANGUAGES[0]
@@ -64,7 +59,7 @@ export default function TemplateDetailPage() {
       when={template()}
       fallback={
         <div class="mx-auto max-w-5xl px-4 py-20 md:px-6">
-          <h1 class="font-display text-2xl font-semibold text-foreground">Template not found</h1>
+          <h1 class="font-display font-semibold text-2xl text-foreground">Template not found</h1>
           <p class="mt-2 text-muted-foreground">
             <a href={withBasePath("/templates")} class="text-primary hover:underline">
               Back to templates
@@ -83,60 +78,51 @@ export default function TemplateDetailPage() {
               ]}
             />
 
-            <header class="mt-8 border-b border-border pb-8">
-              <h1 class="font-display text-3xl font-semibold tracking-[-0.02em] text-foreground md:text-4xl">{t().title}</h1>
-              <p class="mt-4 max-w-2xl text-muted-foreground leading-relaxed">{templateExcerpt(t())}</p>
+            <header class="mt-8 border-border border-b pb-8">
+              <h1 class="font-display font-semibold text-3xl text-foreground tracking-[-0.02em] md:text-4xl">
+                {t().title}
+              </h1>
+              <p class="mt-4 max-w-2xl text-muted-foreground leading-relaxed">{t().description}</p>
             </header>
 
             <section class="mt-10">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="font-medium text-foreground">Preview</h2>
-                <div class="flex rounded-md border border-border p-0.5">
-                  <Button
-                    type="button"
-                    variant={viewport() === "desktop" ? "secondary" : "ghost"}
-                    size="sm"
-                    class="h-8 gap-1.5"
-                    onClick={() => setViewport("desktop")}
-                  >
-                    <IconDeviceLaptop class="size-4" />
-                    Desktop
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={viewport() === "mobile" ? "secondary" : "ghost"}
-                    size="sm"
-                    class="h-8 gap-1.5"
-                    onClick={() => setViewport("mobile")}
-                  >
-                    <IconDeviceMobile class="size-4" />
-                    Mobile
-                  </Button>
+                <div class="flex flex-wrap gap-2">
+                  <Choice
+                    label="Email theme"
+                    value={emailTheme()}
+                    onChange={setPickedTheme}
+                    options={[
+                      { value: "light", label: "Light", icon: IconSun },
+                      { value: "dark", label: "Dark", icon: IconMoon },
+                    ]}
+                  />
+                  <Choice
+                    label="Screen"
+                    value={viewport()}
+                    onChange={setViewport}
+                    options={[
+                      { value: "desktop", label: "Desktop", icon: IconDeviceLaptop },
+                      { value: "mobile", label: "Mobile", icon: IconDeviceMobile },
+                    ]}
+                  />
                 </div>
               </div>
 
-              <div class="mt-4 overflow-hidden rounded-lg border border-border bg-muted/30 p-4 md:p-6">
-                <div class="mx-auto transition-[max-width] duration-200" style={{
-                  "max-width": viewport() === "mobile" ? "390px" : "100%",
-                }}>
-                  <Show
-                    when={previewHtml()}
-                    fallback={
-                      <p class="py-12 text-center text-muted-foreground text-sm">
-                        Preview unavailable for this template.
-                      </p>
-                    }
-                  >
-                    {(html) => (
-                      <iframe
-                        title={`${t().title} preview`}
-                        sandbox="allow-same-origin"
-                        srcdoc={html()}
-                        class="min-h-[520px] w-full rounded-md border border-border bg-white"
-                      />
-                    )}
-                  </Show>
-                </div>
+              <p class="mt-3 text-muted-foreground text-sm">
+                Subject: <span class="text-foreground">{t().subject}</span>
+              </p>
+              <div
+                class="mx-auto mt-4 overflow-hidden rounded-xl border border-border transition-[max-width] duration-200"
+                style={{ "max-width": viewport() === "mobile" ? "390px" : "100%" }}
+              >
+                <iframe
+                  title={`${t().title} preview`}
+                  sandbox="allow-same-origin"
+                  srcdoc={withEmailTheme(t().html, emailTheme())}
+                  class="block h-[680px] w-full"
+                />
               </div>
             </section>
 
@@ -148,7 +134,7 @@ export default function TemplateDetailPage() {
                     href={sourceGithubUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
+                    class="font-mono text-muted-foreground text-xs hover:text-foreground hover:underline"
                   >
                     View on GitHub
                   </a>
@@ -182,9 +168,9 @@ export default function TemplateDetailPage() {
                     variant="secondary"
                     size="sm"
                     class="h-9 gap-2"
-                    disabled={!code()}
+                    disabled={!file()}
                     onClick={() => {
-                      const c = code()
+                      const c = file()?.code
                       if (c) copy(c)
                     }}
                   >
@@ -196,18 +182,51 @@ export default function TemplateDetailPage() {
                 </div>
               </div>
 
-              <Show
-                when={code()}
-                fallback={
-                  <p class="mt-4 text-muted-foreground text-sm">No TypeScript source found in this template.</p>
-                }
-              >
-                {(source) => <TemplateSourceCode code={source()} />}
-              </Show>
+              <p class="mt-3 text-muted-foreground text-sm">
+                Put both files in your emails folder. Your brand goes at the top of{" "}
+                <code class="font-mono text-foreground text-xs">_layout.ts</code>, once for every
+                email.
+              </p>
+              <div class="mt-4 flex">
+                <Choice
+                  label="File"
+                  value={file()?.name ?? ""}
+                  onChange={setFileName}
+                  options={t().files.map((f) => ({ value: f.name, label: f.name }))}
+                />
+              </div>
+              <Show when={file()}>{(f) => <TemplateSourceCode code={f().code} />}</Show>
             </section>
           </div>
         </div>
       )}
     </Show>
+  )
+}
+
+function Choice<T extends string>(props: {
+  label: string
+  value: T
+  options: { value: T; label: string; icon?: Component<{ class?: string }> }[]
+  onChange: (value: T) => void
+}) {
+  return (
+    <fieldset class="flex gap-0.5 rounded-lg bg-foreground/5 p-0.5" aria-label={props.label}>
+      <For each={props.options}>
+        {(option) => (
+          <button
+            type="button"
+            aria-pressed={option.value === props.value}
+            onClick={() => props.onChange(option.value)}
+            class="flex h-8 items-center gap-1.5 rounded-md px-3 text-muted-foreground text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-foreground/15"
+          >
+            <Show when={option.icon}>
+              {(icon) => <Dynamic component={icon()} class="size-4" />}
+            </Show>
+            {option.label}
+          </button>
+        )}
+      </For>
+    </fieldset>
   )
 }
