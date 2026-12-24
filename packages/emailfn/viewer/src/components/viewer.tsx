@@ -1,6 +1,7 @@
 import * as DropdownMenu from "@kobalte/core/dropdown-menu"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { createStore } from "solid-js/store"
+import { Dynamic } from "solid-js/web"
 import { toast } from "solid-sonner"
 import type { ViewerApi } from "../api"
 import {
@@ -146,7 +147,7 @@ async function copyText(text: string) {
 interface ViewerProps {
   api: ViewerApi
   /**
-   * The viewer as part of another page. It fills its container and leaves the page alone: no
+   * The viewer as part of another page. It fills its container and leaves the page alone: no search,
    * keyboard shortcuts, address, title, scrolling, or saved preferences.
    */
   embedded?: boolean
@@ -821,72 +822,75 @@ export function Viewer(props: ViewerProps) {
           </IconButton>
         </div>
 
-        <div class="flex shrink-0 items-center gap-1 px-3">
-          <div class="relative min-w-0 flex-1">
-            <IconSearch class="icon -translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 text-muted-foreground" />
-            <input
-              ref={searchInputRef}
-              type="search"
-              aria-label="Search templates"
-              aria-keyshortcuts={embedded ? undefined : "/"}
-              placeholder="Search"
-              value={searchQuery()}
-              onInput={(e) => setSearchQuery(e.currentTarget.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  if (searchQuery()) {
-                    setSearchQuery("")
-                  } else if (isMobileView()) {
-                    closeMobileSidebar()
-                  } else if (!focusSidebarRow(selectedPath())) {
-                    e.currentTarget.blur()
+        <Show when={!embedded}>
+          <div class="flex shrink-0 items-center gap-1 px-3">
+            <div class="relative min-w-0 flex-1">
+              <IconSearch class="icon -translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 text-muted-foreground" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                aria-label="Search templates"
+                aria-keyshortcuts="/"
+                placeholder="Search"
+                value={searchQuery()}
+                onInput={(e) => setSearchQuery(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    if (searchQuery()) {
+                      setSearchQuery("")
+                    } else if (isMobileView()) {
+                      closeMobileSidebar()
+                    } else if (!focusSidebarRow(selectedPath())) {
+                      e.currentTarget.blur()
+                    }
+                    return
                   }
-                  return
-                }
-                if (e.key === "ArrowDown") {
-                  if (moveSidebarFocus(null, "first")) e.preventDefault()
-                  return
-                }
-                if (e.key === "Enter") {
-                  const results = searchResults()
-                  if (results.length === 0) return
-                  e.preventDefault()
-                  const target = results.find((file) => file.path === selectedPath()) ?? results[0]
-                  selectSearchResult(target)
-                }
-              }}
-              class={cn(
-                FIELD_CLASS,
-                "peer pr-8 pl-8.5 md:h-8 [&::-webkit-search-cancel-button]:appearance-none"
-              )}
-            />
-            <Show when={!searchQuery() && !embedded}>
-              <kbd class="-translate-y-1/2 pointer-events-none absolute top-1/2 right-3 hidden font-mono text-muted-foreground text-xs peer-focus:hidden md:block">
-                /
-              </kbd>
-            </Show>
-            <Show when={searchQuery()}>
-              <button
-                type="button"
-                class="-translate-y-1/2 absolute top-1/2 right-0 flex size-10 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:size-8"
-                aria-label="Clear search"
-                onClick={() => {
-                  setSearchQuery("")
-                  searchInputRef?.focus()
+                  if (e.key === "ArrowDown") {
+                    if (moveSidebarFocus(null, "first")) e.preventDefault()
+                    return
+                  }
+                  if (e.key === "Enter") {
+                    const results = searchResults()
+                    if (results.length === 0) return
+                    e.preventDefault()
+                    const target =
+                      results.find((file) => file.path === selectedPath()) ?? results[0]
+                    selectSearchResult(target)
+                  }
                 }}
-              >
-                <IconX class="icon" />
-              </button>
+                class={cn(
+                  FIELD_CLASS,
+                  "peer pr-8 pl-8.5 md:h-8 [&::-webkit-search-cancel-button]:appearance-none"
+                )}
+              />
+              <Show when={!searchQuery()}>
+                <kbd class="-translate-y-1/2 pointer-events-none absolute top-1/2 right-3 hidden font-mono text-muted-foreground text-xs peer-focus:hidden md:block">
+                  /
+                </kbd>
+              </Show>
+              <Show when={searchQuery()}>
+                <button
+                  type="button"
+                  class="-translate-y-1/2 absolute top-1/2 right-0 flex size-10 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:size-8"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchQuery("")
+                    searchInputRef?.focus()
+                  }}
+                >
+                  <IconX class="icon" />
+                </button>
+              </Show>
+            </div>
+            <Show when={canCreate()}>
+              <IconButton label="New template" onClick={() => setShowNewTemplate(true)}>
+                <IconPlus class="icon" />
+              </IconButton>
             </Show>
           </div>
-          <Show when={canCreate()}>
-            <IconButton label="New template" onClick={() => setShowNewTemplate(true)}>
-              <IconPlus class="icon" />
-            </IconButton>
-          </Show>
-        </div>
+        </Show>
 
         {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move focus between the native row buttons. */}
         <div
@@ -990,7 +994,10 @@ export function Viewer(props: ViewerProps) {
             <Show when={activeNode()}>
               {(node) => (
                 <>
-                  <h1 class="truncate font-medium text-[15px] leading-5 tracking-[-0.01em]">
+                  <Dynamic
+                    component={embedded ? "p" : "h1"}
+                    class="truncate font-medium text-[15px] leading-5 tracking-[-0.01em]"
+                  >
                     <Show
                       when={!parts().errors?.subject}
                       fallback={
@@ -1004,7 +1011,7 @@ export function Viewer(props: ViewerProps) {
                         <span title={parts().subject}>{parts().subject || "(empty subject)"}</span>
                       </Show>
                     </Show>
-                  </h1>
+                  </Dynamic>
                   <p class="flex items-center gap-2 text-muted-foreground text-xs leading-4.5">
                     <span class="min-w-0 truncate font-mono text-[11.5px]">
                       {selectedKey()}

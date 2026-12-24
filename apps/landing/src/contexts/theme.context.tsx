@@ -68,7 +68,7 @@ export { useThemeContext }
 export const ThemeContextProvider: FlowComponent = (props) => {
   const [theme, setTheme] = useLocalStorage<Theme>({
     key: "app-theme",
-    defaultValue: "light",
+    defaultValue: "system",
   })
 
   /** For logic that relies on literally just `light` or `dark` themes (i.e. CodeMirror). Also infers system. */
@@ -95,13 +95,7 @@ export const ThemeContextProvider: FlowComponent = (props) => {
   })
 
   function toggleTheme() {
-    if (theme() === "light") {
-      setTheme("dark")
-    } else if (theme() === "dark") {
-      setTheme("light")
-    } else {
-      setTheme("dark")
-    }
+    setTheme(inferredTheme() === "dark" ? "light" : "dark")
   }
 
   return (

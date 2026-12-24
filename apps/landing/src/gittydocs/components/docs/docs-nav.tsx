@@ -12,6 +12,10 @@ import type { NavItem } from "@/gittydocs/lib/docs/config.gen"
 import { stripBasePath, withBasePath } from "@/utils/base-path"
 import { cn } from "@/utils/cn"
 
+const NAV_LINK_CLASS =
+  "flex h-9 w-full items-center rounded-lg px-3 text-muted-foreground text-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-8"
+const NAV_LINK_ACTIVE_CLASS = "bg-muted font-medium text-foreground"
+
 interface AccordionState {
   openAccordions: Record<string, boolean>
 }
@@ -52,7 +56,7 @@ export function DocsNav(props: DocsNavProps = {}) {
   })
 
   return (
-    <div class="w-full">
+    <div class="w-full px-3">
       <For each={navItems()}>
         {(item) => (
           <NavSection
@@ -64,18 +68,14 @@ export function DocsNav(props: DocsNavProps = {}) {
         )}
       </For>
       <Show when={llmsEnabled()}>
-        <div class="mt-4 border-t pt-3">
+        <div>
           <a
             href={withBasePath("/llms.txt")}
             data-vike="false"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => props.onNavigate?.()}
-            class={cn(
-              "flex w-full items-center border-transparent border-l-2 px-3 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
-              isActive(pathname(), "/llms.txt") &&
-                "border-l-primary bg-accent font-medium text-accent-foreground"
-            )}
+            class={cn(NAV_LINK_CLASS, isActive(pathname(), "/llms.txt") && NAV_LINK_ACTIVE_CLASS)}
           >
             llms.txt
           </a>
@@ -98,7 +98,7 @@ function NavSection(props: NavSectionProps) {
 
   const hasAccordion = createMemo(() => props.item.accordion === true)
 
-  const isGroupActive = createMemo(() => {
+  const _isGroupActive = createMemo(() => {
     if (!props.item.items) return false
     return props.item.items.some((child) => child.path && isActive(pathname(), child.path))
   })
@@ -108,7 +108,7 @@ function NavSection(props: NavSectionProps) {
   })
 
   return (
-    <div class="mb-1">
+    <div class="mb-5">
       <Show
         when={props.item.items}
         fallback={
@@ -117,11 +117,7 @@ function NavSection(props: NavSectionProps) {
               <a
                 href={withBasePath(path())}
                 onClick={() => props.onNavigate?.()}
-                class={cn(
-                  "flex w-full items-center border-transparent border-l-2 px-3 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
-                  isActive(pathname(), path()) &&
-                    "border-l-primary bg-accent font-medium text-accent-foreground"
-                )}
+                class={cn(NAV_LINK_CLASS, isActive(pathname(), path()) && NAV_LINK_ACTIVE_CLASS)}
               >
                 {props.item.label}
               </a>
@@ -134,9 +130,7 @@ function NavSection(props: NavSectionProps) {
             when={hasAccordion()}
             fallback={
               <div>
-                <h4 class="px-3 py-1 font-semibold text-muted-foreground text-xs uppercase tracking-wider">
-                  {props.item.label}
-                </h4>
+                <h4 class="px-3 py-1.5 font-medium text-foreground text-sm">{props.item.label}</h4>
                 <div>
                   <For each={items()}>
                     {(child) => (
@@ -146,9 +140,8 @@ function NavSection(props: NavSectionProps) {
                             href={withBasePath(path())}
                             onClick={() => props.onNavigate?.()}
                             class={cn(
-                              "flex w-full items-center border-transparent border-l-2 px-3 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
-                              isActive(pathname(), path()) &&
-                                "border-l-primary bg-accent font-medium text-accent-foreground"
+                              NAV_LINK_CLASS,
+                              isActive(pathname(), path()) && NAV_LINK_ACTIVE_CLASS
                             )}
                           >
                             {child.label}
@@ -173,7 +166,7 @@ function NavSection(props: NavSectionProps) {
               class="border-0"
             >
               <AccordionItem value={props.item.label} class="border-0">
-                <AccordionTrigger class="px-3 py-1 font-semibold text-muted-foreground text-xs uppercase tracking-wider hover:text-foreground hover:no-underline [&[data-expanded]>svg]:rotate-180">
+                <AccordionTrigger class="px-3 py-1.5 font-medium text-foreground text-sm hover:no-underline [&[data-expanded]>svg]:rotate-180">
                   {props.item.label}
                 </AccordionTrigger>
                 <AccordionContent class="pb-0">
@@ -186,9 +179,8 @@ function NavSection(props: NavSectionProps) {
                               href={withBasePath(path())}
                               onClick={() => props.onNavigate?.()}
                               class={cn(
-                                "flex w-full items-center border-transparent border-l-2 px-3 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
-                                isActive(pathname(), path()) &&
-                                  "border-l-primary bg-accent font-medium text-accent-foreground"
+                                NAV_LINK_CLASS,
+                                isActive(pathname(), path()) && NAV_LINK_ACTIVE_CLASS
                               )}
                             >
                               {child.label}

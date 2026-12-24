@@ -45,17 +45,17 @@ Edit the file and save: the preview updates in place.
 
 ## 4. Around the viewer
 
-- **Templates sidebar** — click a template, or move focus through rows with `↑`/`↓`, jump with `Home`/`End`, and collapse or expand a focused folder with `←`/`→`. `Enter` or `Space` activates the focused row.
-- **Search** — press `/` or `⌘K` (`Ctrl+K`). `Enter` in the search box selects the currently selected template if it matches, otherwise the first result, and clears the query. `Esc` clears the query first; press it again to return focus to the selected template (or close the sidebar on mobile).
-- **New template** creates a file in the language of your folder. TypeScript offers four starters: Welcome, Verification code, Password reset, and Blank. Names can include folders, like `marketing/launch`.
-- **Preview / HTML / Text** switches between the rendered email, its source, and its plain-text version, with copy and download buttons. TypeScript templates add the plain text, and the subject shown above the email, by [exporting them](/conventions/typescript#subject-and-plain-text).
-- **Desktop / Mobile** previews the email at phone width; the choice is remembered in the browser.
-- **Light / Dark** shows the email as a mail client in that mode would. It follows the email's own `prefers-color-scheme` styles, so **Dark** is off when there are none. The viewer's own theme is separate, at the bottom of the sidebar.
-- **Refresh** — press `R` or click the refresh button to reload templates and re-render even if a watcher event was missed. Shortcuts are ignored while typing in an input or when a dialog is open.
-- **Deep links** — the selected template is stored in the URL (`?template=…`), so refreshes and bookmarks keep it, and the link button in the header copies a deep link.
-- **Variables** sit beside the preview (below it on small screens). Literal unions are dropdowns, lists have items you can open, add, and remove, and optional variables can be left "Not set". Drag the separator, or focus it and use the arrow keys, to resize. **Reset** restores examples and defaults.
-- **Send** delivers a test message through Ethereal using your current variables, with an optional recipient and subject, and gives you a browser preview link.
-- **Errors** show the file and line that failed, with **Retry**. If the server stops, the viewer reconnects by itself when it is back.
+- **Templates** are on the left. Click one, or move through rows with `↑`/`↓`, jump with `Home`/`End`, and close or open a folder with `←`/`→`. `Enter` or `Space` picks the focused row.
+- **Search** — press `/` or `⌘K` (`Ctrl+K`). `Enter` picks the selected template if it matches, otherwise the first result. `Esc` clears the search; press it again to go back to the selected template (or close the drawer on a phone).
+- **New template** is the **+** next to search. It creates a file in the language of your folder. TypeScript offers four starters: Welcome, Verification code, Password reset, and Blank. Names can include folders, like `marketing/launch`.
+- **The subject** is the title above the email, and **Text** shows its plain-text version. TypeScript templates add both by [exporting them](/conventions/typescript#subject-and-plain-text).
+- **Preview / HTML / Text** switches between the email, its source, and its plain text, with copy and download buttons.
+- **The phone icon** shows the email at phone width.
+- **The moon icon** shows the email as a mail app in dark mode would. It follows the email's own `prefers-color-scheme` styles, so it is off when there are none.
+- **Variables** sit beside the email (below it on small screens), and the sliders icon hides them. Literal unions are dropdowns, lists have items you can open, add, and remove, and optional variables can be left "Not set". Drag the edge, or focus it and use the arrow keys, to resize. **Reset** goes back to the examples and defaults.
+- **The ••• menu** refreshes everything (or press `R`), copies a link to the selected template, switches the viewer between light and dark, and opens these docs. The selected template is also in the address (`?template=…`), so reloading keeps it.
+- **Send test** delivers the email with your current variables to a temporary [Ethereal](https://ethereal.email) inbox and gives you a link to it.
+- **Errors** show the file and line that failed, with **Try again**. If the server stops, the viewer reconnects by itself when it is back.
 
 On narrow screens the sidebar is a drawer: open it from the menu button and dismiss it with `Esc`, the backdrop, or the close button. While open, `Tab` stays inside it, and focus returns to the menu button when it closes.
 

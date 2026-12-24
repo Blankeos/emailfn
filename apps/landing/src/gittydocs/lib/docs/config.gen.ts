@@ -5,91 +5,93 @@ import type { DocsConfig, GitHubRepo, NavItem } from "@/gittydocs/lib/config-sch
 export type { DocsConfig, GitHubRepo, NavItem }
 
 export const gittydocsConfig: DocsConfig | null = {
-  "site": {
-    "name": "emailfn",
-    "description": "Email template development toolkit",
-    "repo": {
-      "owner": "Blankeos",
-      "name": "emailfn",
-      "ref": "main",
-      "docsPath": "apps/landing/content/docs"
-    }
+  site: {
+    name: "emailfn",
+    description: "Storybook for your email templates",
+    favicon: "/favicon.svg",
+    socialBanner: "/social.png",
+    repo: {
+      owner: "Blankeos",
+      name: "emailfn",
+      ref: "main",
+      docsPath: "apps/landing/content/docs",
+    },
   },
-  "nav": [
+  nav: [
     {
-      "label": "Overview",
-      "items": [
+      label: "Overview",
+      items: [
         {
-          "label": "Introduction",
-          "path": "/overview/introduction"
+          label: "Introduction",
+          path: "/overview/introduction",
         },
         {
-          "label": "CLI",
-          "path": "/overview/cli"
-        }
-      ]
-    },
-    {
-      "label": "Getting Started",
-      "items": [
-        {
-          "label": "Quickstart",
-          "path": "/getting-started/quickstart"
-        }
-      ]
-    },
-    {
-      "label": "Conventions",
-      "items": [
-        {
-          "label": "Overview",
-          "path": "/conventions"
+          label: "CLI",
+          path: "/overview/cli",
         },
-        {
-          "label": "TypeScript",
-          "path": "/conventions/typescript"
-        },
-        {
-          "label": "Python",
-          "path": "/conventions/python"
-        },
-        {
-          "label": "Go",
-          "path": "/conventions/go"
-        },
-        {
-          "label": "Rust",
-          "path": "/conventions/rust"
-        },
-        {
-          "label": "Java",
-          "path": "/conventions/java"
-        },
-        {
-          "label": "C#",
-          "path": "/conventions/csharp"
-        },
-        {
-          "label": "Dart",
-          "path": "/conventions/dart"
-        },
-        {
-          "label": "PHP",
-          "path": "/conventions/php"
-        },
-        {
-          "label": "Ruby",
-          "path": "/conventions/ruby"
-        }
       ],
-      "accordion": true
-    }
+    },
+    {
+      label: "Getting Started",
+      items: [
+        {
+          label: "Quickstart",
+          path: "/getting-started/quickstart",
+        },
+      ],
+    },
+    {
+      label: "Conventions",
+      items: [
+        {
+          label: "Overview",
+          path: "/conventions",
+        },
+        {
+          label: "TypeScript",
+          path: "/conventions/typescript",
+        },
+        {
+          label: "Python",
+          path: "/conventions/python",
+        },
+        {
+          label: "Go",
+          path: "/conventions/go",
+        },
+        {
+          label: "Rust",
+          path: "/conventions/rust",
+        },
+        {
+          label: "Java",
+          path: "/conventions/java",
+        },
+        {
+          label: "C#",
+          path: "/conventions/csharp",
+        },
+        {
+          label: "Dart",
+          path: "/conventions/dart",
+        },
+        {
+          label: "PHP",
+          path: "/conventions/php",
+        },
+        {
+          label: "Ruby",
+          path: "/conventions/ruby",
+        },
+      ],
+      accordion: true,
+    },
   ],
-  "links": {
-    "github": "https://github.com/Blankeos/emailfn",
-    "issues": "https://github.com/Blankeos/emailfn/issues"
+  links: {
+    github: "https://github.com/Blankeos/emailfn",
+    issues: "https://github.com/Blankeos/emailfn/issues",
   },
-  "theme": {
-    "preset": "default"
-  }
+  theme: {
+    preset: "default",
+  },
 }

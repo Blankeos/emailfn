@@ -18,7 +18,8 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@velite": ["./.velite"]
+      "@velite": ["./.velite"],
+      "@emailfn/viewer/*": ["../../packages/emailfn/viewer/src/*"]
     },
     "types": [
       "@types/bun",
@@ -27,7 +28,7 @@
       "vike-solid/client"
     ]
   },
-  "include": ["src", "scripts", ".velite"],
+  "include": ["src", "vite", "scripts", ".velite"],
   "references": [
     {
       "path": "./tsconfig.node.json"

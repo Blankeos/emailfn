@@ -8,6 +8,7 @@ import remarkGithubBlockquoteAlert from "remark-github-blockquote-alert"
 import remarkMath from "remark-math"
 import { codeToHtml } from "shiki"
 import { defineConfig, s } from "velite"
+import { codeTheme } from "./src/utils/code-theme"
 
 export default defineConfig({
   root: "content",
@@ -42,7 +43,7 @@ export default defineConfig({
           content: s.mdx(),
           excerpt: s.excerpt({ length: Infinity }),
           rawMarkdown: s.raw(),
-          rawText: s.custom().transform((data, { meta }) => meta.plain as string),
+          rawText: s.custom().transform((_data, { meta }) => meta.plain as string),
         })
         .transform(async (data) => {
           return {
@@ -62,7 +63,7 @@ export default defineConfig({
         if (!lang || !code) throw new Error(`${slug} needs a code block`)
         return {
           language: slug.replace(/^.*\//, ""),
-          html: await codeToHtml(code, { lang, theme: "one-dark-pro" }),
+          html: await codeToHtml(code, { lang, theme: codeTheme }),
         }
       }),
     },
@@ -89,7 +90,7 @@ export default defineConfig({
     // jsxImportSource: "solid-jsx", ( Not needed )
     remarkPlugins: [remarkGfm, remarkMath, remarkGithubBlockquoteAlert],
     rehypePlugins: [
-      [rehypeShiki, { theme: "one-dark-pro" }],
+      [rehypeShiki, { theme: codeTheme }],
       rehypeKatex,
       rehypeSlug,
       [

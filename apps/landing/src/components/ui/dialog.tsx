@@ -29,7 +29,7 @@ const DialogOverlay = <T extends ValidComponent = "div">(
   return (
     <DialogPrimitive.Overlay
       class={cn(
-        "data-[closed]:fade-out-0 data-[expanded]:fade-in-0 fixed inset-0 z-50 bg-black/80 data-[closed]:animate-fadeOut data-[expanded]:animate-fadeIn",
+        "fixed inset-0 z-50 bg-black/40 [animation-delay:0ms] data-[expanded]:animate-late",
         props.class
       )}
       {...rest}
@@ -56,7 +56,7 @@ const DialogContent = <T extends ValidComponent = "div">(
       <DialogOverlay />
       <DialogPrimitive.Content
         class={cn(
-          "data-[closed]:fade-out-0 data-[expanded]:fade-in-0 data-[closed]:zoom-out-95 data-[expanded]:zoom-in-95 data-[closed]:slide-out-to-left-1/2 data-[closed]:slide-out-to-top-[48%] data-[expanded]:slide-in-from-left-1/2 data-[expanded]:slide-in-from-top-[48%] fixed top-1/2 left-1/2 z-50 grid max-h-screen w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto border bg-background p-6 shadow-lg duration-200 data-[closed]:animate-flyUpAndScaleExit data-[expanded]:animate-flyUpAndScale sm:rounded-lg",
+          "fixed top-[12vh] left-1/2 z-50 grid max-h-[76vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 gap-4 overflow-y-auto rounded-2xl bg-popover p-6 shadow-popover outline-none",
           props.class
         )}
         {...rest}

@@ -23,7 +23,7 @@ interface VariableEditorProps {
 
 const SIZES = {
   side: { min: 260, max: 560, initial: 304, storageKey: "emailfn:variables-width" },
-  bottom: { min: 140, max: 440, initial: 260, storageKey: "emailfn:variables-height" },
+  bottom: { min: 140, max: 440, initial: 230, storageKey: "emailfn:variables-height" },
 }
 const EMPTY_VALUES = { string: "", number: 0, boolean: false }
 

@@ -7,6 +7,7 @@ type Props = Record<string, unknown>
 type TemplateModule = {
   default: (props: Props) => string
   subject: (props: Props) => string
+  text: (props: Props) => string
 }
 
 const modules = import.meta.glob<TemplateModule>("../../content/templates/[!_]*.ts", {
@@ -39,14 +40,15 @@ export const emailTemplates = templates
     const source = sources[path]
     if (!source) throw new Error(`${slug}.mdx needs a ${slug}.ts next to it`)
     const props = exampleProps(source)
+    const { html, subject } = renderTemplate(slug, props)
     return {
       slug,
       title,
       description,
       categories: categories ?? [],
-      subject: modules[path].subject(props),
-      // The logo's public URL needs the repo's main branch, so previews use the site's own copy.
-      html: modules[path].default(props).replaceAll(brand.logo, withBasePath("/loudwell.png")),
+      props,
+      subject,
+      html,
       files: [
         { name: `${slug}.ts`, code: source },
         { name: "_layout.ts", code: layoutSource },
@@ -56,6 +58,16 @@ export const emailTemplates = templates
   .sort((a, b) => rank(a.slug) - rank(b.slug))
 
 export type EmailTemplate = (typeof emailTemplates)[number]
+
+export function renderTemplate(slug: string, props: Props) {
+  const template = modules[`../../content/templates/${slug}.ts`]
+  return {
+    // The logo's public URL needs the repo's main branch, so previews use the site's own copy.
+    html: template.default(props).replaceAll(brand.logo, withBasePath("/loudwell.png")),
+    subject: template.subject(props),
+    text: template.text(props),
+  }
+}
 
 function rank(slug: string) {
   const index = order.indexOf(slug)
@@ -78,15 +90,3 @@ export function withEmailTheme(html: string, theme: "light" | "dark") {
     .replaceAll("(prefers-color-scheme: dark)", theme === "dark" ? "all" : "not all")
     .replaceAll("color-scheme: light dark", `color-scheme: ${theme}`)
 }
-
-export const SUPPORTED_LANGUAGES = [
-  { id: "typescript", label: "TypeScript", available: true },
-  { id: "python", label: "Python", available: false },
-  { id: "go", label: "Go", available: false },
-  { id: "rust", label: "Rust", available: false },
-  { id: "java", label: "Java", available: false },
-  { id: "csharp", label: "C#", available: false },
-  { id: "php", label: "PHP", available: false },
-  { id: "ruby", label: "Ruby", available: false },
-  { id: "dart", label: "Dart", available: false },
-] as const

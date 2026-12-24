@@ -1,7 +1,7 @@
 {
   "$schema": "https://gittydocs.dev/schemas/config.json",
   "title": "emailfn",
-  "description": "Email template development toolkit",
+  "description": "Storybook for your email templates",
   "logo": {
     "text": "emailfn"
   },

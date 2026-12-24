@@ -6,6 +6,7 @@ import vikeSolid from "vike-solid/vite"
 import { defineConfig, type Plugin } from "vite"
 import solidSvg from "vite-plugin-solid-svg"
 import tsConfigPaths from "vite-tsconfig-paths"
+import { templateParams } from "./vite/template-params"
 
 const hotReloadRoots = [
   ".velite",
@@ -63,12 +64,17 @@ export default defineConfig({
   plugins: [
     tsConfigPaths(),
     gittydocsHotReload(),
+    templateParams(),
     vike({}),
     vikeSolid(),
     vikeRoutegen(),
     solidSvg(),
     tailwindcss(),
   ],
+  resolve: {
+    // The playground is the CLI's viewer. Both must run on the same copy of Solid.
+    dedupe: ["solid-js", "solid-sonner"],
+  },
   server: {
     port: 3000,
   },

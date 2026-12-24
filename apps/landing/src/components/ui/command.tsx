@@ -38,7 +38,7 @@ const CommandInput: Component<VoidProps<CommandPrimitive.CommandInputProps>> = (
   const [local, others] = splitProps(props, ["class"])
 
   return (
-    <div class="flex items-center border-b px-3" cmdk-input-wrapper="">
+    <div class="flex items-center px-4 py-1" cmdk-input-wrapper="">
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"

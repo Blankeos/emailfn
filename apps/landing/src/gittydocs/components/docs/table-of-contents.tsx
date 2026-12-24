@@ -112,19 +112,16 @@ export function TableOfContents(props: TableOfContentsProps) {
       <div ref={mobileRef} class={cn("relative", props.class)}>
         <button
           type="button"
-          class="flex w-full items-center justify-between gap-2 rounded-none border-x-0 border-t-0 border-b bg-background/95 px-4 py-3 text-sm backdrop-blur"
+          class="flex w-full items-center justify-between gap-2 bg-background px-4 py-3 text-sm"
           aria-expanded={mobileOpen()}
           aria-controls="mobile-toc-panel"
           onClick={() => setMobileOpen((open) => !open)}
         >
           <span class="flex min-w-0 items-center gap-2 text-left">
             <span class="whitespace-nowrap text-muted-foreground">On this page</span>
-            <span class="text-muted-foreground">&gt;</span>
             <Show when={activeHeading()} keyed>
               {(heading) => (
-                <span class="min-w-0 animate-scaleIn truncate font-medium text-foreground">
-                  {heading.text}
-                </span>
+                <span class="min-w-0 truncate font-medium text-foreground">{heading.text}</span>
               )}
             </Show>
           </span>
@@ -151,7 +148,7 @@ export function TableOfContents(props: TableOfContentsProps) {
           open={mobileOpen()}
           containerClass="absolute left-0 right-0 top-full z-40"
         >
-          <div class="border-x-0 border-y border-t-0 bg-popover px-2 py-2 shadow-lg">
+          <div class="mx-2 rounded-xl bg-popover p-1 shadow-popover">
             <ul class="max-h-[60vh] overflow-auto text-sm">
               <For each={props.headings}>
                 {(heading) => (
@@ -167,9 +164,9 @@ export function TableOfContents(props: TableOfContentsProps) {
                       onClick={(e) => handleClick(e, heading.slug, true)}
                       aria-current={activeSlug() === heading.slug ? "true" : undefined}
                       class={cn(
-                        "flex w-full items-center rounded-md px-3 py-2 transition-colors hover:bg-accent hover:text-accent-foreground",
+                        "flex w-full items-center rounded-md px-3 py-2 transition-colors hover:bg-muted hover:text-foreground",
                         activeSlug() === heading.slug
-                          ? "bg-accent font-medium text-accent-foreground"
+                          ? "bg-muted font-medium text-foreground"
                           : "text-muted-foreground"
                       )}
                     >
@@ -187,7 +184,7 @@ export function TableOfContents(props: TableOfContentsProps) {
 
   return (
     <div class={cn("space-y-1", props.class)}>
-      <p class="px-3 font-medium text-sm">On this page</p>
+      <p class="px-3 pb-1 font-medium text-[13px]">On this page</p>
       <Show
         when={props.headings.length > 0}
         fallback={<p class="px-3 text-muted-foreground text-sm">No headings found</p>}
@@ -207,9 +204,9 @@ export function TableOfContents(props: TableOfContentsProps) {
                   onClick={(e) => handleClick(e, heading.slug)}
                   aria-current={activeSlug() === heading.slug ? "true" : undefined}
                   class={cn(
-                    "flex w-full items-center border-transparent border-l-2 px-3 py-1 transition-colors hover:bg-accent hover:text-accent-foreground",
+                    "block w-full rounded px-3 py-1 text-[13px] leading-5 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                     activeSlug() === heading.slug
-                      ? "border-l-primary bg-accent font-medium text-accent-foreground"
+                      ? "font-medium text-foreground"
                       : "text-muted-foreground"
                   )}
                 >

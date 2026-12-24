@@ -28,7 +28,7 @@ const DropdownMenuContent = <T extends ValidComponent = "div">(
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         class={cn(
-          "z-50 min-w-32 origin-[var(--kb-menu-content-transform-origin)] animate-flyUpAndScaleExit overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none data-expanded:animate-flyUpAndScale",
+          "z-50 min-w-32 origin-[var(--kb-menu-content-transform-origin)] overflow-hidden rounded-xl bg-popover p-1 text-popover-foreground shadow-popover outline-none data-expanded:animate-pop",
           props.class
         )}
         {...rest}
@@ -49,7 +49,7 @@ const DropdownMenuItem = <T extends ValidComponent = "div">(
   return (
     <DropdownMenuPrimitive.Item
       class={cn(
-        "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden transition-colors focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        "relative flex cursor-default select-none items-center rounded-lg px-2.5 py-1.5 text-[13px] outline-hidden transition-colors focus:bg-muted focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
         props.class
       )}
       {...rest}
@@ -102,7 +102,7 @@ const DropdownMenuSubTrigger = <T extends ValidComponent = "div">(
   return (
     <DropdownMenuPrimitive.SubTrigger
       class={cn(
-        "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent",
+        "flex cursor-default select-none items-center rounded-lg px-2.5 py-1.5 text-[13px] outline-hidden focus:bg-muted focus:text-accent-foreground data-[state=open]:bg-accent",
         props.class
       )}
       {...rest}
@@ -136,7 +136,7 @@ const DropdownMenuSubContent = <T extends ValidComponent = "div">(
   return (
     <DropdownMenuPrimitive.SubContent
       class={cn(
-        "z-50 min-w-32 origin-[var(--kb-menu-content-transform-origin)] animate-flyUpAndScaleExit overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none data-expanded:animate-flyUpAndScale",
+        "z-50 min-w-32 origin-[var(--kb-menu-content-transform-origin)] overflow-hidden rounded-xl bg-popover p-1 text-popover-foreground shadow-popover outline-none data-expanded:animate-pop",
         props.class
       )}
       {...rest}
@@ -157,7 +157,7 @@ const DropdownMenuCheckboxItem = <T extends ValidComponent = "div">(
   return (
     <DropdownMenuPrimitive.CheckboxItem
       class={cn(
-        "relative flex cursor-default select-none items-center rounded-sm py-1.5 pr-2 pl-8 text-sm outline-hidden transition-colors focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        "relative flex cursor-default select-none items-center rounded-sm py-1.5 pr-2 pl-8 text-sm outline-hidden transition-colors focus:bg-muted focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
         props.class
       )}
       {...rest}
@@ -213,7 +213,7 @@ const DropdownMenuRadioItem = <T extends ValidComponent = "div">(
   return (
     <DropdownMenuPrimitive.RadioItem
       class={cn(
-        "relative flex cursor-default select-none items-center rounded-sm py-1.5 pr-2 pl-8 text-sm outline-hidden transition-colors focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        "relative flex cursor-default select-none items-center rounded-sm py-1.5 pr-2 pl-8 text-sm outline-hidden transition-colors focus:bg-muted focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
         props.class
       )}
       {...rest}

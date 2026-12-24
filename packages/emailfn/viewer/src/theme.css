@@ -72,7 +72,8 @@
   }
 }
 
-@theme {
+/* Inline, so a part of the page can set its own `--background`. */
+@theme inline {
   --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 

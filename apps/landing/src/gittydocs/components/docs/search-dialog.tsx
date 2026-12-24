@@ -1,6 +1,6 @@
 import { createMemo, createSignal, Show } from "solid-js"
 import { navigate } from "vike/client/router"
-import { IconMoonDuo, IconSunDuo } from "@/assets/icons"
+import { IconContrast } from "@/assets/icons"
 import {
   Command,
   CommandDialog,
@@ -65,12 +65,7 @@ export function SearchDialog(props: SearchDialogProps) {
                   }}
                   class="gap-2"
                 >
-                  <Show
-                    when={props.themeLabel?.toLowerCase().includes("dark")}
-                    fallback={<IconSunDuo class="h-4 w-4" />}
-                  >
-                    <IconMoonDuo class="h-4 w-4" />
-                  </Show>
+                  <IconContrast class="icon" />
                   <span>{props.themeLabel}</span>
                 </CommandItem>
               </Show>

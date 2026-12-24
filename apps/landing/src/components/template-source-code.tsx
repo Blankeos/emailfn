@@ -1,32 +1,18 @@
 import { codeToHtml } from "shiki"
 import { createResource, Show } from "solid-js"
+import { codeTheme } from "@/utils/code-theme"
 
-type TemplateSourceCodeProps = {
-  code: string
-}
-
-export function TemplateSourceCode(props: TemplateSourceCodeProps) {
+export function TemplateSourceCode(props: { code: string }) {
   const [html] = createResource(
     () => props.code,
-    (code) => codeToHtml(code, { lang: "tsx", theme: "one-dark-pro" })
+    (code) => codeToHtml(code, { lang: "ts", theme: codeTheme })
   )
 
   return (
-    <Show
-      when={html()}
-      fallback={
-        <pre class="mt-4 w-full max-h-[28rem] overflow-auto rounded-lg border border-border bg-[#282c34] p-4 font-mono text-[13px] leading-relaxed text-[#abb2bf]">
-          <code>{props.code}</code>
-        </pre>
-      }
-    >
-      {(highlighted) => (
-        <div
-          class="template-source-shiki mt-4 w-full max-h-[28rem] overflow-auto rounded-lg border border-border [&_pre]:m-0! [&_pre]:w-full [&_pre]:min-w-0 [&_pre]:rounded-lg [&_pre]:p-4 [&_pre]:text-[13px] [&_pre]:leading-relaxed [&_pre]:box-border"
-          // eslint-disable-next-line solid/no-innerhtml
-          innerHTML={highlighted()}
-        />
-      )}
-    </Show>
+    <div class="max-h-[32rem] overflow-auto px-6 pt-4 pb-7 font-mono text-[13px] leading-[1.65] md:px-8 [&_pre]:outline-none">
+      <Show when={html()} fallback={<pre>{props.code}</pre>}>
+        {(highlighted) => <div innerHTML={highlighted()} />}
+      </Show>
+    </div>
   )
 }

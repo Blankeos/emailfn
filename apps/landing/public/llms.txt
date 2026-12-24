@@ -1,6 +1,6 @@
 # emailfn
 
-> A tiny dev CLI for live previews of email templates written as plain functions that return HTML — in TypeScript, Python, Go, Rust, Ruby, Dart, Java, C#, and PHP. No React Email, no framework.
+> Storybook for your email templates. A dev CLI that previews emails written as plain functions that return HTML, in TypeScript, Python, Go, Rust, Ruby, PHP, Java, C#, and Dart. No special framework.
 
 Paths below are site-relative; append them to the docs site origin.
 

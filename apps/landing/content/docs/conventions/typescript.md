@@ -96,7 +96,7 @@ await mailer.sendMail({ to, subject: subject(props), text: text(props), html: we
 
 ## Dark mode
 
-When a template has `@media (prefers-color-scheme: dark)` styles, **Dark** in the viewer's header shows them. It only affects the email; the viewer's own theme is at the bottom of the sidebar.
+When a template has `@media (prefers-color-scheme: dark)` styles, the moon icon in the viewer shows them. It only changes the email. The viewer's own theme is in the ••• menu.
 
 ## Descriptions
 

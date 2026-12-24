@@ -63,16 +63,16 @@ const DrawerContent = <T extends ValidComponent = "div">(
         class={cn(
           "group/drawer-content fixed z-50 flex h-auto flex-col bg-background outline-none data-[transitioning]:duration-300",
           // Top
-          "data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:mx-0 data-[side=top]:mt-0 data-[side=top]:mb-24 data-[side=top]:max-h-[100vh] data-[side=top]:rounded-b-[12px] data-[side=top]:border-b",
+          "data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:mx-0 data-[side=top]:mt-0 data-[side=top]:mb-24 data-[side=top]:max-h-[100vh] data-[side=top]:rounded-b-[12px]",
           "data-[side=top]:after:absolute data-[side=top]:after:inset-x-0 data-[side=top]:after:bottom-full data-[side=top]:after:h-1/2 data-[side=top]:after:bg-inherit",
           // Bottom
-          "data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:mx-0 data-[side=bottom]:mt-0 data-[side=bottom]:mb-0 data-[side=bottom]:max-h-[100vh] data-[side=bottom]:rounded-t-[12px] data-[side=bottom]:border-t",
+          "data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:mx-0 data-[side=bottom]:mt-0 data-[side=bottom]:mb-0 data-[side=bottom]:max-h-[100vh] data-[side=bottom]:rounded-t-[12px]",
           "data-[side=bottom]:after:absolute data-[side=bottom]:after:inset-x-0 data-[side=bottom]:after:top-full data-[side=bottom]:after:h-1/2 data-[side=bottom]:after:bg-inherit",
           // Right
-          "data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:my-0 data-[side=right]:mr-0 data-[side=right]:w-3/4 data-[side=right]:rounded-l-[12px] data-[side=right]:border-l data-[side=right]:sm:max-w-sm",
+          "data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:my-0 data-[side=right]:mr-0 data-[side=right]:w-3/4 data-[side=right]:rounded-l-[12px] data-[side=right]:sm:max-w-sm",
           "data-[side=right]:after:absolute data-[side=right]:after:inset-y-0 data-[side=right]:after:left-full data-[side=right]:after:w-1/2 data-[side=right]:after:bg-inherit",
           // Left
-          "data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:my-0 data-[side=left]:ml-0 data-[side=left]:w-3/4 data-[side=left]:rounded-r-[12px] data-[side=left]:border-r data-[side=left]:sm:max-w-sm",
+          "data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:my-0 data-[side=left]:ml-0 data-[side=left]:w-3/4 data-[side=left]:rounded-r-[12px] data-[side=left]:sm:max-w-sm",
           "data-[side=left]:after:absolute data-[side=left]:after:inset-y-0 data-[side=left]:after:right-full data-[side=left]:after:w-1/2 data-[side=left]:after:bg-inherit",
           props.class
         )}

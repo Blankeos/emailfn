@@ -13,14 +13,14 @@ import { ThemeContextProvider, themeInitScript, useThemeContext } from "@/contex
 import { DocsProvider } from "@/gittydocs/components/docs/docs-provider"
 import { gittydocsConfig } from "@/gittydocs/lib/docs/config.gen"
 import { themeCssHref } from "@/gittydocs/lib/themes/theme-source.gen"
-import { withBasePath, stripBasePath } from "@/utils/base-path"
+import { stripBasePath, withBasePath } from "@/utils/base-path"
 
 const faviconHref = resolveAssetHref(gittydocsConfig?.site?.favicon)
 const socialBannerHref = resolveAssetHref(gittydocsConfig?.site?.socialBanner)
 
 useMetadata.setGlobalDefaults({
   title: "emailfn",
-  description: "A CLI tool for developing, previewing, and sharing pure HTML email templates.",
+  description: "Storybook for your email templates. Just JavaScript, no special framework.",
   openGraph: socialBannerHref ? { images: socialBannerHref } : undefined,
   twitter: socialBannerHref
     ? {
@@ -67,7 +67,7 @@ export default function RootLayout(props: FlowProps) {
 
 function _Toaster() {
   const { inferredTheme } = useThemeContext()
-  return <Toaster theme={inferredTheme()} richColors />
+  return <Toaster theme={inferredTheme()} position="bottom-center" />
 }
 
 function resolveAssetHref(asset?: string | null) {

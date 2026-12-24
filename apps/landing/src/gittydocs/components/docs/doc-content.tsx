@@ -1,5 +1,5 @@
 import { docs } from "@velite"
-import { createEffect, createMemo, on, Show } from "solid-js"
+import { createMemo, Show } from "solid-js"
 import { useMetadata } from "vike-metadata-solid"
 import { usePageContext } from "vike-solid/usePageContext"
 import { CopyPageButton } from "@/gittydocs/components/docs/copy-page-button"
@@ -83,14 +83,14 @@ export function DocContent() {
                   <article class="prose prose-slate dark:prose-invert flex min-h-full max-w-none flex-col">
                     <div class="flex-1">
                       <Show when={d().title}>
-                        <div class="mb-0 flex items-center justify-between">
-                          <h1 class="scroll-m-20 font-bold text-3xl tracking-tight">{d().title}</h1>
+                        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                          <h1 class="title scroll-m-20">{d().title}</h1>
                           <CopyPageButton markdown={d().rawMarkdown ?? ""} />
                         </div>
                       </Show>
 
                       <Show when={d().description}>
-                        <p class="text-muted-foreground text-sm">{d().description}</p>
+                        <p class="mt-3 text-base text-muted-foreground">{d().description}</p>
                       </Show>
 
                       <div class="mt-8">

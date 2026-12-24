@@ -1,32 +1,31 @@
 import { useClipboard } from "bagon-hooks"
 import { Show } from "solid-js"
 import { IconCheck, IconCopy } from "@/assets/icons"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/utils/cn"
 
-export function CopyCommand(props: { command: string; class?: string; label?: string }) {
+/** The whole thing is the copy button. */
+export function CopyCommand(props: { command: string; class?: string }) {
   const { copied, copy } = useClipboard()
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={() => copy(props.command)}
+      aria-label={copied() ? "Copied" : `Copy ${props.command}`}
       class={cn(
-        "flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-sm",
+        "group flex h-11 items-center gap-4 rounded-xl bg-muted pr-3.5 pl-4 font-mono text-[13px] outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
         props.class
       )}
     >
-      <code class="min-w-0 flex-1 truncate text-foreground/90">{props.command}</code>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        class="h-8 shrink-0 gap-1.5 px-2 text-xs"
-        onClick={() => copy(props.command)}
+      <span class="flex-1 truncate text-left">{props.command}</span>
+      <Show
+        when={copied()}
+        fallback={
+          <IconCopy class="icon text-muted-foreground transition-colors group-hover:text-foreground" />
+        }
       >
-        <Show when={copied()} fallback={<IconCopy class="size-3.5" />}>
-          <IconCheck class="size-3.5" />
-        </Show>
-        {copied() ? "Copied" : (props.label ?? "Copy")}
-      </Button>
-    </div>
+        <IconCheck class="icon text-success" />
+      </Show>
+    </button>
   )
 }
