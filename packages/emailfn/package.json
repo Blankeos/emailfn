@@ -1,6 +1,6 @@
 {
   "name": "emailfn",
-  "description": "a tiny dev CLI for email live previews for any language",
+  "description": "Storybook for your email templates. Just functions, no special framework.",
   "version": "0.1.0",
   "type": "module",
   "repository": {

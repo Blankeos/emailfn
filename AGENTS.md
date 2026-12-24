@@ -31,12 +31,21 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
     starters), `payloads.ts`, `http.ts`, `staticServe.ts`, `openBrowser.ts`.
   - `src/types.ts` — `EmailAdapter`, `ParamsSchema`/`ParamDef`, `FileNode`, `AdapterName`.
   - `viewer/` — SolidJS + Vite + Tailwind SPA (`src/`), built to `packages/emailfn/dist/`.
+    - `components/viewer.tsx` is the whole viewer. It gets its data through `ViewerApi` (`api.ts`):
+      `httpApi` talks to the CLI's server. The site's home page runs the same component with
+      `embedded` and `playgroundApi`, so check both after changing it.
+    - `theme.css` holds the colors, type and shadows, shared with the site. The look: one neutral
+      surface, soft fills and no outlines, and the email as the only raised thing. Icons are Tabler
+      outline, drawn with the `icon` utility.
   - `test/` — `bun:test` suites for adapters, core, check, server, browser opening.
   - `emails/` — example templates used by `emailfn check` and manual preview.
   - `scripts/build-bin.ts` — compiles the standalone binary with the viewer and grammars embedded.
   - `bin/emailfn` — small launcher that runs `src/cli.ts` through Bun.
 - `apps/landing/` — Vike + SolidJS marketing/docs site (gittydocs docs under `content/` and
-  `docs/`). Builds with Velite + Vike.
+  `docs/`). Builds with Velite + Vike. The home page's playground renders `content/templates` in the
+  browser (`src/utils/playground-api.ts`), with their variables read at build time by
+  `vite/template-params.ts`. `public/playground/*.webp` are pictures of it, shown until it loads:
+  retake them when the viewer's look changes.
 - `_checks/` — multi-language fixture folders (`*-emails`) and
   `smoke-language-adapters.ts`, which renders root, nested, and broken fixtures plus the first code
   block of each convention page, PASSes installed runtimes, and SKIPs missing ones. Pass names to

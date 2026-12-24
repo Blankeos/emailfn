@@ -1,19 +1,19 @@
 # 📧 emailfn
 
-**💡 Idea: Emails should just be functions that return HTML strings.**
+**Storybook for your email templates.** Just JavaScript. Or Go, Python, Rust and five more. No special framework.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Blankeos/emailfn/main/.github/assets/viewer-dark.png">
   <img src="https://raw.githubusercontent.com/Blankeos/emailfn/main/.github/assets/viewer-light.png" width="1280" alt="The emailfn viewer: templates on the left, an order receipt in the middle, and its variables on the right">
 </picture>
 
-`emailfn` is a tiny dev CLI for email live previews for any language—no React Email, no framework. Same convention whether you're on Svelte, Solid, Vue, or anything else: write functions, ship strings, use whatever mailer you already have.
+An email is a function that returns an HTML string. `emailfn` previews it as you write, and your app calls the same function and sends the string with the mailer you already have.
 
 ## Why use it
 
 - [x] **Plain functions** — default export returns HTML; your stack stays boring on purpose.
 - [x] **Live preview** — nested file tree, search (`/` or `⌘K`), variables from your types, and reload on save that also picks up helpers.
-- [x] **Preview tools** — desktop and mobile frames, the email in light or dark mode, its subject and plain text, HTML source with copy/download, deep links (`?template=…`, plus a copy-link button), manual refresh (`R`), and one-click template starters.
+- [x] **Preview tools** — phone width, the email in light or dark mode, its subject and plain text, HTML source with copy/download, deep links (`?template=…`), and template starters.
 - [x] **Send a test** — one click sends to a temporary [Ethereal](https://ethereal.email) inbox you open in the browser. No SMTP setup, and nothing reaches a real address.
 - [x] **AI-friendly** — small files, obvious contract; coding agents can write templates without learning a mail framework.
 - [x] **No config file** — `emailfn dev --dir …` and you're done.
@@ -64,7 +64,7 @@ export const subject = (params: WelcomeEmailProps) => `Welcome, ${params.firstNa
 export const text = (params: WelcomeEmailProps) => `Open your account: ${params.actionUrl}`;
 ```
 
-3. Use the viewer — pick or search a template, tweak variables, flip between desktop and mobile, light and dark, and preview, HTML and plain text, copy or download the source, press `R` to refresh, and send a test to a temporary inbox. Use **New template** to add another email without leaving the viewer.
+3. Use the viewer — pick or search a template, tweak variables, switch to phone width or dark mode, read the HTML or plain text, and send a test to a temporary inbox. **+** adds another email without leaving the viewer, and refresh, copy link, and the viewer's theme are in the **•••** menu.
 
 <img src="https://raw.githubusercontent.com/Blankeos/emailfn/main/.github/assets/viewer-mobile.png" width="1280" alt="The same receipt at phone width, with the status changed to shipped and a gift note added">
 
@@ -115,7 +115,7 @@ In the viewer:
 | `Enter` in search | Select the matching (or first) template |
 | `Esc` | Clear search / return focus to sidebar / close mobile drawer or dialog |
 | `R` | Refresh templates and preview (ignored while typing) |
-| Drag, arrow keys, or `Home`/`End` on the panel separator | Resize the Variables panel |
+| Drag, arrow keys, or `Home`/`End` on the edge of the panel | Resize the Variables panel |
 
 ## Development
 
