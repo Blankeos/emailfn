@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url"
 import chokidar from "chokidar"
 import crossws from "crossws/adapters/bun"
 import nodemailer from "nodemailer"
-import { embeddedViewer } from "./core/embeddedViewer"
 import { describeError } from "./core/errors"
 import { isInsideDir, normalizeTemplateKey } from "./core/fileTree"
 import {
@@ -17,7 +16,7 @@ import {
 import { parseQueryParamValue } from "./core/params"
 import { parseCreateInput, parseSendTestInput } from "./core/payloads"
 import { findTemplatePath, getParamsWithDefaults } from "./core/runner"
-import { serveEmbedded, serveStatic } from "./core/staticServe"
+import { serveStatic } from "./core/staticServe"
 import { createTemplateFromStarter, startersFor, TemplateCreateError } from "./core/templates"
 import { isIgnoredWatchPath } from "./core/watch"
 import type { EmailAdapter, ParamsSchema } from "./types"
@@ -357,8 +356,7 @@ export async function startServer(
       }
 
       // Serve static viewer files
-      const viewerFile =
-        serveStatic(viewerDistPath, url.pathname) ?? serveEmbedded(embeddedViewer, url.pathname)
+      const viewerFile = serveStatic(viewerDistPath, url.pathname)
       if (viewerFile) return viewerFile
       if (url.pathname === "/") {
         return new Response(

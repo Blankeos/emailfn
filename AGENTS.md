@@ -25,9 +25,8 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
   - `src/core/` — shared logic: `fileTree.ts` (scanning/key resolution), `runner.ts` (template
     resolution, default/example seeding), `params.ts` (schema defaults/query parsing),
     `check.ts` (render every template once), `errors.ts` (message + `file:line` of a failure),
-    `languageStarters.ts` (welcome starter for each non-TS language), `embeddedViewer.ts` (viewer
-    files inside the compiled binary), `watch.ts` (ignore dot paths), `moduleCache.ts`
-    (fresh Bun.build bundle per render so imported helpers reload), `templates.ts` (viewer
+    `languageStarters.ts` (welcome starter for each non-TS language), `watch.ts` (ignore dot
+    paths), `moduleCache.ts` (fresh Bun.build bundle per render so imported helpers reload), `templates.ts` (viewer
     starters), `payloads.ts`, `http.ts`, `staticServe.ts`, `openBrowser.ts`.
   - `src/types.ts` — `EmailAdapter`, `ParamsSchema`/`ParamDef`, `FileNode`, `AdapterName`.
   - `viewer/` — SolidJS + Vite + Tailwind SPA (`src/`), built to `packages/emailfn/dist/`.
@@ -39,7 +38,6 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
       outline, drawn with the `icon` utility.
   - `test/` — `bun:test` suites for adapters, core, check, server, browser opening.
   - `emails/` — example templates used by `emailfn check` and manual preview.
-  - `scripts/build-bin.ts` — compiles the standalone binary with the viewer and grammars embedded.
   - `bin/emailfn` — small launcher that runs `src/cli.ts` through Bun.
 - `apps/landing/` — Vike + SolidJS marketing/docs site (gittydocs docs under `content/` and
   `docs/`). Builds with Velite + Vike. The home page's playground renders `content/templates` in the
@@ -56,8 +54,7 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
 - `README.md` is the user-facing source of truth; `packages/emailfn/README.md` is a copy synced
   with `bun run sync-readme`.
 
-Do not put generated output, `node_modules`, `.emailfn/` harnesses, or the compiled
-`packages/emailfn/emailfn` binary in commits.
+Do not put generated output, `node_modules` or `.emailfn/` harnesses in commits.
 
 ## Commands
 
@@ -66,7 +63,7 @@ Run from the repo root:
 ```sh
 bun install --frozen-lockfile   # install workspace dependencies (root bun.lock is committed)
 bun test                        # runs packages/emailfn/test; `bun run test` also works
-bun run build                   # builds viewer + compiled CLI binary, then the landing site
+bun run build                   # builds the viewer, then the landing site
 bun run dev                     # rebuild viewer on change + watcher for CLI server
 bun run dev:landing             # landing/docs dev server
 bun run _checks/smoke-language-adapters.ts  # PASS/SKIP adapter smoke check (installed runtimes)
@@ -75,8 +72,7 @@ bun run sync-readme             # copy root README.md → packages/emailfn/READM
 
 Package-level scripts:
 
-- `bun run --filter emailfn build` — Vite viewer build to `packages/emailfn/dist/` and compiled
-  binary at `packages/emailfn/emailfn` (`build:bin`). `build:vite` only rebuilds the viewer.
+- `bun run --filter emailfn build` — Vite viewer build to `packages/emailfn/dist/`.
 - `bun run --filter emailfn lint` / `lint:fix` — Biome check for the CLI package (currently
   clean; `lint:fix` applies safe formatting/import fixes). Do not run root `biome check .`:
   nested project configs make that error.
@@ -88,7 +84,6 @@ CLI usage:
 ```sh
 bun run packages/emailfn/src/cli.ts dev [--dir ./src/emails] [--port 3333] [--adapter <name>] [--open]
 bun run packages/emailfn/src/cli.ts check [--dir ./src/emails] [--adapter <name>] [--json]
-./packages/emailfn/emailfn check --dir packages/emailfn/emails   # compiled binary
 ```
 
 To get a real `emailfn` command that runs your local source, run `bun link` in `packages/emailfn`,
@@ -99,7 +94,7 @@ falls back to `ts`. Supported adapter names: `ts`, `rust`, `dart`, `go`, `ruby`,
 `java`, `csharp`, `php`. `check` exits 1 on any render failure (and supports `--json`).
 
 The server needs the built viewer in `packages/emailfn/dist/index.html`; run
-`bun run --filter emailfn build:vite` (or `bun run build`) before running the CLI from source.
+`bun run --filter emailfn build` before running the CLI from source.
 
 ## Template & adapter conventions
 
@@ -169,8 +164,7 @@ WebSocket `reload`. Keep accessibility and API contract behavior covered by
 - **Chokidar dot-dir noise**: watcher must ignore paths with dot segments (`isIgnoredWatchPath`);
   `.emailfn/` harness files are written during every render/check and must never trigger reloads.
 - **Viewer dist must exist before `dev`**: `server.ts` looks for `dist/index.html` next to the
-  installed binary/source. From a fresh checkout run a viewer build before starting the CLI.
-  The compiled binary at `packages/emailfn/emailfn` is large and gitignored.
+  source. From a fresh checkout run a viewer build before starting the CLI.
 - **`.emailfn/` harnesses**: generated-language adapters create temp files inside the template
   directory and add `.emailfn/` to its `.gitignore`. Always clean up temp harness dirs
   (especially on errors) and never commit them.

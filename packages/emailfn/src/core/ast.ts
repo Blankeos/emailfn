@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-// Imported as files so `bun build --compile` embeds them in the standalone binary.
 import dartGrammar from "@winci/tree-sitter-dart/tree-sitter-dart.wasm" with { type: "file" }
 import csharpGrammar from "tree-sitter-c-sharp/tree-sitter-c_sharp.wasm" with { type: "file" }
 import goGrammar from "tree-sitter-go/tree-sitter-go.wasm" with { type: "file" }
@@ -33,7 +32,6 @@ const grammars: Record<AstLanguage, string> = {
 }
 
 function readWasm(path: string) {
-  // Relative to this module when running from source, absolute inside the compiled binary.
   return readFileSync(resolve(import.meta.dir, path))
 }
 

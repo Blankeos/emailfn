@@ -122,7 +122,7 @@ In the viewer:
 ```sh
 bun install
 bun test                 # core + server + HMR tests
-bun run build            # viewer, compiled binary, and landing docs
+bun run build            # viewer and landing docs
 bun run dev              # rebuild viewer + CLI watcher
 bun run dev:landing      # landing/docs site
 ```

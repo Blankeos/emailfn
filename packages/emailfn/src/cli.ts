@@ -188,13 +188,6 @@ program
     if (!report.ok) process.exitCode = 1
   })
 
-program
-  .command("build")
-  .description("Generate language harnesses (currently handled on demand)")
-  .action(() => {
-    console.log("ℹ️  emailfn dev generates language harnesses on demand; no standalone build yet.")
-  })
-
 if (process.argv.length <= 2) {
   program.help()
 }

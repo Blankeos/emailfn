@@ -15,7 +15,7 @@ import {
   listTemplateKeys,
   resolveTemplate,
 } from "../src/core/runner"
-import { serveEmbedded, serveStatic } from "../src/core/staticServe"
+import { serveStatic } from "../src/core/staticServe"
 import {
   createTemplateFromStarter,
   TemplateCreateError,
@@ -277,23 +277,6 @@ describe("language starters", () => {
     expect(() =>
       createTemplateFromStarter(tempDir(), "2fa", "welcome", getAdapter("java"))
     ).toThrow("Start the file name with a letter")
-  })
-})
-
-describe("embedded viewer", () => {
-  const files = {
-    "index.html": Buffer.from("<html>").toString("base64"),
-    "assets/a.js": Buffer.from("1").toString("base64"),
-  }
-
-  test("serves files, falls back to the shell for routes, and 404s missing assets", async () => {
-    expect(await serveEmbedded(files, "/")?.text()).toBe("<html>")
-    expect(await serveEmbedded(files, "/some/route")?.text()).toBe("<html>")
-    expect(serveEmbedded(files, "/assets/a.js")?.headers.get("content-type")).toContain(
-      "javascript"
-    )
-    expect(serveEmbedded(files, "/assets/b.js")).toBeNull()
-    expect(serveEmbedded(files, "/constructor.js")).toBeNull()
   })
 })
 

@@ -40,16 +40,6 @@ export function serveStatic(distPath: string, urlPath: string): Response | null 
   return fileResponse(filePath, readFileSync(filePath))
 }
 
-/** Serve the viewer from memory. Used by the standalone binary, which has no `dist/` on disk. */
-export function serveEmbedded(files: Record<string, string>, urlPath: string): Response | null {
-  const decoded = decodePath(urlPath)
-  if (decoded === null) return null
-  const key = decoded.replace(/^\/+/, "") || "index.html"
-  const name = Object.hasOwn(files, key) ? key : extname(key) ? null : "index.html"
-  if (!name || !Object.hasOwn(files, name)) return null
-  return fileResponse(name, Buffer.from(files[name], "base64"))
-}
-
 function fileResponse(filePath: string, content: Buffer<ArrayBuffer>) {
   const contentType = CONTENT_TYPES[extname(filePath).toLowerCase()] ?? "text/html; charset=utf-8"
   const isHtml = filePath.toLowerCase().endsWith(".html")

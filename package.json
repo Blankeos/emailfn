@@ -14,7 +14,7 @@
     "package": "bun run --filter emailfn build",
     "start": "bun run --filter @emailfn/landing preview",
     "cleanmodule": "rm -rf node_modules */*/node_modules && bun install",
-    "cli": "./packages/emailfn/emailfn",
+    "cli": "bun run packages/emailfn/src/cli.ts",
     "sync-readme": "cp README.md packages/emailfn/README.md"
   },
   "devDependencies": {

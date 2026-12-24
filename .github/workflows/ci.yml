@@ -43,7 +43,7 @@ jobs:
       - name: Run tests
         run: bun test
 
-      - name: Build viewer, CLI binary, and landing site
+      - name: Build viewer and landing site
         run: bun run build
 
       - name: Type-check landing site
