@@ -10,7 +10,6 @@ import {
   IconDeviceLaptop,
   IconDeviceMobile,
 } from "@/assets/icons"
-import { CopyCommand } from "@/components/copy-command"
 import { TemplateSourceCode } from "@/components/template-source-code"
 import { BreadcrumbComp } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
@@ -52,11 +51,6 @@ export default function TemplateDetailPage() {
       title: getTitle(t.title),
       description: templateExcerpt(t),
     }
-  })
-
-  const registryCommand = createMemo(() => {
-    const s = slug()
-    return `npx shadcn add ${templateGithubBlobUrl(s)}`
   })
 
   const sourceGithubUrl = createMemo(() => templateGithubBlobUrl(slug()))
@@ -210,16 +204,6 @@ export default function TemplateDetailPage() {
               >
                 {(source) => <TemplateSourceCode code={source()} />}
               </Show>
-            </section>
-
-            <section class="mt-12 rounded-lg border border-border bg-card p-6 md:p-8">
-              <h2 class="font-medium text-foreground">shadcn registry</h2>
-              <p class="mt-2 text-muted-foreground text-sm">
-                Add this template to a project that uses the shadcn CLI.
-              </p>
-              <div class="mt-4">
-                <CopyCommand command={registryCommand()} />
-              </div>
             </section>
           </div>
         </div>

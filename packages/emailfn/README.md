@@ -2,6 +2,11 @@
 
 **💡 Idea: Emails should just be functions that return HTML strings.**
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Blankeos/emailfn/main/.github/assets/viewer-dark.png">
+  <img src="https://raw.githubusercontent.com/Blankeos/emailfn/main/.github/assets/viewer-light.png" width="1280" alt="The emailfn viewer: templates on the left, an order receipt in the middle, and its variables on the right">
+</picture>
+
 `emailfn` is a tiny dev CLI for email live previews for any language—no React Email, no framework. Same convention whether you're on Svelte, Solid, Vue, or anything else: write functions, ship strings, use whatever mailer you already have.
 
 ## Why use it
@@ -12,15 +17,15 @@
 - [x] **Send a test** — one click sends to a temporary [Ethereal](https://ethereal.email) inbox you open in the browser. No SMTP setup, and nothing reaches a real address.
 - [x] **AI-friendly** — small files, obvious contract; coding agents can write templates without learning a mail framework.
 - [x] **No config file** — `emailfn dev --dir …` and you're done.
-- [x] **Bun-native** — runs `.ts` templates directly; optional compiled `emailfn` binary for a single portable executable.
+- [x] **Bun-native** — runs `.ts` templates directly, with no build step.
 
 ## Installation
 
 ```sh
-brew install blankeos/tap/emailfn       # Homebrew (macOS/Linux)
-npm install -g emailfn                  # or npm
-bun install -g emailfn                  # or bun
+bun install -g emailfn                  # or: npm install -g emailfn
 ```
+
+emailfn runs on [Bun](https://bun.sh), so you need Bun installed even if you install with npm. Your own app doesn't have to use it.
 
 ## Usage
 
@@ -53,6 +58,8 @@ export default function welcome(params: WelcomeEmailProps) {
 Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input, `"free" | "pro"` becomes a dropdown, and optional fields can be left "Not set".
 
 3. Use the viewer — pick or search a template, tweak variables, flip between desktop/mobile and preview/HTML (with line numbers), copy or download the rendered HTML, press `R` to refresh, and send a test to a temporary inbox. Use **New template** to add another email without leaving the viewer.
+
+<img src="https://raw.githubusercontent.com/Blankeos/emailfn/main/.github/assets/viewer-mobile.png" width="1280" alt="The same receipt at phone width, with the status changed to shipped and a gift note added">
 
 > Saving any template or shared helper reloads the preview automatically. The selected template is kept in the URL, so refreshing the page returns to the same email. On narrow screens the sidebar opens as a dismissible drawer, and failed renders show the file and line that broke.
 

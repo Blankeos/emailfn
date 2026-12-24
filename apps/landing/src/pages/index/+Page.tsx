@@ -58,7 +58,7 @@ export default function LandingPage() {
           </p>
 
           <div class="mt-8 max-w-xl rounded-xl border border-border bg-card p-1 shadow-[0_1px_2px_oklch(0.2_0.02_255/0.06),0_8px_24px_-4px_oklch(0.2_0.02_255/0.08)] dark:bg-card/60 dark:shadow-sm">
-            <CopyCommand command="npx emailfn init" label="Copy" class="border-0 bg-transparent" />
+            <CopyCommand command="bunx emailfn init" label="Copy" class="border-0 bg-transparent" />
           </div>
 
           <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -84,10 +84,10 @@ export default function LandingPage() {
             <div class="overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-[0_1px_2px_oklch(0.2_0.02_255/0.06),0_16px_48px_-12px_oklch(0.2_0.02_255/0.14)] dark:bg-card/60 dark:shadow-sm">
               <div class="overflow-hidden rounded-xl border border-border/60 bg-muted/30">
                 <img
-                  src={withBasePath("/screenshot.jpg")}
+                  src={withBasePath("/screenshot.png")}
                   alt="The emailfn viewer: a list of templates, an order receipt preview, and its editable variables"
-                  width={1440}
-                  height={900}
+                  width={1280}
+                  height={760}
                   class="block h-auto w-full"
                   loading="lazy"
                   decoding="async"
@@ -127,8 +127,8 @@ export default function LandingPage() {
                 </p>
               </div>
               <div class="flex w-full max-w-md shrink-0 flex-col gap-3">
-                <CopyCommand command="npx emailfn init" />
-                <CopyCommand command="npx emailfn dev" />
+                <CopyCommand command="bunx emailfn init" />
+                <CopyCommand command="bunx emailfn dev" />
               </div>
             </div>
           </RevealOnView>

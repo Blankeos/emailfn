@@ -3,7 +3,13 @@
   "description": "a tiny dev CLI for email live previews for any language",
   "version": "0.1.0",
   "type": "module",
-  "main": "dist/cli.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Blankeos/emailfn.git",
+    "directory": "packages/emailfn"
+  },
+  "homepage": "https://github.com/Blankeos/emailfn#readme",
+  "bugs": "https://github.com/Blankeos/emailfn/issues",
   "bin": {
     "emailfn": "bin/emailfn"
   },
