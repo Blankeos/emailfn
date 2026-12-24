@@ -10,6 +10,7 @@ export const sourceMap: Record<string, string> = {
   "/conventions/go": "docs/conventions/go.md",
   "/conventions/rust": "docs/conventions/rust.md",
   "/conventions/java": "docs/conventions/java.md",
+  "/conventions/blood": "docs/conventions/blood.md",
   "/conventions/csharp": "docs/conventions/csharp.md",
   "/conventions/dart": "docs/conventions/dart.md",
   "/conventions/php": "docs/conventions/php.md",

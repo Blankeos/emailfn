@@ -25,7 +25,7 @@ export default function LandingPage() {
   useMetadata({
     title: "emailfn: Storybook for your email templates",
     description:
-      "Preview email templates as you write them. Just JavaScript, or Go, Python, Rust and five more. No special framework.",
+      "Preview email templates as you write them. Just JavaScript, or Go, Python, Rust and six more. No special framework.",
   })
 
   const [playing, setPlaying] = createSignal<{ template: string; values: Record<string, unknown> }>(
@@ -45,7 +45,7 @@ export default function LandingPage() {
           <div class="mt-8 flex flex-col gap-7 md:mt-10 md:flex-row md:items-end md:justify-between">
             <p class="text-lg text-muted-foreground leading-snug tracking-[-0.01em] md:text-xl">
               <span class="text-foreground">Just JavaScript.</span> <br class="sm:hidden" />
-              Or Go, Python, Rust and five more.
+              Or Go, Python, Rust and six more.
               <br />
               <span class="text-foreground">No special framework.</span>
             </p>
@@ -78,7 +78,7 @@ export default function LandingPage() {
         <section class="pt-24 md:pt-36">
           <h2 class="title max-w-[20ch]">Write it in the language you ship.</h2>
           <p class="mt-4 mb-8 max-w-[52ch] text-muted-foreground leading-relaxed md:mb-12">
-            The same email, nine ways. The types become the variables you edit.
+            The same email, ten ways. The types become the variables you edit.
           </p>
           <LanguageExamples />
         </section>

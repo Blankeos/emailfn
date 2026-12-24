@@ -1,6 +1,6 @@
 # 📧 emailfn
 
-**Storybook for your email templates.** Just JavaScript. Or Go, Python, Rust and five more. No special framework.
+**Storybook for your email templates.** Just JavaScript. Or Go, Python, Rust and six more. No special framework.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Blankeos/emailfn/main/.github/assets/viewer-dark.png">
@@ -32,7 +32,7 @@ emailfn runs on [Bun](https://bun.sh), so you need Bun installed even if you ins
 1. Create a starter template and preview it:
 
 ```sh
-emailfn init         # --adapter js, python, go, rust, ruby, php, java, csharp, dart
+emailfn init         # --adapter js, python, go, rust, ruby, php, java, csharp, dart, blood
 emailfn dev --open   # http://localhost:3333
 ```
 
@@ -55,7 +55,7 @@ export default function welcome(params: WelcomeEmailProps) {
 }
 ```
 
-Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input, `"free" | "pro"` becomes a dropdown, and optional fields can be left "Not set". Lists work too: `string[]`, or a list of objects like `{ name: string; price: number }[]`, with `@example [{ name: "Beans", price: 12 }]`.
+Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input, `"free" | "pro"` becomes a dropdown, and optional fields can be left "Not set". In TypeScript, JavaScript and Blood, lists work too: `string[]`, or a list of objects like `{ name: string; price: number }[]`, with `@example [{ name: "Beans", price: 12 }]`.
 
 Prefer plain JavaScript? Name it `.js` and describe the props in JSDoc:
 
@@ -71,7 +71,7 @@ export default function welcome(props) {
 }
 ```
 
-A TypeScript or JavaScript template can also export its subject and plain-text version. Both are optional, take the same props, and show up in the viewer:
+A TypeScript, JavaScript or Blood template can also export its subject and plain-text version. Both are optional, take the same props, and show up in the viewer:
 
 ```typescript
 export const subject = (params: WelcomeEmailProps) => `Welcome, ${params.firstName}`;
@@ -102,14 +102,14 @@ export default function launch() {
 }
 ```
 
-Templates in nested folders are addressed by their relative key (`marketing/launch`). Dotfiles and `_`-prefixed files/folders are treated as partials, not templates. Nested folders and `_` helpers work in all nine languages.
+Templates in nested folders are addressed by their relative key (`marketing/launch`). Dotfiles and `_`-prefixed files/folders are treated as partials, not templates. Nested folders and `_` helpers work in all ten languages.
 
 ## CLI
 
 ```sh
-emailfn init  [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php]
-emailfn dev   [--dir ./src/emails] [--port 3333] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php] [--open]
-emailfn check [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php] [--json]
+emailfn init  [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood]
+emailfn dev   [--dir ./src/emails] [--port 3333] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood] [--open]
+emailfn check [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood] [--json]
 emailfn -V
 ```
 
@@ -158,6 +158,7 @@ Same idea everywhere: a function that returns an HTML string. Your template runs
 | 🎯 **Dart** | `.dart` | `dart` |
 | ☕ **Java** | `.java` | a JDK |
 | 🟣 **C#** | `.cs` | `dotnet` |
+| 🩸 **Blood** | `.blood` | `blood` |
 
 Each language has a [small convention](https://github.com/Blankeos/emailfn/blob/main/apps/landing/content/docs/conventions/index.md) for props, examples, and defaults.
 

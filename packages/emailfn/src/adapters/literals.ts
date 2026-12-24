@@ -1,6 +1,6 @@
 import type { ParamDef } from "../types"
 
-export type LiteralLanguage = "csharp" | "dart" | "java" | "php" | "python" | "ruby"
+export type LiteralLanguage = "blood" | "csharp" | "dart" | "java" | "php" | "python" | "ruby"
 
 export type CodeLiteral =
   | { kind: "value"; value: string | number | boolean }
@@ -11,6 +11,7 @@ export type CodeLiteral =
 const EXPRESSION: CodeLiteral = { kind: "expression" }
 const NUMBER = /^[-+]?(?:0[xX][\da-fA-F_]+|(?:\d[\d_]*)?\.?\d[\d_]*(?:[eE][-+]?\d+)?)$/
 const NUMBER_SUFFIX: Partial<Record<LiteralLanguage, RegExp>> = {
+  blood: /(?:[ui](?:8|16|32|64)|f(?:32|64))$/,
   csharp: /(?:[fFdDmM]|[uU]?[lL]|[lL]?[uU])$/,
   java: /[fFdDlL]$/,
 }
@@ -43,6 +44,8 @@ function parseString(text: string, language: LiteralLanguage): CodeLiteral {
   if (!match) return EXPRESSION
   const [opening, prefix, quote] = match
   const isTriple = quote.length === 3
+  // Single quotes hold one character there, which is a number.
+  if (language === "blood" && quote === "'") return EXPRESSION
   if (isTriple && language !== "python" && language !== "dart") return EXPRESSION
 
   const lowerPrefix = prefix.toLowerCase()
@@ -82,6 +85,11 @@ function parseString(text: string, language: LiteralLanguage): CodeLiteral {
   if (language === "ruby" && /#[{@$]/.test(withoutEscapes)) return EXPRESSION
   if (language === "php" && /\$[a-zA-Z_{]|\{\$/.test(withoutEscapes)) return EXPRESSION
   if (language === "dart" && /\$[a-zA-Z_{]/.test(withoutEscapes)) return EXPRESSION
+  if (language === "blood") {
+    // `$$` is a literal dollar sign there.
+    if (/\$[a-zA-Z_{]/.test(withoutEscapes.replaceAll("$$", ""))) return EXPRESSION
+    body = body.replace(/\$\$/g, () => "$")
+  }
 
   return { kind: "value", value: decodeEscapes(body, language === "python" || language === "php") }
 }

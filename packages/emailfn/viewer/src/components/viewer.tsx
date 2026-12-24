@@ -60,6 +60,7 @@ const ADAPTER_LABELS: Record<string, string> = {
   java: "Java",
   csharp: "C#",
   php: "PHP",
+  blood: "Blood",
 }
 
 const PREVIEW_MODE_STORAGE_KEY = "emailfn:preview-mode"
@@ -247,7 +248,7 @@ export function Viewer(props: ViewerProps) {
   const sourceLines = createMemo(() => (source() ?? "").split("\n"))
   const sourceBytes = createMemo(() => new TextEncoder().encode(source() ?? "").length)
   const canCreate = () => !!props.api.create && serverInfo()?.canCreateTemplates === true
-  const supportsText = () => serverInfo()?.adapter === "ts"
+  const supportsText = () => ["ts", "blood"].includes(serverInfo()?.adapter ?? "")
 
   function updatePreviewMode(next: PreviewMode) {
     setPreviewMode(next)

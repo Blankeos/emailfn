@@ -1,0 +1,5 @@
+namespace emails.helpers
+
+pub fn shout(value: str) -> str {
+    std.text.ascii_upper_str(value.trim())
+}

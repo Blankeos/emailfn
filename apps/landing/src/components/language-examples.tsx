@@ -13,6 +13,7 @@ const languages = [
   { id: "java", label: "Java", file: "welcome.java" },
   { id: "csharp", label: "C#", file: "welcome.cs" },
   { id: "dart", label: "Dart", file: "welcome.dart" },
+  { id: "blood", label: "Blood", file: "welcome.blood" },
 ] as const
 
 const htmlByLanguage = new Map(languageExamples.map((item) => [item.language, item.html]))

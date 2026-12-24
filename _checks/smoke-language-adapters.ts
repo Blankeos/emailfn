@@ -7,6 +7,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { bloodCommand } from "../packages/emailfn/src/adapters/blood/index"
 import { getAdapter } from "../packages/emailfn/src/adapters/index"
 import { describeError } from "../packages/emailfn/src/core/errors"
 import { initialParamValues } from "../packages/emailfn/src/core/runner"
@@ -25,6 +26,7 @@ const toolchains: Record<Language, { dir: string; command: string[] }> = {
   dart: { dir: "dart-emails", command: ["dart", "--version"] },
   java: { dir: "java-emails", command: ["javac", "-version"] },
   csharp: { dir: "csharp-emails", command: ["dotnet", "--version"] },
+  blood: { dir: "blood-emails", command: [bloodCommand(), "--version"] },
 }
 
 /** Quotes, `$`, and non-ASCII text all have to survive the trip through each language. */

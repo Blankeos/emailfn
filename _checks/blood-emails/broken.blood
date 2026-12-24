@@ -1,0 +1,5 @@
+namespace emails.broken
+
+pub fn render() -> str {
+    missing()
+}

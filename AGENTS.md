@@ -14,7 +14,8 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
     - TypeScript adapter (`ts`, or `js`): dynamic import of `.ts`, `.js` and `.mjs` templates via
       `core/moduleCache.ts`. `ts/jsdoc.ts` rewrites a JS file's JSDoc as TypeScript for `params.ts`,
       and guesses from the names the function reads when there is none.
-    - Generated-harness adapters (`rust`, `dart`, `go`, `ruby`, `python`, `java`, `csharp`, `php`):
+    - Generated-harness adapters (`rust`, `dart`, `go`, `ruby`, `python`, `java`, `csharp`, `php`,
+      `blood`):
       share `adapters/generated.ts`; each writes a small temp harness under `<emailDir>/.emailfn/`
       and runs the language toolchain on it to render.
     - `harness.ts` — harness directory/gitignore management, process spawning, JSON output parsing.
@@ -22,8 +23,8 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
       a literal stays `undefined` so the language evaluates it.
     - `sources.ts` — picks the template plus only the helpers it references, so a broken sibling
       cannot break a render.
-    - `params.ts` per adapter — extracts param schema using `web-tree-sitter` (`core/ast.ts`) or
-      `ts-morph` (TypeScript).
+    - `params.ts` per adapter — extracts param schema using `web-tree-sitter` (`core/ast.ts`),
+      `ts-morph` (TypeScript), or a small hand-written reader (Blood).
   - `src/core/` — shared logic: `fileTree.ts` (scanning/key resolution), `runner.ts` (template
     resolution, default/example seeding), `params.ts` (schema defaults/query parsing),
     `check.ts` (render every template once), `errors.ts` (message + `file:line` of a failure),
@@ -96,7 +97,7 @@ To get a real `emailfn` command, build, run `bun link` in `packages/emailfn`, th
 
 `--dir` defaults to `./src/emails`; `--adapter` is auto-detected from template extensions and
 falls back to `ts`. Supported adapter names: `ts`, `js` (same adapter), `rust`, `dart`, `go`, `ruby`, `python`,
-`java`, `csharp`, `php`. `check` exits 1 on any render failure (and supports `--json`).
+`java`, `csharp`, `php`, `blood`. `check` exits 1 on any render failure (and supports `--json`).
 
 The server needs the built viewer in `packages/emailfn/dist/index.html`; run
 `bun run --filter emailfn build` before running the CLI from source.
@@ -109,12 +110,12 @@ Shared rules (details and per-language examples live in `apps/landing/content/do
   async). Async render is supported by the viewer/server API contract: adapters return
   `Promise<RenderResult>` where
   `RenderResult = { html: string; contentType?: string; subject?: string; text?: string; errors? }`.
-- TypeScript and JavaScript only: optional `subject` and `text` named exports, each a string or a function of the
+- TypeScript, JavaScript and Blood only: optional `subject` and `text` named exports, each a string or a function of the
   same props. When one throws, the HTML still renders and the error goes in `errors`; `check` fails.
 - Nested folders are supported; template keys are slash-separated relative paths without the
   extension (e.g. `marketing/loyalcustomer`). Files/folders starting with `_` or `.` are
   partials/helpers and excluded from template lists (`_footer.ts`, `.emailfn/`, dotfiles).
-- Param types: `string`, `number`, `boolean`. Literal unions add `options`. TypeScript and JavaScript add `list`,
+- Param types: `string`, `number`, `boolean`. Literal unions add `options`. TypeScript, JavaScript and Blood add `list`,
   with `item` describing a scalar or `{ type: "object", fields }` whose fields are scalars. Other
   types are left out of the schema.
 - Seeding lives twice, in `initialParamValues` (`core/runner.ts`) and `initialValues` (viewer's
@@ -134,6 +135,11 @@ Shared rules (details and per-language examples live in `apps/landing/content/do
   `name`, `extensions`, optional `extractParams(filePath)`, `render(dir, filename, params)`,
   and `scan(dir)`. Their harnesses receive params as JSON on stdin and must print
   `{"html": "..."}` to stdout (see `adapters/harness.ts`). Do not commit `.emailfn/` output.
+- Blood: each file has its own `namespace`. `blood/index.ts` copies the template and the helpers it
+  names into one package under `.emailfn/blood/`, with a `main` in the template's namespace that
+  decodes JSON into structs of its own, so templates need no derives. The package keeps Blood's cache
+  (about 80 MB), which is why edits rebuild in under a second. `subject` and `text` run with `render`,
+  so a failure in one fails the render.
 - Adapter params extraction must never throw for missing/malformed files unless rendering
   genuinely fails; `check` and the viewer rely on schemas being best-effort.
 

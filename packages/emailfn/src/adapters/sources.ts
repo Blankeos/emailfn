@@ -7,6 +7,8 @@ type SourceSpec = {
   extension: string
   /** Names this file contributes to the shared namespace (types, functions, modules). */
   declares(file: SourceFile): string[]
+  /** Whether a source uses any of these names. By default, whether it contains one as a word. */
+  mentions?(source: string, names: string[]): boolean
 }
 
 /**
@@ -27,10 +29,12 @@ export function collectSources(dir: string, emailPath: string, spec: SourceSpec)
   })
 
   for (const current of included) {
-    const mentioned = new Set(current.source.match(/[A-Za-z_]\w*/g))
+    const words = new Set(current.source.match(/[A-Za-z_]\w*/g))
+    const uses = (names: string[]) =>
+      spec.mentions?.(current.source, names) ?? names.some((name) => words.has(name))
     candidates = candidates.filter(({ file, names }) => {
       if (names.some((name) => taken.has(name))) return false
-      if (!names.some((name) => mentioned.has(name))) return true
+      if (names.length === 0 || !uses(names)) return true
       for (const name of names) taken.add(name)
       included.push(file)
       return false

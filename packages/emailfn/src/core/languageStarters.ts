@@ -1,5 +1,5 @@
-// biome-ignore-all lint/suspicious/noTemplateCurlyInString: Dart interpolates with the same syntax
-import { pascalCase, templateNameFromPath } from "../adapters/harness"
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: Dart and Blood interpolate with the same syntax
+import { pascalCase, safeModuleName, templateNameFromPath } from "../adapters/harness"
 import type { AdapterName } from "../types"
 
 type StarterLanguage = Exclude<AdapterName, "ts">
@@ -30,7 +30,7 @@ function html(indent: string, firstName: string, actionUrl: string) {
 
 const URL = "https://example.com"
 
-const starters: Record<StarterLanguage, (name: string) => string> = {
+const starters: Record<StarterLanguage, (name: string, key: string) => string> = {
   python: () => `# emailfn: first_name @example "Ada"
 def render(first_name: str, action_url: str = "${URL}"):
     return f"""
@@ -144,8 +144,34 @@ ${html("", "{props.FirstName}", "{props.ActionUrl}")}
   }
 }
 `,
+  blood: (_, key) => `namespace emails.${key.split("/").map(bloodName).join(".")}
+
+pub struct Props {
+    /// The recipient's first name.
+    /// @example "Ada"
+    first_name: str,
+
+    /// Where the main button should take them.
+    action_url: str = "${URL}",
+}
+
+pub fn render(props: Props) -> str {
+    "
+${html("", "${props.first_name}", "${props.action_url}")}
+"
+}
+
+pub fn subject(props: Props) -> str {
+    "Welcome aboard, \${props.first_name}"
+}
+`,
+}
+
+/** Blood does not run a program from a namespace part that starts with `_`. */
+function bloodName(part: string) {
+  return safeModuleName(part).toLowerCase().replace(/^_/, "email_")
 }
 
 export function languageStarter(language: StarterLanguage, key: string) {
-  return starters[language](pascalCase(templateNameFromPath(key)))
+  return starters[language](pascalCase(templateNameFromPath(key)), key)
 }

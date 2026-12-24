@@ -1,4 +1,5 @@
 export { default as IconAnthropic } from "./anthropic"
+export { default as IconBlood } from "./blood.svg"
 export { default as IconLoading } from "./line-md:loading-loop.svg"
 export { default as IconMarkdownLine } from "./ri:markdown-line.svg"
 export { default as IconOpenAI } from "./ri:openai-fill.svg"

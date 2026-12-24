@@ -10,6 +10,18 @@ import { codeToHtml } from "shiki"
 import { defineConfig, s } from "velite"
 import { codeTheme } from "./src/utils/code-theme"
 
+/** Shiki has no Blood grammar. Rust's is close enough: same comments, strings, types and keywords. */
+const highlightAs = (lang: string) => (lang === "blood" ? "rust" : lang)
+
+type MarkdownNode = { type: string; lang?: string | null; children?: MarkdownNode[] }
+
+function remarkHighlightAs() {
+  return function visit(node: MarkdownNode) {
+    if (node.type === "code" && node.lang) node.lang = highlightAs(node.lang)
+    node.children?.forEach(visit)
+  }
+}
+
 export default defineConfig({
   root: "content",
   output: {
@@ -63,7 +75,7 @@ export default defineConfig({
         if (!lang || !code) throw new Error(`${slug} needs a code block`)
         return {
           language: slug.replace(/^.*\//, ""),
-          html: await codeToHtml(code, { lang, theme: codeTheme }),
+          html: await codeToHtml(code, { lang: highlightAs(lang), theme: codeTheme }),
         }
       }),
     },
@@ -88,7 +100,7 @@ export default defineConfig({
   },
   mdx: {
     // jsxImportSource: "solid-jsx", ( Not needed )
-    remarkPlugins: [remarkGfm, remarkMath, remarkGithubBlockquoteAlert],
+    remarkPlugins: [remarkGfm, remarkMath, remarkGithubBlockquoteAlert, remarkHighlightAs],
     rehypePlugins: [
       [rehypeShiki, { theme: codeTheme }],
       rehypeKatex,

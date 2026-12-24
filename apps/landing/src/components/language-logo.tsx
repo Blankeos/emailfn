@@ -1,6 +1,7 @@
 import type { JSX } from "solid-js"
 import { Dynamic } from "solid-js/web"
 import {
+  IconBlood,
   IconCSharp,
   IconDart,
   IconGo,
@@ -16,7 +17,8 @@ import { cn } from "@/utils/cn"
 /**
  * One-color marks from Simple Icons (CC0). Java is Duke, OpenJDK's mascot, because Oracle's coffee
  * cup needs a license. `scale` evens out how big each mark looks: Go and PHP are wide and short.
- * `color` is the brand's own. Rust and Duke are black, so they take the text color.
+ * `color` is the brand's own. Rust and Duke are black, so they take the text color. Blood is a plain
+ * letter, not its logo.
  */
 const logos = {
   typescript: { icon: IconTypeScript, scale: 0.86, color: "#3178c6" },
@@ -27,6 +29,7 @@ const logos = {
   php: { icon: IconPhp, scale: 1.12, color: "#777bb4" },
   java: { icon: IconJava, scale: 1.04, color: "currentColor" },
   csharp: { icon: IconCSharp, scale: 0.98, color: "#9b4f96" },
+  blood: { icon: IconBlood, scale: 0.94, color: "currentColor" },
   dart: { icon: IconDart, scale: 0.9, color: "#0175c2" },
 } satisfies Record<string, { icon: unknown; scale: number; color: string }>
 

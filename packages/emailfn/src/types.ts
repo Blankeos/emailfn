@@ -17,6 +17,7 @@ export type AdapterName =
   | "java"
   | "csharp"
   | "php"
+  | "blood"
 
 export type RenderResult = {
   html: string

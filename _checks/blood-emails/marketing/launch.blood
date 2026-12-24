@@ -1,0 +1,17 @@
+namespace emails.marketing.launch
+
+pub struct Props {
+    /// Who the email is for.
+    /// @example "Ana"
+    firstName: str,
+    url: str = emails.brand.HOME,
+    note: Option<str>,
+    ratio: f64 = 1.5,
+    tags: Map<str, str> = Map.new(),
+}
+
+pub fn render(props: Props) -> str needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("debug output\n")?
+    let note = props.note ?? "none"
+    "<p>${props.firstName}|${props.url}|$note|${props.ratio}|${props.tags.len()}</p>"
+}

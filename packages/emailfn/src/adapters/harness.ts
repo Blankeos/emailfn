@@ -3,7 +3,16 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { basename, extname, join, relative, resolve, sep } from "node:path"
 import type { ParamsSchema, RenderResult } from "../types"
 
-export type HarnessLanguage = "rust" | "dart" | "go" | "ruby" | "python" | "java" | "csharp" | "php"
+export type HarnessLanguage =
+  | "blood"
+  | "rust"
+  | "dart"
+  | "go"
+  | "ruby"
+  | "python"
+  | "java"
+  | "csharp"
+  | "php"
 
 export type HarnessSpec = {
   language: HarnessLanguage
@@ -31,6 +40,7 @@ export type HarnessCommand = {
 }
 
 const TOOLCHAIN_HINTS: Record<string, string> = {
+  blood: "Install Blood from https://blood-lang.org",
   cargo: "Install Rust from https://rustup.rs",
   dart: "Install Dart from https://dart.dev/get-dart",
   dotnet: "Install the .NET SDK (8 or newer) from https://dotnet.microsoft.com/download",
@@ -205,14 +215,18 @@ export async function runHarness(command: HarnessCommand): Promise<RenderResult>
 /** Find the harness response, ignoring anything the template printed while rendering. */
 export function parseHarnessOutput(stdout: string): RenderResult {
   const start = stdout.lastIndexOf('{"html":')
-  let html: unknown
+  let output: Record<string, unknown> = {}
   try {
-    html = start === -1 ? undefined : JSON.parse(stdout.slice(start)).html
+    if (start !== -1) output = JSON.parse(stdout.slice(start))
   } catch {
     // Reported below.
   }
+  const { html, subject, text } = output
   if (typeof html !== "string") {
     throw new Error("The render function must return an HTML string.")
   }
-  return { html }
+  const result: RenderResult = { html }
+  if (typeof subject === "string") result.subject = subject
+  if (typeof text === "string") result.text = text
+  return result
 }

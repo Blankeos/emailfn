@@ -83,6 +83,10 @@ export const gittydocsConfig: DocsConfig | null = {
           label: "Ruby",
           path: "/conventions/ruby",
         },
+        {
+          label: "Blood",
+          path: "/conventions/blood",
+        },
       ],
       accordion: true,
     },

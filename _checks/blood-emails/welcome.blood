@@ -1,0 +1,17 @@
+namespace emails.welcome
+
+pub struct Props {
+    /// @example "friend"
+    name: str,
+
+    /// @example 3
+    count: i64,
+
+    /// @example true
+    subscribed: bool,
+}
+
+pub fn render(props: Props) -> str {
+    let subscribed = if props.subscribed { "yes" } else { "no" }
+    "<h1>Hello ${emails.helpers.shout(props.name)}</h1><p>Count: ${props.count}</p><p>Subscribed: $subscribed</p>"
+}

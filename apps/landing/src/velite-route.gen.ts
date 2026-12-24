@@ -1,6 +1,7 @@
 export const veliteRoutes = [
   "/",
   "/conventions",
+  "/conventions/blood",
   "/conventions/csharp",
   "/conventions/dart",
   "/conventions/go",

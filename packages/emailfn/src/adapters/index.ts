@@ -1,4 +1,5 @@
 import type { AdapterName, EmailAdapter } from "../types"
+import { bloodAdapter } from "./blood/index"
 import { csharpAdapter } from "./csharp/index"
 import { dartAdapter } from "./dart/index"
 import { goAdapter } from "./go/index"
@@ -19,6 +20,7 @@ export const adapters: Record<AdapterName, EmailAdapter> = {
   java: javaAdapter,
   csharp: csharpAdapter,
   php: phpAdapter,
+  blood: bloodAdapter,
 }
 
 /** What `--adapter` accepts. `js` is the TypeScript adapter, and makes `init` write a `.js` file. */
