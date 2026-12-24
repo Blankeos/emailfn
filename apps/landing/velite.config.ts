@@ -66,6 +66,7 @@ export default defineConfig({
         }
       }),
     },
+    // Titles only. The emails are the `.ts` files next to these, see `src/utils/email-templates.ts`.
     templates: {
       name: "Templates",
       pattern: "**/templates/**/*.mdx",
@@ -73,12 +74,8 @@ export default defineConfig({
         .object({
           slug: s.path(),
           title: s.string().max(99),
+          description: s.string(),
           categories: s.string().array().optional(),
-          metadata: s.metadata(),
-          content: s.mdx(),
-          excerpt: s.excerpt({ length: Infinity }),
-          rawMarkdown: s.raw(),
-          rawText: s.custom().transform((data, { meta }) => meta.plain as string),
         })
         .transform(async (data) => {
           return {

@@ -2,12 +2,12 @@
 /**
  * Emailfn Multi-Language Template Generator
  *
- * Reads TS templates from content/templates/*.mdx and generates
+ * Reads the TS templates next to content/templates/*.mdx and generates
  * equivalent templates in all 8 other supported languages.
  *
  * Usage:
  *   crabcode generate-template-languages
- *   crabcode generate-template-languages --template welcome_standard
+ *   crabcode generate-template-languages --template welcome
  *   crabcode generate-template-languages --dry-run
  */
 
@@ -75,10 +75,7 @@ function loadTemplates(): TemplateInfo[] {
       const categories = (raw.match(/categories:\s*\[([^\]]*)\]/m)?.[1] || "")
         .split(",").map(s => s.trim().replace(/["[\]]/g, "")).filter(Boolean)
 
-      // Extract TS code between fences
-      const m = raw.match(/```(?:tsx?|typescript)\s*\n([\s\S]*?)```/i)
-      if (!m) { console.warn(`   ⚠ No TS block in ${f}`); return null }
-      const tsCode = m[1].trim()
+      const tsCode = fs.readFileSync(path.join(TEMPLATES_DIR, `${slug}.ts`), "utf-8").trim()
 
       // Extract render function name
       const nm = tsCode.match(/export\s+default\s+function\s+(\w+)/)
@@ -186,7 +183,7 @@ function mapType(t: string, lang: string): string {
 
 function ext(lang: string) { return ({ python: "py", go: "go", rust: "rs", dart: "dart", java: "java", csharp: "cs", ruby: "rb", php: "php" } as Record<string, string>)[lang] ?? "txt" }
 
-function baseName(slug: string) { return slug.replace("_standard", "") }
+function baseName(slug: string) { return slug }
 
 function titleCase(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
 
