@@ -1,5 +1,6 @@
 import { languageExamples } from "@velite"
 import { createSignal, For } from "solid-js"
+import { LanguageLogo } from "@/components/language-logo"
 import { withBasePath } from "@/utils/base-path"
 
 const languages = [
@@ -45,7 +46,7 @@ export function LanguageExamples() {
       <div
         role="tablist"
         aria-label="Language"
-        class="no-scrollbar -mx-4 flex gap-x-5 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0"
+        class="no-scrollbar -mx-4 flex gap-x-6 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0"
         onKeyDown={onKeyDown}
       >
         <For each={languages}>
@@ -60,9 +61,10 @@ export function LanguageExamples() {
               aria-selected={selected() === index()}
               aria-controls="language-example"
               tabIndex={selected() === index() ? 0 : -1}
-              class="shrink-0 rounded-md py-1.5 text-left font-medium text-muted-foreground/75 text-xl leading-7 tracking-[-0.02em] outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-selected:text-foreground lg:text-2xl lg:leading-8"
+              class="flex shrink-0 items-center gap-3 rounded-md py-1.5 text-left font-medium text-muted-foreground/75 text-xl leading-7 tracking-[-0.02em] outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-selected:text-foreground lg:gap-4 lg:text-2xl lg:leading-8"
               onClick={() => setSelected(index())}
             >
+              <LanguageLogo language={item.id} colored={selected() === index()} />
               {item.label}
             </button>
           )}

@@ -1,6 +1,7 @@
 import { createMemo, For, onMount, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import { usePageContext } from "vike-solid/usePageContext"
+import { isLanguageId, LanguageLogo } from "@/components/language-logo"
 import {
   Accordion,
   AccordionContent,
@@ -144,7 +145,7 @@ function NavSection(props: NavSectionProps) {
                               isActive(pathname(), path()) && NAV_LINK_ACTIVE_CLASS
                             )}
                           >
-                            {child.label}
+                            <NavLabel item={child} />
                           </a>
                         )}
                       </Show>
@@ -183,7 +184,7 @@ function NavSection(props: NavSectionProps) {
                                 isActive(pathname(), path()) && NAV_LINK_ACTIVE_CLASS
                               )}
                             >
-                              {child.label}
+                              <NavLabel item={child} />
                             </a>
                           )}
                         </Show>
@@ -197,6 +198,22 @@ function NavSection(props: NavSectionProps) {
         )}
       </Show>
     </div>
+  )
+}
+
+/** A page's label, with the logo when the page is about one language. */
+function NavLabel(props: { item: NavItem }) {
+  const language = () => {
+    const id = props.item.path?.match(/^\/conventions\/([a-z]+)$/)?.[1]
+    return id && isLanguageId(id) ? id : undefined
+  }
+  return (
+    <>
+      <Show when={language()}>
+        {(id) => <LanguageLogo language={id()} class="mr-2.5 text-base" />}
+      </Show>
+      {props.item.label}
+    </>
   )
 }
 
