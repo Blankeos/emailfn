@@ -1,9 +1,9 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: generated template files contain TS template placeholders
 
-import { mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { pascalCase, templateNameFromPath } from "../adapters/harness"
-import type { EmailAdapter } from "../types"
+import type { EmailAdapter, FileNode } from "../types"
 import { normalizeTemplateKey } from "./fileTree"
 import { languageStarter } from "./languageStarters"
 
@@ -44,12 +44,15 @@ export class TemplateCreateError extends Error {
   }
 }
 
+function typedExtension(name: string, extensions: string[]) {
+  return extensions.find((extension) => name.toLowerCase().endsWith(extension))
+}
+
 /** Validate a user-entered template key such as `marketing/launch` or `welcome`. */
-export function validateTemplateName(input: string, extension = ".ts") {
+export function validateTemplateName(input: string, extensions = [".ts"]) {
   const normalized = normalizeTemplateKey(input)
-  const key = normalized.toLowerCase().endsWith(extension)
-    ? normalized.slice(0, -extension.length)
-    : normalized
+  const extension = typedExtension(normalized, extensions)
+  const key = extension ? normalized.slice(0, -extension.length) : normalized
 
   if (!key) {
     throw new TemplateCreateError("Enter a template name")
@@ -116,7 +119,21 @@ function page(options: { title: string; heading: string; body: string; footer?: 
 `
 }
 
-function welcomeStarter() {
+type Starter = {
+  name: string
+  typeName: string
+  fields: {
+    name: string
+    type: "string" | "number"
+    description: string
+    example?: string | number
+    default?: string | number
+  }[]
+  /** Everything between the function's braces. */
+  body: string
+}
+
+function welcomeStarter(): Starter {
   const body = page({
     title: "Welcome",
     heading: `Welcome aboard, \${params.firstName}`,
@@ -126,30 +143,32 @@ function welcomeStarter() {
               <a href="\${params.actionUrl}" style="display: inline-block; padding: 10px 18px; font-size: 14px; line-height: 20px; font-weight: 500; color: #ffffff; background-color: #18181b; border-radius: 6px; text-decoration: none;">Open your dashboard</a>`,
   })
 
-  return `export type WelcomeEmailProps = {
-  /**
-   * The recipient's first name.
-   * @example "Ada"
-   */
-  firstName: string
-
-  /**
-   * Where the main button should take them.
-   * @default "https://example.com"
-   */
-  actionUrl: string
-}
-
-export default function welcome(params: WelcomeEmailProps) {
-  const firstName = params.firstName?.trim() || "there"
+  return {
+    name: "welcome",
+    typeName: "WelcomeEmailProps",
+    fields: [
+      {
+        name: "firstName",
+        type: "string",
+        description: "The recipient's first name.",
+        example: "Ada",
+      },
+      {
+        name: "actionUrl",
+        type: "string",
+        description: "Where the main button should take them.",
+        default: "https://example.com",
+      },
+    ],
+    body: `  const firstName = params.firstName?.trim() || "there"
   const actionUrl = params.actionUrl?.trim() || "https://example.com"
 
   return \`${body.replaceAll("${params.firstName}", "${firstName}").replaceAll("${params.actionUrl}", "${actionUrl}")}\`
-}
-`
+`,
+  }
 }
 
-function otpStarter() {
+function otpStarter(): Starter {
   const body = page({
     title: "Your verification code",
     heading: "Your verification code",
@@ -164,30 +183,32 @@ function otpStarter() {
               </p>`,
   })
 
-  return `export type OtpEmailProps = {
-  /**
-   * The one-time code shown in the email.
-   * @example "482913"
-   */
-  code: string
-
-  /**
-   * How long the code stays valid.
-   * @default 10
-   */
-  expiresInMinutes: number
-}
-
-export default function otp(params: OtpEmailProps) {
-  const code = params.code?.trim() || "000000"
+  return {
+    name: "otp",
+    typeName: "OtpEmailProps",
+    fields: [
+      {
+        name: "code",
+        type: "string",
+        description: "The one-time code shown in the email.",
+        example: "482913",
+      },
+      {
+        name: "expiresInMinutes",
+        type: "number",
+        description: "How long the code stays valid.",
+        default: 10,
+      },
+    ],
+    body: `  const code = params.code?.trim() || "000000"
   const expiresInMinutes = params.expiresInMinutes || 10
 
   return \`${body.replaceAll("${params.code}", "${code}").replaceAll("${params.expiresInMinutes}", "${expiresInMinutes}")}\`
-}
-`
+`,
+  }
 }
 
-function resetPasswordStarter() {
+function resetPasswordStarter(): Starter {
   const body = page({
     title: "Reset your password",
     heading: `Reset your password, \${params.firstName}`,
@@ -200,28 +221,30 @@ function resetPasswordStarter() {
               </p>`,
   })
 
-  return `export type ResetPasswordEmailProps = {
-  /**
-   * The recipient's first name.
-   * @example "Ada"
-   */
-  firstName: string
-
-  /**
-   * The password reset link.
-   * @default "https://example.com/reset?token=demo"
-   */
-  resetUrl: string
-
-  /**
-   * Minutes until the link expires.
-   * @default 30
-   */
-  expiresInMinutes: number
-}
-
-export default function resetPassword(params: ResetPasswordEmailProps) {
-  const firstName = params.firstName?.trim() || "there"
+  return {
+    name: "resetPassword",
+    typeName: "ResetPasswordEmailProps",
+    fields: [
+      {
+        name: "firstName",
+        type: "string",
+        description: "The recipient's first name.",
+        example: "Ada",
+      },
+      {
+        name: "resetUrl",
+        type: "string",
+        description: "The password reset link.",
+        default: "https://example.com/reset?token=demo",
+      },
+      {
+        name: "expiresInMinutes",
+        type: "number",
+        description: "Minutes until the link expires.",
+        default: 30,
+      },
+    ],
+    body: `  const firstName = params.firstName?.trim() || "there"
   const resetUrl = params.resetUrl?.trim() || "https://example.com/reset"
   const expiresInMinutes = params.expiresInMinutes || 30
 
@@ -229,21 +252,18 @@ export default function resetPassword(params: ResetPasswordEmailProps) {
     .replaceAll("${params.firstName}", "${firstName}")
     .replaceAll("${params.resetUrl}", "${resetUrl}")
     .replaceAll("${params.expiresInMinutes}", "${expiresInMinutes}")}\`
-}
-`
-}
-
-function blankStarter() {
-  return `export type HelloEmailProps = {
-  /**
-   * Who the email is for.
-   * @example "Ada"
-   */
-  name: string
+`,
+  }
 }
 
-export default function hello(params: HelloEmailProps) {
-  return \`<!DOCTYPE html>
+function blankStarter(): Starter {
+  return {
+    name: "hello",
+    typeName: "HelloEmailProps",
+    fields: [
+      { name: "name", type: "string", description: "Who the email is for.", example: "Ada" },
+    ],
+    body: `  return \`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -255,27 +275,81 @@ export default function hello(params: HelloEmailProps) {
   <p style="margin: 0; font-size: 15px; line-height: 24px; color: #52525b;">Write your email HTML here.</p>
 </body>
 </html>\`
-}
-`
+`,
+  }
 }
 
-const starterBuilders: Record<TemplateStarterId, () => string> = {
+const starterBuilders: Record<TemplateStarterId, () => Starter> = {
   welcome: welcomeStarter,
   otp: otpStarter,
   "reset-password": resetPasswordStarter,
   blank: blankStarter,
 }
 
-export function starterContent(id: string) {
+function starterContent(id: string, extension: string) {
   if (!isStarter(id)) {
     throw new TemplateCreateError(`Unknown starter "${id}"`)
   }
-  return starterBuilders[id]()
+  const starter = starterBuilders[id]()
+  return extension === ".ts" ? typescriptSource(starter) : javascriptSource(starter)
+}
+
+function typescriptSource({ name, typeName, fields, body }: Starter) {
+  const members = fields.map((field) => {
+    const tag = field.example === undefined ? "default" : "example"
+    return `  /**
+   * ${field.description}
+   * @${tag} ${JSON.stringify(field[tag])}
+   */
+  ${field.name}: ${field.type}`
+  })
+  return `export type ${typeName} = {
+${members.join("\n\n")}
+}
+
+export default function ${name}(params: ${typeName}) {
+${body}}
+`
+}
+
+/** The examples go in one tag at the end: editors stop reading `@param`s at the first `@example`. */
+function javascriptSource({ name, fields, body }: Starter) {
+  const params = fields.map((field) => {
+    const key = `params.${field.name}`
+    const shown = field.default === undefined ? key : `[${key}=${JSON.stringify(field.default)}]`
+    return ` * @param {${field.type}} ${shown} ${field.description}`
+  })
+  const examples = fields
+    .filter((field) => field.example !== undefined)
+    .map((field) => `${field.name}: ${JSON.stringify(field.example)}`)
+  if (examples.length > 0) params.push(` * @example ${name}({ ${examples.join(", ")} })`)
+  return `/**
+ * @param {object} params
+${params.join("\n")}
+ */
+export default function ${name}(params) {
+${body}}
+`
 }
 
 /** Starters offered for an adapter. The first one is the default. */
 export function startersFor(adapter: EmailAdapter) {
   return adapter.name === "ts" ? templateStarters : templateStarters.slice(0, 1)
+}
+
+/** New templates match the folder: `.js` when every template in it is JavaScript. */
+function defaultExtension(dir: string, adapter: EmailAdapter) {
+  const [first, ...others] = adapter.extensions
+  if (others.length === 0 || !existsSync(dir)) return first
+  const used = new Set<string | undefined>()
+  const visit = (nodes: FileNode[]) => {
+    for (const node of nodes) {
+      if (node.type === "file") used.add(node.extension)
+      else visit(node.children ?? [])
+    }
+  }
+  visit(adapter.scan(dir))
+  return used.size > 0 && !used.has(first) ? others[0] : first
 }
 
 export function createTemplateFromStarter(
@@ -284,8 +358,9 @@ export function createTemplateFromStarter(
   starter: string,
   adapter: EmailAdapter
 ) {
-  const extension = adapter.extensions[0]
-  const key = validateTemplateName(name, extension)
+  const key = validateTemplateName(name, adapter.extensions)
+  const extension =
+    typedExtension(normalizeTemplateKey(name), adapter.extensions) ?? defaultExtension(dir, adapter)
   if (!startersFor(adapter).some((option) => option.id === starter)) {
     throw new TemplateCreateError(`Unknown starter "${starter}"`)
   }
@@ -297,16 +372,20 @@ export function createTemplateFromStarter(
     throw new TemplateCreateError("Start the file name with a letter")
   }
   const content =
-    adapter.name === "ts" ? starterContent(starter) : languageStarter(adapter.name, key)
+    adapter.name === "ts" ? starterContent(starter, extension) : languageStarter(adapter.name, key)
   const target = resolve(dir, `${key}${extension}`)
 
+  const exists = () =>
+    new TemplateCreateError(`Template "${key}" already exists`, 409, "TEMPLATE_EXISTS")
+  // `welcome.ts` and `welcome.js` would both be "welcome".
+  if (adapter.extensions.some((other) => existsSync(resolve(dir, `${key}${other}`)))) throw exists()
   mkdirSync(dirname(target), { recursive: true })
 
   try {
     writeFileSync(target, content, { flag: "wx" })
   } catch (error) {
     if ((error as NodeJS.ErrnoException)?.code === "EEXIST") {
-      throw new TemplateCreateError(`Template "${key}" already exists`, 409, "TEMPLATE_EXISTS")
+      throw exists()
     }
     throw error
   }

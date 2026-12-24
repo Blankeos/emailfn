@@ -14,8 +14,10 @@ type Starter = {
 interface NewTemplateDialogProps {
   open: boolean
   starters: Starter[]
-  /** File extension of the active adapter, e.g. `.ts`. */
+  /** Added to names typed without one, e.g. `.ts`. */
   extension: string
+  /** Extensions that can be typed. */
+  extensions: string[]
   create: NonNullable<ViewerApi["create"]>
   onClose: () => void
   /** Called after the dialog has closed, once native focus restoration has finished. */
@@ -52,8 +54,9 @@ export function NewTemplateDialog(props: NewTemplateDialogProps) {
 
   const previewKey = () => {
     const typed = name().trim().replace(/^\/+/, "")
-    const key = typed.endsWith(props.extension) ? typed.slice(0, -props.extension.length) : typed
-    return `${key || "name"}${props.extension}`
+    const extension = props.extensions.find((item) => typed.toLowerCase().endsWith(item))
+    const key = extension ? typed.slice(0, -extension.length) : typed
+    return `${key || "name"}${extension ?? props.extension}`
   }
 
   async function handleSubmit(e: SubmitEvent) {

@@ -11,6 +11,8 @@ interface VariableEditorProps {
   templateName: string | null
   /** Adapter name, used to explain how variables are declared. */
   adapter?: string
+  /** Of the open template, e.g. `.ts`. */
+  extension?: string
   /** Bump to refetch the schema after a file reload while keeping edits to surviving fields. */
   refreshKey?: number
   onParamsChange: (params: Record<string, unknown>, templateName: string) => void
@@ -291,7 +293,11 @@ export function VariableEditor(props: VariableEditorProps) {
                 when={entries().length > 0}
                 fallback={
                   <Show when={!schemaError()}>
-                    <EmptyVariables hasTemplate={!!props.templateName} adapter={props.adapter} />
+                    <EmptyVariables
+                      hasTemplate={!!props.templateName}
+                      adapter={props.adapter}
+                      extension={props.extension}
+                    />
                   </Show>
                 }
               >
@@ -317,7 +323,7 @@ export function VariableEditor(props: VariableEditorProps) {
   )
 }
 
-function EmptyVariables(props: { hasTemplate: boolean; adapter?: string }) {
+function EmptyVariables(props: { hasTemplate: boolean; adapter?: string; extension?: string }) {
   return (
     <div class="space-y-1.5 text-[13px] text-muted-foreground leading-relaxed">
       <Show when={props.hasTemplate} fallback={<p>Select a template to edit its variables.</p>}>
@@ -327,7 +333,18 @@ function EmptyVariables(props: { hasTemplate: boolean; adapter?: string }) {
             when={props.adapter === "ts"}
             fallback="Give the template's render function typed params to edit them here."
           >
-            Type the function's argument, like <Code>{"{ name: string }"}</Code>, to edit it here.
+            <Show
+              when={/^\.m?js$/.test(props.extension ?? "")}
+              fallback={
+                <>
+                  Type the function's argument, like <Code>{"{ name: string }"}</Code>, to edit it
+                  here.
+                </>
+              }
+            >
+              Describe the function's argument, like <Code>{"@param {string} props.name"}</Code>, to
+              edit it here.
+            </Show>
           </Show>
         </p>
       </Show>

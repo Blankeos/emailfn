@@ -8,7 +8,12 @@ const project = new Project({ useInMemoryFileSystem: true })
  */
 export function parseListLiteral(raw: string): unknown[] | undefined {
   const text = raw.trim().replace(/^```\w*\s*([\s\S]*?)\s*```$/, "$1")
-  if (!text.startsWith("[")) return undefined
+  const value = text.startsWith("[") ? parseLiteral(text) : undefined
+  return Array.isArray(value) ? value : undefined
+}
+
+/** The value of a plain literal, list or object written in code. Undefined for anything else. */
+export function parseLiteral(text: string): unknown {
   const file = project.createSourceFile("__emailfn_literal__.ts", `(${text})`, { overwrite: true })
   const expression = file
     .getStatements()[0]
@@ -17,8 +22,7 @@ export function parseListLiteral(raw: string): unknown[] | undefined {
     .asKind(SyntaxKind.ParenthesizedExpression)
     ?.getExpression()
   try {
-    const value = expression && evaluate(expression)
-    return Array.isArray(value) ? value : undefined
+    return expression && evaluate(expression)
   } catch {
     return undefined
   }

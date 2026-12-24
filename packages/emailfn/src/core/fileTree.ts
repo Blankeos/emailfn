@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { extname, isAbsolute, join, relative, resolve } from "node:path"
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path"
 import type { FileNode } from "../types"
 
 type EmailFileFilter = (path: string) => boolean
@@ -18,6 +18,25 @@ function sortEntries(a: string, b: string, dir: string) {
   return collator.compare(a, b)
 }
 
+/** A template file's name and extension. Null for other files, such as `welcome.d.ts`. */
+function splitName(item: string, extensions: string[]) {
+  const extension = extname(item)
+  if (!extensions.includes(extension) || item.endsWith(`.d${extension}`)) return null
+  return { name: item.slice(0, -extension.length), extension }
+}
+
+/** The file that wins when `welcome.ts` and `welcome.js` share a folder: the earlier extension. */
+function winningFile(
+  path: string,
+  name: string,
+  extensions: string[],
+  isEmailFile: EmailFileFilter
+): string | undefined {
+  return extensions
+    .map((extension) => join(path, `${name}${extension}`))
+    .find((file) => existsSync(file) && statSync(file).isFile() && isEmailFile(file))
+}
+
 /** Normalize a template key from an API call: drop leading slashes, use forward slashes. */
 export function normalizeTemplateKey(template: string) {
   return template.trim().replace(/\\/g, "/").replace(/^\/+/, "")
@@ -31,11 +50,13 @@ export function isInsideDir(dir: string, target: string) {
 /**
  * Scan a template directory and return a sorted tree.
  * Folder and file paths are relative to the template root (e.g. `/marketing/launch`).
+ * `onIgnored` hears about files that lose their name to another extension.
  */
 export function getEmailFiles(
   dir: string,
   extensions: string[],
-  isEmailFile: EmailFileFilter = () => true
+  isEmailFile: EmailFileFilter = () => true,
+  onIgnored?: (file: string, winner: string) => void
 ): FileNode[] {
   function scan(path: string, urlPrefix: string): FileNode[] {
     const items = readdirSync(path)
@@ -59,14 +80,19 @@ export function getEmailFiles(
           })
         }
       } else {
-        const ext = extname(item)
-        if (!extensions.includes(ext) || !isEmailFile(fullPath)) continue
+        const file = splitName(item, extensions)
+        if (!file || !isEmailFile(fullPath)) continue
 
-        const noExtName = item.slice(0, -ext.length)
+        const winner = winningFile(path, file.name, extensions, isEmailFile)
+        if (winner && winner !== fullPath) {
+          onIgnored?.(relative(dir, fullPath), relative(dir, winner))
+          continue
+        }
         nodes.push({
-          name: noExtName,
-          path: `${urlPrefix}/${noExtName}`,
+          name: file.name,
+          path: `${urlPrefix}/${file.name}`,
           type: "file",
+          extension: file.extension,
         })
       }
     }
@@ -104,19 +130,17 @@ export function findEmailFile(
   const direct = resolve(root, cleaned)
   if (isInsideDir(root, direct) && existsSync(direct)) {
     const stat = statSync(direct)
-    if (stat.isFile() && extensions.includes(extname(direct)) && isEmailFile(direct)) {
+    if (stat.isFile() && splitName(basename(direct), extensions) && isEmailFile(direct)) {
       return direct
     }
   }
 
   // A key without an extension resolves directly inside the template root.
   if (!extensions.includes(extname(cleaned))) {
-    for (const ext of extensions) {
-      const candidate = `${direct}${ext}`
-      if (isInsideDir(root, candidate) && existsSync(candidate) && statSync(candidate).isFile()) {
-        if (isEmailFile(candidate)) return candidate
-      }
-    }
+    const file = isInsideDir(root, direct)
+      ? winningFile(dirname(direct), basename(direct), extensions, isEmailFile)
+      : undefined
+    if (file && splitName(basename(file), extensions)) return file
   }
 
   // Legacy callers pass just the file basename. Keep that working when it is unique (or
@@ -129,7 +153,7 @@ export function findEmailFile(
 }
 
 function findLegacyByBasename(
-  basename: string,
+  name: string,
   extensions: string[],
   isEmailFile: EmailFileFilter,
   current: string
@@ -142,13 +166,12 @@ function findLegacyByBasename(
     const fullPath = join(current, item)
     const stat = statSync(fullPath)
     if (stat.isDirectory()) {
-      const found = findLegacyByBasename(basename, extensions, isEmailFile, fullPath)
+      const found = findLegacyByBasename(name, extensions, isEmailFile, fullPath)
       if (found) return found
     } else {
-      const ext = extname(item)
-      if (extensions.includes(ext) && item.slice(0, -ext.length) === basename) {
-        if (isEmailFile(fullPath)) return fullPath
-      }
+      if (splitName(item, extensions)?.name !== name) continue
+      const file = winningFile(current, name, extensions, isEmailFile)
+      if (file) return file
     }
   }
 

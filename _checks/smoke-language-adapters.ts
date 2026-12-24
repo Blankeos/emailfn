@@ -12,8 +12,11 @@ import { describeError } from "../packages/emailfn/src/core/errors"
 import { initialParamValues } from "../packages/emailfn/src/core/runner"
 import type { AdapterName } from "../packages/emailfn/src/types"
 
-const toolchains: Record<AdapterName, { dir: string; command: string[] }> = {
+type Language = AdapterName | "js"
+
+const toolchains: Record<Language, { dir: string; command: string[] }> = {
   ts: { dir: "typescript-emails", command: ["bun", "--version"] },
+  js: { dir: "javascript-emails", command: ["bun", "--version"] },
   python: { dir: "python-emails", command: ["python3", "--version"] },
   ruby: { dir: "ruby-emails", command: ["ruby", "--version"] },
   php: { dir: "php-emails", command: ["php", "--version"] },
@@ -28,7 +31,12 @@ const toolchains: Record<AdapterName, { dir: string; command: string[] }> = {
 const TRICKY = `Zoë "$5" \\ #{x} 👋`
 const HOME = "https://acme.test/home"
 
-async function checkAdapter(name: AdapterName) {
+/** JavaScript shares the TypeScript adapter. */
+function extensionOf(name: Language) {
+  return name === "js" ? ".js" : getAdapter(name).extensions[0]
+}
+
+async function checkAdapter(name: Language) {
   const adapter = getAdapter(name)
   const dir = join(import.meta.dir, toolchains[name].dir)
   const render = async (template: string, params: Record<string, unknown>) =>
@@ -43,7 +51,7 @@ async function checkAdapter(name: AdapterName) {
   // Nested template, helper from a partial folder, defaults only the language can evaluate,
   // an unsupported list type, and debug output on stdout.
   const schema = await adapter.extractParams?.(
-    join(dir, "marketing", `launch${adapter.extensions[0]}`)
+    join(dir, "marketing", `launch${extensionOf(name)}`)
   )
   expectEqual(await render("marketing/launch", initialParamValues(schema ?? {})), launch("Ana"))
   expectEqual(await render("marketing/launch", { firstName: TRICKY }), launch(TRICKY))
@@ -64,22 +72,32 @@ async function checkAdapter(name: AdapterName) {
   await checkDocsExample(name)
 }
 
-/** The first code block of each convention page is also the example on the landing page. */
-async function checkDocsExample(name: AdapterName) {
+/**
+ * The first code block of each convention page is also the example on the landing page. JavaScript
+ * uses the first `js` block of the TypeScript page.
+ */
+async function checkDocsExample(name: Language) {
   const adapter = getAdapter(name)
   const page = join(
     import.meta.dir,
     "../apps/landing/content/docs/conventions",
-    `${name === "ts" ? "typescript" : name}.md`
+    `${name === "ts" || name === "js" ? "typescript" : name}.md`
   )
-  const code = readFileSync(page, "utf8").match(/```\w+\n([\s\S]*?)\n```/)?.[1]
+  const code = readFileSync(page, "utf8").match(
+    name === "js" ? /```js\n([\s\S]*?)\n```/ : /```\w+\n([\s\S]*?)\n```/
+  )?.[1]
   if (!code) throw new Error(`no code block in ${page}`)
 
   const dir = mkdtempSync(join(tmpdir(), "emailfn-docs-"))
   try {
-    const file = join(dir, `welcome${adapter.extensions[0]}`)
+    const file = join(dir, `welcome${extensionOf(name)}`)
     writeFileSync(file, code)
     const params = initialParamValues((await adapter.extractParams?.(file)) ?? {})
+    if (name === "js") {
+      const { html } = await adapter.render(dir, "welcome", params)
+      expectEqual(html, "<h1>Welcome, Ada</h1><p>1 item(s) on the free plan</p>")
+      return
+    }
     expectEqual((await adapter.render(dir, "welcome", params)).html, "<h1>Welcome, Ada</h1>")
 
     const toggle = Object.keys(params).find((key) => typeof params[key] === "boolean")
@@ -105,8 +123,8 @@ function isInstalled(command: string[]) {
   return Bun.spawnSync(command, { stdout: "ignore", stderr: "ignore" }).success
 }
 
-const requested = process.argv.slice(2) as AdapterName[]
-const names = requested.length > 0 ? requested : (Object.keys(toolchains) as AdapterName[])
+const requested = process.argv.slice(2) as Language[]
+const names = requested.length > 0 ? requested : (Object.keys(toolchains) as Language[])
 
 const results = await Promise.all(
   names.map(async (name) => {

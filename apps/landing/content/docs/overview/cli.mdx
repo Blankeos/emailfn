@@ -17,9 +17,9 @@ emailfn init --dir ./emails --adapter python
 | Option | Default | Meaning |
 |--------|---------|---------|
 | `-d, --dir <dir>` | `./src/emails` | Folder to create the template in |
-| `-a, --adapter <name>` | `ts` | `ts`, `rust`, `python`, `go`, `ruby`, `dart`, `java`, `csharp`, or `php` |
+| `-a, --adapter <name>` | `ts` | `ts`, `js`, `rust`, `python`, `go`, `ruby`, `dart`, `java`, `csharp`, or `php` |
 
-It never overwrites an existing `welcome` template.
+`js` creates `welcome.js`. It never overwrites an existing `welcome` template.
 
 ## `emailfn dev`
 
@@ -33,7 +33,7 @@ emailfn dev
 |--------|---------|---------|
 | `-d, --dir <dir>` | `./src/emails` | Folder scanned for templates |
 | `-p, --port <port>` | `3333` | HTTP port for the viewer (1–65535) |
-| `-a, --adapter <name>` | auto-detect | Force `ts`, `rust`, `python`, `go`, `ruby`, `dart`, `java`, `csharp`, or `php` |
+| `-a, --adapter <name>` | auto-detect | Force `ts`, `js`, `rust`, `python`, `go`, `ruby`, `dart`, `java`, `csharp`, or `php` |
 | `-o, --open` | off | Open the preview URL in your default browser once the server is ready |
 
 Examples:
@@ -46,11 +46,11 @@ emailfn dev --open
 
 `--open` uses your OS opener (`open` on macOS, `xdg-open` on Linux, `start` on Windows). If the browser cannot be launched, the CLI prints a warning with the URL so you can open it manually.
 
-The server binds to `127.0.0.1` only and prints the URL it is running on (default `http://localhost:3333`). When `--adapter` is omitted, emailfn detects the language from the files in `--dir`. If it finds none, or more than one, it uses `ts`; with more than one it also tells you which it found.
+The server binds to `127.0.0.1` only and prints the URL it is running on (default `http://localhost:3333`). When `--adapter` is omitted, emailfn detects the language from the files in `--dir`. If it finds none, or more than one, it uses `ts`; with more than one it also tells you which it found. `ts` covers `.ts`, `.js`, and `.mjs` files, and `js` is another name for it.
 
 If `--dir` does not exist or the port is already in use, the CLI exits with a short error that says what to do next. Nested folders work and are addressed by relative key (`marketing/launch`). Files and folders whose names start with `_`, and dotfiles, are treated as shared partials: import them from templates, but they are not listed as templates themselves.
 
-Non-TypeScript adapters generate a small harness under `.emailfn/` in your template directory on demand; you do not run a separate build step.
+Languages other than TypeScript and JavaScript generate a small harness under `.emailfn/` in your template directory on demand; you do not run a separate build step.
 
 ## `emailfn check`
 
@@ -67,7 +67,7 @@ emailfn check --dir ./emails --json
 | `-a, --adapter <name>` | auto-detect | Force an adapter (same names as `dev`) |
 | `--json` | off | Print the report as JSON |
 
-Each template is rendered with the values the viewer starts with: `@example`, then `@default`, then the first option of a literal union, then an empty value (`""`, `0`, or `false`). A list without an example gets one item built the same way. If a TypeScript template exports `subject` or `text`, they are rendered too and count as failures when they throw. Optional variables without an example or default are not passed. Partials (dotfiles and `_`-prefixed files/folders) are skipped.
+Each template is rendered with the values the viewer starts with: `@example`, then `@default`, then the first option of a literal union, then an empty value (`""`, `0`, or `false`). A list without an example gets one item built the same way. If a TypeScript or JavaScript template exports `subject` or `text`, they are rendered too and count as failures when they throw. Optional variables without an example or default are not passed. Partials (dotfiles and `_`-prefixed files/folders) are skipped.
 
 Text output lists one line per template and a summary:
 

@@ -483,7 +483,16 @@ export function Viewer(props: ViewerProps) {
     document.title = node ? `${node.name} · emailfn` : "emailfn"
   })
 
-  const fileExtension = () => serverInfo()?.extensions[0] ?? ".ts"
+  /** Every template here is JavaScript, so new ones are too. Same rule as the server's. */
+  const isJavaScript = createMemo(() => {
+    const extensions = new Set(allFiles().map((file) => file.extension))
+    return (
+      serverInfo()?.adapter === "ts" &&
+      extensions.size > 0 &&
+      [...extensions].every((extension) => extension === ".js" || extension === ".mjs")
+    )
+  })
+  const newFileExtension = () => (isJavaScript() ? ".js" : (serverInfo()?.extensions[0] ?? ".ts"))
 
   const debouncedFetchPreview = debounce(fetchPreview, 60)
 
@@ -583,11 +592,12 @@ export function Viewer(props: ViewerProps) {
   }
 
   async function handleTemplateCreated(templateKey: string) {
-    toast.success(`Created ${templateKey}${fileExtension()}`)
     setSearchQuery("")
     setViewMode("preview")
     focusNewTemplateAfterCreate = true
     await refreshTemplates()
+    const created = allFiles().find((file) => file.path === pathFromKey(templateKey))
+    toast.success(`Created ${templateKey}${created?.extension ?? ""}`)
     setPendingSelectPath(pathFromKey(templateKey))
   }
 
@@ -901,7 +911,7 @@ export function Viewer(props: ViewerProps) {
           <Show when={!isLoadingTemplates()} fallback={<SidebarLoading />}>
             <Show
               when={allFiles().length > 0}
-              fallback={<SidebarEmpty extension={fileExtension()} />}
+              fallback={<SidebarEmpty extension={newFileExtension()} />}
             >
               <Show
                 when={!searchQuery().trim()}
@@ -966,7 +976,9 @@ export function Viewer(props: ViewerProps) {
                     />
                     <span class="truncate">
                       {isConnected()
-                        ? (ADAPTER_LABELS[info().adapter] ?? info().adapter)
+                        ? isJavaScript()
+                          ? "JavaScript"
+                          : (ADAPTER_LABELS[info().adapter] ?? info().adapter)
                         : "Reconnecting…"}
                     </span>
                   </>
@@ -1015,7 +1027,7 @@ export function Viewer(props: ViewerProps) {
                   <p class="flex items-center gap-2 text-muted-foreground text-xs leading-4.5">
                     <span class="min-w-0 truncate font-mono text-[11.5px]">
                       {selectedKey()}
-                      {fileExtension()}
+                      {node().extension}
                     </span>
                     <Show when={isSourceView() && source() !== null && !sourceError()}>
                       <span class="hidden shrink-0 sm:inline">
@@ -1240,6 +1252,7 @@ export function Viewer(props: ViewerProps) {
             <VariableEditor
               templateName={selectedKey()}
               adapter={serverInfo()?.adapter}
+              extension={activeNode()?.extension}
               refreshKey={reloadKey()}
               loadSchema={props.api.params}
               isWide={isWide()}
@@ -1256,7 +1269,8 @@ export function Viewer(props: ViewerProps) {
           <NewTemplateDialog
             open={showNewTemplate()}
             starters={serverInfo()?.starters ?? []}
-            extension={fileExtension()}
+            extension={newFileExtension()}
+            extensions={serverInfo()?.extensions ?? []}
             create={create()}
             onClose={() => setShowNewTemplate(false)}
             onAfterClose={handleNewTemplateDialogClosed}

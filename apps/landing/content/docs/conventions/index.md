@@ -27,10 +27,10 @@ newUser: boolean // optional at render time
 ## Shared rules
 
 - Use one render function per template file. It may take no props.
-- Supported variable types are `string`, `number`, and `boolean`. TypeScript also supports [lists](/conventions/typescript#lists). Anything else is left out of the Variables panel, so give it a default in the template if you want it to render in preview.
-- TypeScript templates can also export a [subject and a plain-text version](/conventions/typescript#subject-and-plain-text).
+- Supported variable types are `string`, `number`, and `boolean`. TypeScript and JavaScript also support [lists](/conventions/typescript#lists). Anything else is left out of the Variables panel, so give it a default in the template if you want it to render in preview.
+- TypeScript and JavaScript templates can also export a [subject and a plain-text version](/conventions/typescript#subject-and-plain-text).
 - Optional fields, and defaults only the language can work out (a constant, `null`), start as "Not set" and are not passed to your function.
-- In TypeScript, Go, Rust, Dart, Java, and C#, the first line of a field's doc comment appears under its input.
+- In TypeScript, JavaScript, Go, Rust, Dart, Java, and C#, the first line of a field's doc comment appears under its input.
 
 ## Folders and helpers
 
@@ -40,7 +40,7 @@ Files and folders starting with `_` are helpers: templates can use them, but the
 
 ## Languages
 
-- [TypeScript](/conventions/typescript)
+- [TypeScript and JavaScript](/conventions/typescript)
 - [Dart](/conventions/dart)
 - [Rust](/conventions/rust)
 - [Go](/conventions/go)

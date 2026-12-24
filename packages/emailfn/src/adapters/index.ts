@@ -21,11 +21,13 @@ export const adapters: Record<AdapterName, EmailAdapter> = {
   php: phpAdapter,
 }
 
+/** What `--adapter` accepts. `js` is the TypeScript adapter, and makes `init` write a `.js` file. */
+export const adapterNames = ["ts", "js", ...Object.keys(adapters).slice(1)]
+
 export function getAdapter(name: string): EmailAdapter {
+  if (name === "js") return tsAdapter
   if (name in adapters) return adapters[name as AdapterName]
-  throw new Error(
-    `Unknown adapter "${name}". Supported adapters: ${Object.keys(adapters).join(", ")}`
-  )
+  throw new Error(`Unknown adapter "${name}". Supported adapters: ${adapterNames.join(", ")}`)
 }
 
 /** Every adapter that has templates in `dir`. */

@@ -6,12 +6,13 @@ import type { EmailAdapter, FileNode, RenderResult } from "../../types"
 import { extractParams } from "./params"
 
 /**
- * TypeScript adapter: loads .ts email templates via dynamic import. The default export is the HTML;
- * optional `subject` and `text` exports take the same props.
+ * TypeScript and JavaScript adapter: loads email templates via dynamic import. The default export is
+ * the HTML; optional `subject` and `text` exports take the same props.
  */
 export const tsAdapter: EmailAdapter = {
   name: "ts",
-  extensions: [".ts"],
+  // The first one wins when two files share a name.
+  extensions: [".ts", ".js", ".mjs"],
 
   extractParams,
 
@@ -38,7 +39,12 @@ export const tsAdapter: EmailAdapter = {
 
     const result: RenderResult = { html: String(html) }
     for (const name of ["subject", "text"] as const) {
-      const value = module[name]
+      // `module.exports.subject = …` ends up on the function itself.
+      const value =
+        module[name] ??
+        (typeof template === "function" && Object.hasOwn(template, name)
+          ? template[name]
+          : undefined)
       // Anything else under these names belongs to the template, not to emailfn.
       if (typeof value !== "string" && typeof value !== "function") continue
       try {

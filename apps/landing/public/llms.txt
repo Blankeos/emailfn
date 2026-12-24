@@ -1,6 +1,6 @@
 # emailfn
 
-> Storybook for your email templates. A dev CLI that previews emails written as plain functions that return HTML, in TypeScript, Python, Go, Rust, Ruby, PHP, Java, C#, and Dart. No special framework.
+> Storybook for your email templates. A dev CLI that previews emails written as plain functions that return HTML, in TypeScript or JavaScript, Python, Go, Rust, Ruby, PHP, Java, C#, and Dart. No special framework.
 
 Paths below are site-relative; append them to the docs site origin.
 
@@ -10,7 +10,7 @@ Paths below are site-relative; append them to the docs site origin.
 - [Quickstart](/getting-started/quickstart): Run the preview server, add a template, and tour the viewer.
 - [CLI](/overview/cli): `emailfn init`, `emailfn dev`, `emailfn check` (including `--json`), options, and exit codes.
 - [Email conventions](/conventions): How props, `@example`, and `@default` are inferred.
-- [TypeScript](/conventions/typescript)
+- [TypeScript and JavaScript](/conventions/typescript): types in `.ts`, JSDoc in `.js` and `.mjs`.
 - [Python](/conventions/python)
 - [Go](/conventions/go)
 - [Rust](/conventions/rust)
@@ -28,8 +28,8 @@ emailfn dev [--dir ./src/emails] [--port 3333] [--adapter <name>] [--open]
 emailfn check [--dir ./src/emails] [--adapter <name>] [--json]
 ```
 
-- `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (`init` defaults to `ts`).
-- TypeScript templates can also export `subject` and `text` (functions of the same props, or strings), and use lists of scalars or flat objects as props with a JSON-style `@example [...]`.
+- `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (`init` defaults to `ts`; `js` creates `welcome.js`).
+- TypeScript and JavaScript templates can also export `subject` and `text` (functions of the same props, or strings), and use lists of scalars or flat objects as props with a JSON-style `@example [...]`.
 - `emailfn check` renders every template once and exits non-zero if any fail.
 - Viewer shortcuts: `/` or `⌘K` search, `↑`/`↓`/`Home`/`End` sidebar rows, `←`/`→` collapse/expand folders, `Enter` select, `Esc` clear or close, `R` refresh preview.
 - Deep link: `/?template=welcome`.

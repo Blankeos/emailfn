@@ -17,7 +17,7 @@ An email is a function that returns an HTML string. `emailfn` previews it as you
 - [x] **Send a test** — one click sends to a temporary [Ethereal](https://ethereal.email) inbox you open in the browser. No SMTP setup, and nothing reaches a real address.
 - [x] **AI-friendly** — small files, obvious contract; coding agents can write templates without learning a mail framework.
 - [x] **No config file** — `emailfn dev --dir …` and you're done.
-- [x] **Bun-native** — runs `.ts` templates directly, with no build step.
+- [x] **Bun-native** — runs `.ts` and `.js` templates directly, with no build step.
 
 ## Installation
 
@@ -32,7 +32,7 @@ emailfn runs on [Bun](https://bun.sh), so you need Bun installed even if you ins
 1. Create a starter template and preview it:
 
 ```sh
-emailfn init         # --adapter python, go, rust, ruby, php, java, csharp, dart
+emailfn init         # --adapter js, python, go, rust, ruby, php, java, csharp, dart
 emailfn dev --open   # http://localhost:3333
 ```
 
@@ -55,9 +55,23 @@ export default function welcome(params: WelcomeEmailProps) {
 }
 ```
 
-Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input, `"free" | "pro"` becomes a dropdown, and optional fields can be left "Not set". In TypeScript, lists work too: `string[]`, or a list of objects like `{ name: string; price: number }[]`, with `@example [{ name: "Beans", price: 12 }]`.
+Fields without `@default` are still editable; `@example` seeds the preview and `@default` is applied at render time. The first JSDoc line becomes help text under the input, `"free" | "pro"` becomes a dropdown, and optional fields can be left "Not set". Lists work too: `string[]`, or a list of objects like `{ name: string; price: number }[]`, with `@example [{ name: "Beans", price: 12 }]`.
 
-A TypeScript template can also export its subject and plain-text version. Both are optional, take the same props, and show up in the viewer:
+Prefer plain JavaScript? Name it `.js` and describe the props in JSDoc:
+
+```javascript
+/**
+ * @param {object} props
+ * @param {string} props.firstName The recipient's first name.
+ * @param {string} [props.actionUrl="https://example.com"]
+ * @example welcome({ firstName: "Friend" })
+ */
+export default function welcome(props) {
+  return `<h1>Welcome, ${props.firstName}!</h1><a href="${props.actionUrl}">Open</a>`;
+}
+```
+
+A TypeScript or JavaScript template can also export its subject and plain-text version. Both are optional, take the same props, and show up in the viewer:
 
 ```typescript
 export const subject = (params: WelcomeEmailProps) => `Welcome, ${params.firstName}`;
@@ -93,13 +107,13 @@ Templates in nested folders are addressed by their relative key (`marketing/laun
 ## CLI
 
 ```sh
-emailfn init  [--dir ./src/emails] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php]
-emailfn dev   [--dir ./src/emails] [--port 3333] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php] [--open]
-emailfn check [--dir ./src/emails] [--adapter ts|rust|python|go|ruby|dart|java|csharp|php] [--json]
+emailfn init  [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php]
+emailfn dev   [--dir ./src/emails] [--port 3333] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php] [--open]
+emailfn check [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php] [--json]
 emailfn -V
 ```
 
-- `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (falling back to `ts`).
+- `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (falling back to `ts`, which also covers `.js`).
 - `emailfn init` creates `welcome` in the language you pick and never overwrites an existing one.
 - `emailfn dev --open` (or `-o`) opens the preview URL in your default browser once the server is ready. The dev server binds to `127.0.0.1` and prints the URL it is running on.
 - `emailfn check` renders every template once using `@example`/`@default` seeds, with its subject and plain text, and exits `1` if any fail. `--json` prints a machine-readable report (`ok`, `dir`, `adapter`, `templates`, `summary`).
@@ -135,7 +149,7 @@ Same idea everywhere: a function that returns an HTML string. Your template runs
 
 | | Files | Needs |
 |---|---|---|
-| 💙 **TypeScript** | `.ts` | nothing else |
+| 💙 **TypeScript / JavaScript** | `.ts`, `.js`, `.mjs` | nothing else |
 | 🐍 **Python** | `.py` | `python3` |
 | 💎 **Ruby** | `.rb` | `ruby` |
 | 🐘 **PHP** | `.php` | `php` |

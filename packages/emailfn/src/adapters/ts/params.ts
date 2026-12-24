@@ -1,19 +1,11 @@
 import { readFileSync } from "node:fs"
-import {
-  type ArrowFunction,
-  type FunctionDeclaration,
-  type FunctionExpression,
-  Node,
-  Project,
-  type PropertySignature,
-  type SourceFile,
-  type TypeNode,
-} from "ts-morph"
+import { Node, Project, type PropertySignature, type TypeNode } from "ts-morph"
 import { parseDefaultValue } from "../../core/params"
 import type { ListItemDef, ParamDef, ParamsSchema, ScalarType } from "../../types"
+import { guessParams, typesFromJsDoc } from "./jsdoc"
 import { parseListLiteral } from "./literal"
+import { findRenderFunction } from "./renderFunction"
 
-type RenderFunction = FunctionDeclaration | ArrowFunction | FunctionExpression
 type ScalarParamType = { type: ScalarType; options?: (string | number)[] }
 
 // Reuse project across calls for performance
@@ -24,31 +16,46 @@ function getProject(): Project {
 }
 
 /**
- * Extract the param schema from a .ts email template file.
+ * Extract the param schema from a .ts, .js or .mjs email template.
  *
  * The props come from the default export's first argument: a `type`, an `interface`, or an inline
  * object type in the same file. When the function is untyped, every exported `*Props` type is used.
+ * JavaScript declares the same things in JSDoc; with none, the names the function reads are used.
  *
  * `@default` is a runtime fallback and `@example` seeds the UI. Lists hold scalars, or objects from
  * the same file with scalar fields. Other objects are left out.
  */
 export function extractParams(filePath: string): ParamsSchema {
-  const sourceFile = getProject().createSourceFile(
-    "__emailfn_temp__.ts",
-    readFileSync(filePath, "utf-8"),
-    { overwrite: true }
-  )
+  const source = readFileSync(filePath, "utf-8")
+  if (!/\.m?js$/.test(filePath)) return schemaOf(findMembers(source), describeParam)
 
-  const argument = findRenderFunction(sourceFile)?.getParameters()[0]?.getTypeNode()
-  let members = argument ? membersOf(argument) : []
-  if (members.length === 0) {
-    members = sourceFile
-      .getTypeAliases()
-      .filter((alias) => alias.isExported() && alias.getName().endsWith("Props"))
-      .flatMap((alias) => membersOf(alias.getTypeNode()))
+  const sourceFile = getProject().createSourceFile("__emailfn_temp__.js", source, {
+    overwrite: true,
+  })
+  const types = typesFromJsDoc(sourceFile)
+  const members = findMembers(types.source)
+  const schema = members.length > 0 ? schemaOf(members, describeParam) : guessParams(sourceFile)
+  for (const [name, def] of Object.entries(schema)) {
+    const value = types.example?.[name]
+    if (def.example !== undefined || value === undefined) continue
+    if (def.type === "list" ? Array.isArray(value) : typeof value === def.type) {
+      def.example = value as ParamDef["example"]
+    }
   }
+  return schema
+}
 
-  return schemaOf(members, describeParam)
+function findMembers(source: string) {
+  const sourceFile = getProject().createSourceFile("__emailfn_temp__.ts", source, {
+    overwrite: true,
+  })
+  const argument = findRenderFunction(sourceFile)?.getParameters()[0]?.getTypeNode()
+  const members = argument ? membersOf(argument) : []
+  if (members.length > 0) return members
+  return sourceFile
+    .getTypeAliases()
+    .filter((alias) => alias.isExported() && alias.getName().endsWith("Props"))
+    .flatMap((alias) => membersOf(alias.getTypeNode()))
 }
 
 function schemaOf(
@@ -61,25 +68,6 @@ function schemaOf(
     if (def) schema[member.getName().replace(/^(["'])(.*)\1$/, "$2")] = def
   }
   return schema
-}
-
-function findRenderFunction(sourceFile: SourceFile): RenderFunction | undefined {
-  const declared = sourceFile.getFunctions().find((fn) => fn.isDefaultExport())
-  if (declared) return declared
-
-  const exported = sourceFile
-    .getExportAssignment((assignment) => !assignment.isExportEquals())
-    ?.getExpression()
-  if (Node.isIdentifier(exported)) {
-    const name = exported.getText()
-    const value = sourceFile.getVariableDeclaration(name)?.getInitializer()
-    return sourceFile.getFunction(name) ?? (isInlineFunction(value) ? value : undefined)
-  }
-  return isInlineFunction(exported) ? exported : undefined
-}
-
-function isInlineFunction(node: Node | undefined): node is ArrowFunction | FunctionExpression {
-  return Node.isArrowFunction(node) || Node.isFunctionExpression(node)
 }
 
 /** Properties of an object type, following local names, `extends`, and intersections. */

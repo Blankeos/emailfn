@@ -11,7 +11,9 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
   - `src/cli.ts` — `emailfn init`, `dev`, and `check` commands (Commander).
   - `src/server.ts` — Bun HTTP server + `crossws` WebSocket reload endpoint; serves the built viewer.
   - `src/adapters/` — one adapter per language, registered in `src/adapters/index.ts`:
-    - TypeScript adapter (`ts`): dynamic import of `.ts` templates via `core/moduleCache.ts`.
+    - TypeScript adapter (`ts`, or `js`): dynamic import of `.ts`, `.js` and `.mjs` templates via
+      `core/moduleCache.ts`. `ts/jsdoc.ts` rewrites a JS file's JSDoc as TypeScript for `params.ts`,
+      and guesses from the names the function reads when there is none.
     - Generated-harness adapters (`rust`, `dart`, `go`, `ruby`, `python`, `java`, `csharp`, `php`):
       share `adapters/generated.ts`; each writes a small temp harness under `<emailDir>/.emailfn/`
       and runs the language toolchain on it to render.
@@ -93,7 +95,7 @@ To get a real `emailfn` command, build, run `bun link` in `packages/emailfn`, th
 `bun link emailfn`. It runs the built `lib/cli.js`, so build again after editing `src/`. Don't use `bun install --global .`: it fails with a dependency loop.
 
 `--dir` defaults to `./src/emails`; `--adapter` is auto-detected from template extensions and
-falls back to `ts`. Supported adapter names: `ts`, `rust`, `dart`, `go`, `ruby`, `python`,
+falls back to `ts`. Supported adapter names: `ts`, `js` (same adapter), `rust`, `dart`, `go`, `ruby`, `python`,
 `java`, `csharp`, `php`. `check` exits 1 on any render failure (and supports `--json`).
 
 The server needs the built viewer in `packages/emailfn/dist/index.html`; run
@@ -107,12 +109,12 @@ Shared rules (details and per-language examples live in `apps/landing/content/do
   async). Async render is supported by the viewer/server API contract: adapters return
   `Promise<RenderResult>` where
   `RenderResult = { html: string; contentType?: string; subject?: string; text?: string; errors? }`.
-- TypeScript only: optional `subject` and `text` named exports, each a string or a function of the
+- TypeScript and JavaScript only: optional `subject` and `text` named exports, each a string or a function of the
   same props. When one throws, the HTML still renders and the error goes in `errors`; `check` fails.
 - Nested folders are supported; template keys are slash-separated relative paths without the
   extension (e.g. `marketing/loyalcustomer`). Files/folders starting with `_` or `.` are
   partials/helpers and excluded from template lists (`_footer.ts`, `.emailfn/`, dotfiles).
-- Param types: `string`, `number`, `boolean`. Literal unions add `options`. TypeScript adds `list`,
+- Param types: `string`, `number`, `boolean`. Literal unions add `options`. TypeScript and JavaScript add `list`,
   with `item` describing a scalar or `{ type: "object", fields }` whose fields are scalars. Other
   types are left out of the schema.
 - Seeding lives twice, in `initialParamValues` (`core/runner.ts`) and `initialValues` (viewer's
@@ -126,6 +128,8 @@ Shared rules (details and per-language examples live in `apps/landing/content/do
 - TypeScript: default-export function taking one props object typed by a `type`, `interface`, or
   inline object type in the same file. JSDoc first line becomes the field description; `?` marks optional.
   Imported local helpers are bundled on each render (`Bun.build`), so edits refresh previews.
+- When `welcome.ts` and `welcome.js` share a folder, the first of the adapter's `extensions` wins and
+  the CLI prints which file it ignored. `.d.ts` files are never templates.
 - Generated-language adapters must implement the `EmailAdapter` interface:
   `name`, `extensions`, optional `extractParams(filePath)`, `render(dir, filename, params)`,
   and `scan(dir)`. Their harnesses receive params as JSON on stdin and must print
@@ -146,7 +150,8 @@ Server binds `127.0.0.1` (default port 3333) and exposes:
 - `GET /emails/<key>?params...` — legacy direct HTML render (used by the preview iframe).
 - Cross-origin requests get a 403, so other websites cannot reach the local server.
 - `POST /api/create` — works for every adapter; body `{ name, starter }`; validates new template
-  key and writes from a starter (`welcome`, `otp`, `reset-password`, `blank` for TypeScript; `welcome` for the others).
+  key and writes from a starter (`welcome`, `otp`, `reset-password`, `blank` for TypeScript and JavaScript; `welcome` for the others). The file is `.js` when
+  the name says so or every template in the folder is JavaScript.
 - `POST /api/send-test` — renders and sends via a zero-config Ethereal test inbox; body
   `{ template, to?, subject?, params? }`; `subject` falls back to the template's own; returns message id and preview URL.
 - WebSocket upgrades on the same server broadcast `reload` when watched files change

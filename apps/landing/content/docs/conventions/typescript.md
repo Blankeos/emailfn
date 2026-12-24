@@ -1,9 +1,11 @@
 ---
-title: TypeScript convention
-description: How emailfn reads TypeScript params, examples, and defaults.
+title: TypeScript and JavaScript
+description: How emailfn reads variables, examples, and defaults from types or JSDoc.
 ---
 
 ## Shape
+
+Writing plain `.js`? The same function works, with its props [described in JSDoc](#javascript).
 
 Export a default function that takes one typed props object. A `type`, an `interface`, or an inline object type all work, as long as it lives in the same file.
 
@@ -20,6 +22,31 @@ export default function render({ name, newUser }: WelcomeProps) {
   return `<h1>${greeting}, ${name}</h1>`
 }
 ```
+
+## JavaScript
+
+`.js` and `.mjs` templates work like `.ts` ones: live reload, `_` helpers, `subject` and `text`. Describe the props in JSDoc to get the right controls:
+
+```js
+/**
+ * @param {object} props
+ * @param {string} props.name Shown in the greeting.
+ * @param {"free" | "pro"} [props.plan="free"]
+ * @param {{ name: string, price: number }[]} props.items
+ * @example welcome({ name: "Ada", items: [{ name: "Mug", price: 9.5 }] })
+ */
+export default function welcome({ name, plan, items }) {
+  return `<h1>Welcome, ${name}</h1><p>${items.length} item(s) on the ${plan} plan</p>`
+}
+```
+
+- `[props.plan="free"]` sets the default, and `[props.note]` is optional.
+- Values in `@example` fill the preview. Put it last: editors stop reading `@param`s after the first `@example`.
+- A `@typedef` with `@property` lines, or an inline `@param {{ name: string }} props`, works too.
+
+JSDoc is optional. Without it, you get a text field for each name the function takes from its props, and defaults like `{ count = 3 }` set the type. Lists and objects need JSDoc.
+
+If `welcome.ts` and `welcome.js` are in the same folder, the `.ts` one is used and emailfn tells you.
 
 ## Examples
 

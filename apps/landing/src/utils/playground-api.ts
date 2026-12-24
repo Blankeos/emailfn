@@ -12,7 +12,12 @@ export const playgroundApi: ViewerApi = {
     starters: [],
   }),
   templates: async () =>
-    emailTemplates.map(({ slug }) => ({ name: slug, type: "file", path: `/${slug}` })),
+    emailTemplates.map(({ slug }) => ({
+      name: slug,
+      type: "file",
+      path: `/${slug}`,
+      extension: ".ts",
+    })),
   params: async (template) => params[template],
   render: async (template, props) =>
     renderTemplate(template, applyDefaults(params[template], props)),

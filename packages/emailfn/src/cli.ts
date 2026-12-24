@@ -3,16 +3,17 @@
 import { existsSync } from "node:fs"
 import { relative, resolve } from "node:path"
 import commander from "commander"
-import { adapters, detectAdapters, getAdapter } from "./adapters/index"
+import { adapterNames, detectAdapters, getAdapter } from "./adapters/index"
 import { checkTemplates } from "./core/check"
+import { getEmailFiles } from "./core/fileTree"
 import { openBrowser } from "./core/openBrowser"
 import { createTemplateFromStarter, TemplateCreateError } from "./core/templates"
 import { startServer } from "./server"
+import type { EmailAdapter } from "./types"
 
 const { Command, InvalidOptionArgumentError, Option } = commander
 const version = "0.1.0"
 const DEFAULT_DIR = "./src/emails"
-const adapterNames = Object.keys(adapters)
 
 function parsePort(value: string) {
   const port = Number(value)
@@ -41,6 +42,14 @@ function resolveAdapter(dir: string, name?: string) {
   return adapter
 }
 
+/** Say so when `welcome.js` is hidden by `welcome.ts`. Only one of them can be "welcome". */
+function warnAboutIgnoredFiles(dir: string, adapter: EmailAdapter) {
+  if (adapter.name !== "ts") return
+  getEmailFiles(dir, adapter.extensions, undefined, (file, winner) => {
+    console.error(`Ignoring ${file}, because ${winner} has the same name.`)
+  })
+}
+
 function missingDirHint(dir: string) {
   const flag = dir === DEFAULT_DIR ? "" : ` --dir ${dir}`
   return `Run "emailfn init${flag}" to create it with a starter template, or point --dir at your templates.`
@@ -66,7 +75,7 @@ program
       const adapter = getAdapter(options.adapter)
       const { path } = createTemplateFromStarter(
         resolve(options.dir),
-        "welcome",
+        options.adapter === "js" ? "welcome.js" : "welcome",
         "welcome",
         adapter
       )
@@ -101,6 +110,7 @@ program
     }
 
     const adapter = resolveAdapter(dir, options.adapter)
+    warnAboutIgnoredFiles(dir, adapter)
     process.env.EMAILFN_DEV = "true"
 
     try {
@@ -160,6 +170,7 @@ program
     }
 
     const adapter = resolveAdapter(dir, options.adapter)
+    warnAboutIgnoredFiles(dir, adapter)
     // Templates may log while rendering. Keep that off stdout, which carries the report.
     const print = console.log
     console.log = console.info = console.debug = console.error

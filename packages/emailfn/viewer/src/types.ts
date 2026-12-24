@@ -2,6 +2,8 @@ export type FileNode = {
   name: string
   type: "file" | "folder"
   path: string
+  /** Set on files, e.g. `.ts`. */
+  extension?: string
   children?: FileNode[]
 }
 
