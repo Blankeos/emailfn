@@ -22,8 +22,5 @@
     "@biomejs/biome": "^2.3.1",
     "@types/bun": "latest",
     "typescript": "^5"
-  },
-  "dependencies": {
-    "ws": "^8.18.3"
   }
 }

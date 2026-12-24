@@ -38,7 +38,9 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
       outline, drawn with the `icon` utility.
   - `test/` — `bun:test` suites for adapters, core, check, server, browser opening.
   - `emails/` — example templates used by `emailfn check` and manual preview.
-  - `bin/emailfn` — small launcher that runs `src/cli.ts` through Bun.
+  - `scripts/build.ts` — builds what npm ships: the viewer to `dist/`, and the CLI bundled with its
+    libraries and grammars to `lib/`, plus `THIRD_PARTY_LICENSES.txt`. All three are gitignored.
+    The published package has no dependencies, so everything belongs in `devDependencies`.
 - `apps/landing/` — Vike + SolidJS marketing/docs site (gittydocs docs under `content/` and
   `docs/`). Builds with Velite + Vike. The home page's playground renders `content/templates` in the
   browser (`src/utils/playground-api.ts`), with their variables read at build time by
@@ -63,7 +65,7 @@ Run from the repo root:
 ```sh
 bun install --frozen-lockfile   # install workspace dependencies (root bun.lock is committed)
 bun test                        # runs packages/emailfn/test; `bun run test` also works
-bun run build                   # builds the viewer, then the landing site
+bun run build                   # builds the viewer and CLI, then the landing site
 bun run dev                     # rebuild viewer on change + watcher for CLI server
 bun run dev:landing             # landing/docs dev server
 bun run _checks/smoke-language-adapters.ts  # PASS/SKIP adapter smoke check (installed runtimes)
@@ -72,7 +74,8 @@ bun run sync-readme             # copy root README.md → packages/emailfn/READM
 
 Package-level scripts:
 
-- `bun run --filter emailfn build` — Vite viewer build to `packages/emailfn/dist/`.
+- `bun run --filter emailfn build` — runs `scripts/build.ts`; `npm pack`
+  and `npm publish` run it too. `build:vite` only rebuilds the viewer.
 - `bun run --filter emailfn lint` / `lint:fix` — Biome check for the CLI package (currently
   clean; `lint:fix` applies safe formatting/import fixes). Do not run root `biome check .`:
   nested project configs make that error.
@@ -86,8 +89,8 @@ bun run packages/emailfn/src/cli.ts dev [--dir ./src/emails] [--port 3333] [--ad
 bun run packages/emailfn/src/cli.ts check [--dir ./src/emails] [--adapter <name>] [--json]
 ```
 
-To get a real `emailfn` command that runs your local source, run `bun link` in `packages/emailfn`,
-then `bun link emailfn`. Don't use `bun install --global .`: it fails with a dependency loop.
+To get a real `emailfn` command, build, run `bun link` in `packages/emailfn`, then
+`bun link emailfn`. It runs the built `lib/cli.js`, so build again after editing `src/`. Don't use `bun install --global .`: it fails with a dependency loop.
 
 `--dir` defaults to `./src/emails`; `--adapter` is auto-detected from template extensions and
 falls back to `ts`. Supported adapter names: `ts`, `rust`, `dart`, `go`, `ruby`, `python`,
