@@ -79,13 +79,7 @@ export const ThemeContextProvider: FlowComponent = (props) => {
   })
 
   function toggleTheme() {
-    if (theme() === "light") {
-      setTheme("dark")
-    } else if (theme() === "dark") {
-      setTheme("light")
-    } else {
-      setTheme("dark")
-    }
+    setTheme(inferredTheme() === "dark" ? "light" : "dark")
   }
 
   return (
