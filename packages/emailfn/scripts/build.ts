@@ -36,13 +36,22 @@ const result = await Bun.build({
   // Optional and macOS only: chokidar falls back to fs.watch, so the package is the same everywhere.
   external: ["fsevents"],
   naming: { asset: "[name].[ext]" },
-  metafile: true,
+  plugins: [
+    {
+      name: "collect-bundled-files",
+      setup(build) {
+        build.onLoad({ filter: /[\\/]node_modules[\\/]/ }, ({ path }) => {
+          bundledFiles.add(path)
+          return undefined
+        })
+      },
+    },
+  ],
 })
 if (!result.success) {
   for (const log of result.logs) console.error(log)
   process.exit(1)
 }
-for (const path of Object.keys(result.metafile?.inputs ?? {})) bundledFiles.add(resolve(path))
 
 /** The package folder a bundled file belongs to. */
 function packageDir(file: string) {

@@ -20,5 +20,5 @@
     "jsx": "preserve",
     "jsxImportSource": "solid-js"
   },
-  "exclude": ["dist", "public", "viewer/vite.config.ts.timestamp-*.mjs"]
+  "exclude": ["dist", "lib", "public", "viewer/vite.config.ts.timestamp-*.mjs"]
 }
