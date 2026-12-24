@@ -53,6 +53,18 @@ if (!result.success) {
   process.exit(1)
 }
 
+// Bun writes this computer's folders into libraries that use `__dirname`.
+const cli = join(root, "lib/cli.js")
+const code = readFileSync(cli, "utf8").replace(
+  /\b__dirname="[^"]*",__filename="[^"]*"/g,
+  "__dirname=import.meta.dir,__filename=import.meta.path"
+)
+if (code.includes(resolve(root, "../.."))) {
+  console.error("lib/cli.js contains a path from this computer")
+  process.exit(1)
+}
+writeFileSync(cli, code)
+
 /** The package folder a bundled file belongs to. */
 function packageDir(file: string) {
   const at = file.lastIndexOf(`${sep}node_modules${sep}`)
