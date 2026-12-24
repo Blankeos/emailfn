@@ -4,6 +4,7 @@ import { AppCall } from "@/components/app-call"
 import { CopyCommand } from "@/components/copy-command"
 import { EmailThumbnail } from "@/components/email-thumbnail"
 import { LanguageExamples } from "@/components/language-examples"
+import { LivePreview } from "@/components/live-preview"
 import { Playground } from "@/components/playground"
 import { SiteFooter } from "@/components/site-footer"
 import { withBasePath } from "@/utils/base-path"
@@ -13,7 +14,7 @@ const FIRST_TEMPLATE = "receipt"
 
 const commands = [
   { name: "init", what: "Adds a welcome email to start from." },
-  { name: "dev", what: "Opens the viewer. Save a file and it reloads." },
+  { name: "dev", what: "Starts the viewer on your emails folder." },
   {
     name: "check",
     what: "Renders every email once. Put it in CI and a broken one fails the build.",
@@ -56,6 +57,10 @@ export default function LandingPage() {
           template={FIRST_TEMPLATE}
           onRender={(template, values) => setPlaying({ template, values })}
         />
+
+        <section class="pt-24 md:pt-36">
+          <LivePreview />
+        </section>
 
         <section class="grid gap-x-16 gap-y-8 pt-24 md:pt-36 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div>

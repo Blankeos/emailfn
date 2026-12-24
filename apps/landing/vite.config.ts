@@ -6,6 +6,7 @@ import vikeSolid from "vike-solid/vite"
 import { defineConfig, type Plugin } from "vite"
 import solidSvg from "vite-plugin-solid-svg"
 import tsConfigPaths from "vite-tsconfig-paths"
+import { livePreview } from "./vite/live-preview"
 import { templateParams } from "./vite/template-params"
 
 const hotReloadRoots = [
@@ -65,6 +66,7 @@ export default defineConfig({
     tsConfigPaths(),
     gittydocsHotReload(),
     templateParams(),
+    livePreview(),
     vike({}),
     vikeSolid(),
     vikeRoutegen(),

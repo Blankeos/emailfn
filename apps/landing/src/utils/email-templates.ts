@@ -62,11 +62,15 @@ export type EmailTemplate = (typeof emailTemplates)[number]
 export function renderTemplate(slug: string, props: Props) {
   const template = modules[`../../content/templates/${slug}.ts`]
   return {
-    // The logo's public URL needs the repo's main branch, so previews use the site's own copy.
-    html: template.default(props).replaceAll(brand.logo, withBasePath("/loudwell.png")),
+    html: withLocalLogo(template.default(props)),
     subject: template.subject(props),
     text: template.text(props),
   }
+}
+
+/** The logo's public URL needs the repo's main branch, so previews use the site's own copy. */
+export function withLocalLogo(html: string) {
+  return html.replaceAll(brand.logo, withBasePath("/loudwell.png"))
 }
 
 function rank(slug: string) {
