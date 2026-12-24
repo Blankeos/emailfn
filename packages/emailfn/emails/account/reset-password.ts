@@ -1,4 +1,4 @@
-import { button, card, paragraph } from "../_card"
+import { button, layout, paragraph, smallPrint } from "../_layout"
 
 export type ResetPasswordProps = {
   /** @example "Ada" */
@@ -7,10 +7,13 @@ export type ResetPasswordProps = {
   resetUrl: string
 }
 
+export const subject = () => "Pick a new password"
+
 export default function resetPassword({ firstName, resetUrl }: ResetPasswordProps) {
-  return card(
-    `Forgot your password, ${firstName}?`,
-    `${paragraph("It happens. Pick a new one and you're back to your coffee.")}
-        ${button("Pick a new password", resetUrl)}`
-  )
+  return layout({
+    title: `Forgot your password, ${firstName}?`,
+    body: `${paragraph("It happens. The button works once, for the next hour.")}
+        ${button("Pick a new password", resetUrl)}
+        ${smallPrint("Didn't ask for this? Ignore it and your password stays the same.")}`,
+  })
 }

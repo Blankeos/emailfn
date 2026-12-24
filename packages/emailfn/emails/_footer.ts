@@ -1,9 +1,7 @@
-export default function () {
-  return `<footer style="font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; text-align: center; color: #718096; font-size: 14px;">
-      <p>Questions? Reply to this email or reach us at <a href="mailto:accounts@example.com" style="color: #84171f; text-decoration: none;">accounts@example.com</a></p>
-      <p style="margin-top: 20px;">
-        <a href="https://www.example.com" style="color: #718096; text-decoration: none;">www.example.com</a> ·
-        <a href="https://www.linkedin.com/company/example" style="color: #718096; text-decoration: none;">LinkedIn</a>
-      </p>
-      </footer>`
+/** Emails people didn't ask for one by one need an address and a way out. */
+export default function footer() {
+  return `<p class="soft" style="margin: 48px 0 0; font-size: 13px; line-height: 20px; color: #5d6762;">
+          Northwind Coffee, 8 Harbour Road, Portland<br />
+          <a class="soft" href="https://example.com/unsubscribe" style="color: #5d6762;">Unsubscribe</a>
+        </p>`
 }

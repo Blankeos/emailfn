@@ -1,4 +1,4 @@
-import { card, paragraph } from "../_card"
+import { layout, paragraph, smallPrint } from "../_layout"
 
 export type VerifyCodeProps = {
   /** @example "307 152" */
@@ -14,9 +14,10 @@ export type VerifyCodeProps = {
 export const subject = ({ code }: VerifyCodeProps) => `${code} is your Northwind Coffee code`
 
 export default function verifyCode({ code, expiresIn }: VerifyCodeProps) {
-  return card(
-    "Confirm it's you",
-    `${paragraph(`Type this code to finish logging in. It expires in ${expiresIn} minutes.`)}
-        <p class="strong" style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: 3px; color: #09090b;">${code}</p>`
-  )
+  return layout({
+    title: "Confirm it's you",
+    body: `${paragraph("Type this code to finish logging in.")}
+        <p class="strong" style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 700; letter-spacing: 2px; color: #1b211e;">${code}</p>
+        ${smallPrint(`It expires in ${expiresIn} minutes. We never ask for it by phone.`)}`,
+  })
 }

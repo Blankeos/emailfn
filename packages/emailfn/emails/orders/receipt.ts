@@ -1,4 +1,4 @@
-import { button, card } from "../_card"
+import { button, colors, layout, smallPrint } from "../_layout"
 
 export type ReceiptItem = {
   /** @example "Filter papers" */
@@ -17,7 +17,7 @@ export type ReceiptProps = {
   firstName: string
   /** @example 1042 */
   orderNumber: number
-  /** Changes the subject, the headline and the status color. */
+  /** Changes the subject, the headline and the color. */
   status: "paid" | "shipped" | "refunded"
   /**
    * What was ordered.
@@ -36,10 +36,10 @@ export type ReceiptProps = {
   showSupport: boolean
 }
 
-const headlines = {
-  paid: { title: "Thanks for your order", color: "#3b7de0", label: "Payment received" },
-  shipped: { title: "Your order is on its way", color: "#2b9a57", label: "Shipped" },
-  refunded: { title: "Your refund is complete", color: "#c4781b", label: "Refunded" },
+const statuses = {
+  paid: { title: "Thanks for your order", color: colors.green },
+  shipped: { title: "Your order is on its way", color: colors.blue },
+  refunded: { title: "Your money is on its way back", color: colors.plum },
 }
 
 const support = "Something wrong? Reply to this email and we will sort it out."
@@ -59,11 +59,11 @@ function lines({ items, shipping }: ReceiptProps) {
 }
 
 export const subject = (props: ReceiptProps) =>
-  `${headlines[props.status].title} (#${props.orderNumber})`
+  `${statuses[props.status].title} (#${props.orderNumber})`
 
 export const text = (props: ReceiptProps) =>
   [
-    `${headlines[props.status].title}, ${props.firstName}`,
+    `${statuses[props.status].title}, ${props.firstName}`,
     lines(props)
       .map(({ label, value }) => `${label}: ${value}`)
       .join("\n"),
@@ -74,31 +74,30 @@ export const text = (props: ReceiptProps) =>
     .filter(Boolean)
     .join("\n\n")
 
-function row({ label, value }: { label: string; value: string }) {
+function row({ label, value }: { label: string; value: string }, index: number, all: unknown[]) {
+  const isTotal = index === all.length - 1
+  const top = index === 0 ? "padding: 0 0 14px" : "padding: 14px 0; border-top: 1px solid #dfe4e1"
+  const cell = `${top}; font-size: ${isTotal ? 22 : 16}px; ${isTotal ? "font-weight: 700; " : ""}color: #1b211e;`
   return `
           <tr>
-            <td class="soft line" style="padding: 12px 0; border-bottom: 1px solid #e4e4e7; font-size: 14px; color: #52525b;">${label}</td>
-            <td class="strong line" align="right" style="padding: 12px 0; border-bottom: 1px solid #e4e4e7; font-size: 14px; font-weight: 600; color: #18181b;">${value}</td>
+            <td class="strong line" style="${cell}">${label}</td>
+            <td class="strong line" align="right" style="${cell}">${value}</td>
           </tr>`
 }
 
 export default function receipt(props: ReceiptProps) {
-  const { title, color, label } = headlines[props.status]
+  const { title, color } = statuses[props.status]
   const giftNote = props.giftNote
-    ? `<p class="note soft" style="margin: 0 0 28px; padding: 16px; background-color: #f4f4f5; border-radius: 8px; font-size: 14px; line-height: 22px; color: #3f3f46;">${props.giftNote}</p>`
-    : ""
-  const supportLine = props.showSupport
-    ? `<p class="soft" style="margin: 28px 0 0; font-size: 13px; line-height: 20px; color: #71717a;">${support}</p>`
+    ? `<p class="strong" style="margin: 0 0 32px; font-size: 22px; line-height: 30px; color: #1b211e;">“${props.giftNote}”</p>`
     : ""
 
-  return card(
-    `${title}, ${props.firstName}`,
-    `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin: 20px 0 28px;">${lines(props).map(row).join("")}
+  return layout({
+    title: `${title}, ${props.firstName}`,
+    aside: `Order ${props.orderNumber}`,
+    color,
+    body: `${giftNote}<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin: 0 0 28px;">${lines(props).map(row).join("")}
         </table>
-        ${giftNote}
         ${button("View your order", orderUrl(props))}
-        ${supportLine}`,
-    `<p style="margin: 0 0 8px; font-size: 13px; font-weight: 700; color: ${color};">${label}</p>
-        `
-  )
+        ${props.showSupport ? smallPrint(support) : ""}`,
+  })
 }
