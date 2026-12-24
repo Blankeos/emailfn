@@ -51,7 +51,6 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
   block of each convention page, PASSes installed runtimes, and SKIPs missing ones. Pass names to
   limit it (`… go php`). `_checks/csharp-emails`, `java-emails`, etc. rely on
   their runtimes being on `PATH`.
-- `_plans/` — design notes and local testing guide. `FIRST_PLAN.md` is historical context.
 - `.crabcode/commands/generate-template-languages.ts` — generator that produces the
   `_checks/*-emails` fixtures from the TS starter templates in `apps/landing/content/templates`.
 - `README.md` is the user-facing source of truth; `packages/emailfn/README.md` is a copy synced
@@ -91,6 +90,9 @@ bun run packages/emailfn/src/cli.ts dev [--dir ./src/emails] [--port 3333] [--ad
 bun run packages/emailfn/src/cli.ts check [--dir ./src/emails] [--adapter <name>] [--json]
 ./packages/emailfn/emailfn check --dir packages/emailfn/emails   # compiled binary
 ```
+
+To get a real `emailfn` command that runs your local source, run `bun link` in `packages/emailfn`,
+then `bun link emailfn`. Don't use `bun install --global .`: it fails with a dependency loop.
 
 `--dir` defaults to `./src/emails`; `--adapter` is auto-detected from template extensions and
 falls back to `ts`. Supported adapter names: `ts`, `rust`, `dart`, `go`, `ruby`, `python`,

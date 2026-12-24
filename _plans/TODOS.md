@@ -1,6 +1,0 @@
-- [x] Support params for other languages
-- [x] Other languages
-  - [x] java
-  - [x] c#
-  - [x] php
-- [x] default should be different from "examples" that are shown in `emailfn`
