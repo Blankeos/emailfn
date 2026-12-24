@@ -145,7 +145,7 @@ Same idea everywhere: a function that returns an HTML string. Your template runs
 | ☕ **Java** | `.java` | a JDK |
 | 🟣 **C#** | `.cs` | `dotnet` |
 
-Each language has a [small convention](apps/landing/content/docs/conventions/index.md) for props, examples, and defaults.
+Each language has a [small convention](https://github.com/Blankeos/emailfn/blob/main/apps/landing/content/docs/conventions/index.md) for props, examples, and defaults.
 
 > More? Open an issue or PR for another adapter.
 
@@ -155,4 +155,4 @@ Biggest acknowledgement to [react-email](https://github.com/resend/react-email).
 
 ## License
 
-MIT.
+[MIT](https://github.com/Blankeos/emailfn/blob/main/LICENSE)
