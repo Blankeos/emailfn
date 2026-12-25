@@ -2,7 +2,7 @@
 
 > Storybook for your email templates. A dev CLI that previews emails written as plain functions that return HTML, in TypeScript or JavaScript, Python, Go, Rust, Ruby, PHP, Java, C#, Dart, and Blood. No special framework.
 
-Paths below are site-relative; append them to the docs site origin.
+Paths below are relative to https://emailfn.carlo.tl.
 
 ## Docs
 

@@ -14,9 +14,11 @@ import { DocsProvider } from "@/gittydocs/components/docs/docs-provider"
 import { gittydocsConfig } from "@/gittydocs/lib/docs/config.gen"
 import { themeCssHref } from "@/gittydocs/lib/themes/theme-source.gen"
 import { stripBasePath, withBasePath } from "@/utils/base-path"
+import { SITE_URL } from "@/utils/site-url"
 
 const faviconHref = resolveAssetHref(gittydocsConfig?.site?.favicon)
-const socialBannerHref = resolveAssetHref(gittydocsConfig?.site?.socialBanner)
+const socialBanner = resolveAssetHref(gittydocsConfig?.site?.socialBanner)
+const socialBannerHref = socialBanner ? new URL(socialBanner, SITE_URL).href : null
 
 useMetadata.setGlobalDefaults({
   title: "emailfn",
@@ -34,12 +36,18 @@ useMetadata.setGlobalDefaults({
   },
   otherJSX: () => (
     <>
+      <CanonicalLink />
       <script innerHTML={themeInitScript} />
       {faviconHref ? <link rel="icon" href={faviconHref} /> : null}
       {themeCssHref ? <link rel="stylesheet" href={withBasePath(themeCssHref)} /> : null}
     </>
   ),
 })
+
+function CanonicalLink() {
+  const pageContext = usePageContext()
+  return <link rel="canonical" href={new URL(pageContext.urlPathname || "/", SITE_URL).href} />
+}
 
 function isDocsRoute(pathname: string) {
   if (pathname === "/") return false
