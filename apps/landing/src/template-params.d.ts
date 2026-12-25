@@ -7,9 +7,11 @@ declare module "virtual:template-params" {
 
 declare module "virtual:live-preview/welcome.ts" {
   export { default } from "@/../content/templates/welcome"
+  /** What the template says right now. Change one and call the template again. */
+  export const words: { heading: string; button: string }
 }
 
 declare module "virtual:live-preview/code" {
-  export const edit: { from: string; to: string }
-  export const lines: { text: string; color?: string }[][]
+  export type Token = { text: string; color?: string; word?: "heading" | "button" }
+  export const lines: Token[][]
 }

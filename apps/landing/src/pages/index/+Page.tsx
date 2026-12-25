@@ -1,7 +1,8 @@
 import { createSignal, For } from "solid-js"
 import { useMetadata } from "vike-metadata-solid"
+import { AgentSession } from "@/components/agent-session"
 import { AppCall } from "@/components/app-call"
-import { CopyCommand } from "@/components/copy-command"
+import { CopyCommand, CopyPrompt } from "@/components/copy-command"
 import { EmailThumbnail } from "@/components/email-thumbnail"
 import { LanguageExamples } from "@/components/language-examples"
 import { LivePreview } from "@/components/live-preview"
@@ -19,6 +20,7 @@ const commands = [
     name: "check",
     what: "Renders every email once. Put it in CI and a broken one fails the build.",
   },
+  { name: "render welcome", what: "Prints one email's HTML. No browser needed." },
 ]
 
 export default function LandingPage() {
@@ -83,6 +85,17 @@ export default function LandingPage() {
           <LanguageExamples />
         </section>
 
+        <section class="grid gap-x-16 gap-y-14 pt-24 md:pt-36 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div>
+            <h2 class="title">Your agents will know.</h2>
+            <p class="mt-4 max-w-[40ch] text-muted-foreground leading-relaxed">
+              Paste this. The CLI teaches them the rest.
+            </p>
+            <CopyPrompt class="mt-6 max-w-[26rem]" />
+          </div>
+          <AgentSession />
+        </section>
+
         <section class="pt-24 md:pt-36">
           <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
             <h2 class="title">Ten emails to copy.</h2>
@@ -115,7 +128,7 @@ export default function LandingPage() {
         </section>
 
         <section class="pt-24 pb-20 md:pt-36 md:pb-28">
-          <h2 class="title">Three commands.</h2>
+          <h2 class="title">Four commands.</h2>
           <dl class="mt-8 space-y-6 md:mt-10 md:space-y-3">
             <For each={commands}>
               {(command) => (
