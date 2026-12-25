@@ -5,6 +5,10 @@ https://github.com/blankeos/solid-launch
 
 Gittydocs is essentially a repackaged docs template. So you could use it without the template. If you're reading this, you're using the ejected version for more granular customizations.
 
+### Deploy
+
+The site is static files on Cloudflare Workers, at https://emailfn.taleon.workers.dev. It doesn't deploy on push: run `./deploy.sh --yes` from here on an up-to-date `main`. Without `--yes` it only builds and checks.
+
 ### Structure (high level)
 
 **Gittydocs stuff**

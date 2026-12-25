@@ -9,7 +9,7 @@
     "url": "git+https://github.com/Blankeos/emailfn.git",
     "directory": "packages/emailfn"
   },
-  "homepage": "https://emailfn.carlo.tl",
+  "homepage": "https://emailfn.taleon.workers.dev",
   "bugs": "https://github.com/Blankeos/emailfn/issues",
   "bin": {
     "emailfn": "lib/cli.js"

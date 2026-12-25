@@ -49,6 +49,7 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
   browser (`src/utils/playground-api.ts`), with their variables read at build time by
   `vite/template-params.ts`. `public/playground/*.webp` are pictures of it, shown until it loads:
   retake them when the viewer's look changes.
+  Lives at https://emailfn.taleon.workers.dev (Cloudflare Workers static assets); `apps/landing/deploy.sh --yes` deploys it, pushing doesn't.
 - `_checks/` — multi-language fixture folders (`*-emails`) and
   `smoke-language-adapters.ts`, which renders root, nested, and broken fixtures plus the first code
   block of each convention page, PASSes installed runtimes, and SKIPs missing ones. Pass names to

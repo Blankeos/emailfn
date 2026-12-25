@@ -1,0 +1,15 @@
+{
+  // The site is static files only, no Worker code. Deploy with ./deploy.sh: it picks the right account.
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "emailfn",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/client",
+    // `/templates` serves `templates/index.html` as is, matching the canonical links.
+    "html_handling": "drop-trailing-slash",
+    // Vike prerenders `src/pages/_error` to `404.html`.
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}
