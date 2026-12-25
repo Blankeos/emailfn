@@ -1,36 +1,32 @@
 # emailfn
 
-> Storybook for your email templates. A dev CLI that previews emails written as plain functions that return HTML, in TypeScript or JavaScript, Python, Go, Rust, Ruby, PHP, Java, C#, Dart, and Blood. No special framework.
+> Storybook for your email templates. A dev CLI that previews and checks emails written as plain functions that return HTML, in TypeScript or JavaScript, Python, Go, Rust, Ruby, PHP, Java, C#, Dart, and Blood. No special framework.
 
-Paths below are relative to https://emailfn.taleon.workers.dev.
+Start with `bunx emailfn`. It needs [Bun](https://bun.sh) and no install, and prints the steps, a complete template and every command. `bunx emailfn <command> --help` has the options.
 
-## Docs
+1. `bunx emailfn init welcome` writes `src/emails/welcome.ts` (`--adapter python`, `go`, ... for another language).
+2. `bunx emailfn check` renders every template and exits 1 if any fail. `--json` for a report.
+3. `bunx emailfn render welcome` prints the HTML. `--props '{"firstName":"Ada"}'` changes the values.
+4. `bunx emailfn dev` is the live preview for a person. It runs until stopped.
 
-- [Introduction](/overview/introduction): What emailfn is and when to use it.
-- [Quickstart](/getting-started/quickstart): Run the preview server, add a template, and tour the viewer.
-- [CLI](/overview/cli): `emailfn init`, `emailfn dev`, `emailfn check` (including `--json`), options, and exit codes.
-- [Email conventions](/conventions): How props, `@example`, and `@default` are inferred.
-- [TypeScript and JavaScript](/conventions/typescript): types in `.ts`, JSDoc in `.js` and `.mjs`.
-- [Python](/conventions/python)
-- [Go](/conventions/go)
-- [Rust](/conventions/rust)
-- [Ruby](/conventions/ruby)
-- [Java](/conventions/java)
-- [C#](/conventions/csharp)
-- [Dart](/conventions/dart)
-- [PHP](/conventions/php)
-- [Blood](/conventions/blood)
+## Template conventions
 
-## Commands
+How to write props, examples and defaults in each language.
 
-```sh
-emailfn init [--dir ./src/emails] [--adapter <name>]
-emailfn dev [--dir ./src/emails] [--port 3333] [--adapter <name>] [--open]
-emailfn check [--dir ./src/emails] [--adapter <name>] [--json]
-```
+- [Shared rules](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/index.md)
+- [TypeScript and JavaScript](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/typescript.md): also lists, `subject` and `text`
+- [Python](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/python.md)
+- [Go](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/go.md)
+- [Rust](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/rust.md)
+- [Ruby](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/ruby.md)
+- [PHP](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/php.md)
+- [Java](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/java.md)
+- [C#](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/csharp.md)
+- [Dart](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/dart.md)
+- [Blood](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/conventions/blood.md)
 
-- `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (`init` defaults to `ts`; `js` creates `welcome.js`).
-- TypeScript, JavaScript and Blood templates can also have `subject` and `text`, taking the same props, and use lists of scalars or flat objects as props with a JSON-style `@example [...]`.
-- `emailfn check` renders every template once and exits non-zero if any fail.
-- Viewer shortcuts: `/` or `⌘K` search, `↑`/`↓`/`Home`/`End` sidebar rows, `←`/`→` collapse/expand folders, `Enter` select, `Esc` clear or close, `R` refresh preview.
-- Deep link: `/?template=welcome`.
+## More
+
+- [CLI](https://raw.githubusercontent.com/Blankeos/emailfn/main/apps/landing/content/docs/overview/cli.mdx): every option, exit code and the JSON formats
+- [Finished templates to copy](https://emailfn.taleon.workers.dev/templates)
+- [Source](https://github.com/Blankeos/emailfn)

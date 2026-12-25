@@ -20,7 +20,7 @@ From this repo you can also run the package CLI directly after `bun install` in 
 emailfn init
 ```
 
-This adds `src/emails/welcome.ts`. For plain JavaScript, add `--adapter js`. For another language, `--adapter python` (or `go`, `rust`, `ruby`, `php`, `java`, `csharp`, `dart`, `blood`). For another folder, add `--dir ./emails`.
+This adds `src/emails/welcome.ts`. Name another one with `emailfn init billing/receipt`. For plain JavaScript, add `--adapter js`. For another language, `--adapter python` (or `go`, `rust`, `ruby`, `php`, `java`, `csharp`, `dart`, `blood`). For another folder, add `--dir ./emails`.
 
 A template is a function that returns HTML. A typed props object gives you editable variables:
 
@@ -44,6 +44,8 @@ emailfn dev --open
 ```
 
 Edit the file and save: the preview updates in place.
+
+No browser? `emailfn check` renders every template, and [`emailfn render welcome`](/overview/cli#emailfn-render) prints the HTML.
 
 ## 4. Around the viewer
 

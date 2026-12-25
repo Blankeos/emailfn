@@ -40,6 +40,7 @@ export default function welcome({ name, plan, items }) {
 }
 ```
 
+- Keep the comment directly above the default export, not above `subject` or `text`.
 - `[props.plan="free"]` sets the default, and `[props.note]` is optional.
 - Values in `@example` fill the preview. Put it last: editors stop reading `@param`s after the first `@example`.
 - A `@typedef` with `@property` lines, or an inline `@param {{ name: string }} props`, works too.

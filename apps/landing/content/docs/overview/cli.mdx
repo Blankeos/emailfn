@@ -3,7 +3,7 @@ title: CLI
 description: Commands and options for the emailfn CLI.
 ---
 
-Three commands: `emailfn init` creates a first template, `emailfn dev` previews your templates, and `emailfn check` renders them all once to catch errors.
+Four commands: `emailfn init` creates a template, `emailfn dev` previews your templates, `emailfn check` renders them all once to catch errors, and `emailfn render` prints one. Run `emailfn` alone for a short guide with a complete template.
 
 ## `emailfn init`
 
@@ -11,6 +11,7 @@ Create a starter template in the language you use.
 
 ```bash
 emailfn init
+emailfn init billing/receipt
 emailfn init --dir ./emails --adapter python
 ```
 
@@ -19,7 +20,7 @@ emailfn init --dir ./emails --adapter python
 | `-d, --dir <dir>` | `./src/emails` | Folder to create the template in |
 | `-a, --adapter <name>` | `ts` | `ts`, `js`, `rust`, `python`, `go`, `ruby`, `dart`, `java`, `csharp`, `php`, or `blood` |
 
-`js` creates `welcome.js`. It never overwrites an existing `welcome` template.
+The name is `welcome` unless you give one, and can include folders. In TypeScript and JavaScript, `welcome`, `otp` and `reset-password` come filled in, and other names start blank. `js` creates a `.js` file. It never overwrites an existing template.
 
 ## `emailfn dev`
 
@@ -106,6 +107,28 @@ A missing directory prints an error to stderr in text mode. With `--json`, error
 ```
 
 `ok` is `false` when any template failed. For a missing directory, the same object has `ok: false`, an `error` message, and no templates.
+
+## `emailfn render`
+
+Print one email without opening a browser. Handy for scripts and coding agents.
+
+```bash
+emailfn render welcome > welcome.html
+emailfn render billing/receipt --props '{"total": 42}'
+```
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `-d, --dir <dir>` | `./src/emails` | Folder scanned for templates |
+| `-a, --adapter <name>` | auto-detect | Force an adapter (same names as `dev`) |
+| `--props <json>` | none | Values for the template, as a JSON object |
+| `--subject` | off | Print the subject instead of the HTML |
+| `--text` | off | Print the plain-text version instead of the HTML |
+| `--json` | off | Print `ok`, `template`, `props`, `subject`, `text` and `html` as one JSON object |
+
+It starts from the same values as `emailfn check`, and `--props` replaces the ones you name. A path like `src/emails/welcome.ts` works as the template too. Warnings, such as a prop the template doesn't declare, go to stderr.
+
+It exits **1** when the template is missing or fails, or has no subject or text to print. With `--json`, the reason is in `error`.
 
 ## Version
 

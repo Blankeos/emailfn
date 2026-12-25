@@ -254,7 +254,7 @@ describe("template starters", () => {
     expect(() => createTemplateFromStarter(dir, "welcome", "welcome", tsAdapter)).toThrow(
       /already exists/
     )
-    expect(readFileSync(join(dir, "welcome.ts"), "utf8")).toContain("HelloEmailProps")
+    expect(readFileSync(join(dir, "welcome.ts"), "utf8")).toContain("Write your email HTML here")
   })
 })
 
@@ -538,7 +538,7 @@ export default (p: P) => "<p>" + p.items.length + "</p>"`
     const ok = await create({ name: "campaigns/launch", starter: "welcome" })
     expect(ok.status).toBe(201)
     expect(await ok.json()).toEqual({ template: "campaigns/launch" })
-    expect(readFileSync(join(dir, "campaigns/launch.ts"), "utf8")).toContain("WelcomeEmailProps")
+    expect(readFileSync(join(dir, "campaigns/launch.ts"), "utf8")).toContain("LaunchEmailProps")
 
     const duplicate = await create({ name: "campaigns/launch", starter: "blank" })
     expect(duplicate.status).toBe(409)

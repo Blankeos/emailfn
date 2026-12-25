@@ -15,7 +15,7 @@ An email is a function that returns an HTML string. `emailfn` previews it as you
 - [x] **Live preview** — nested file tree, search (`/` or `⌘K`), variables from your types, and reload on save that also picks up helpers.
 - [x] **Preview tools** — phone width, the email in light or dark mode, its subject and plain text, HTML source with copy/download, deep links (`?template=…`), and template starters.
 - [x] **Send a test** — one click sends to a temporary [Ethereal](https://ethereal.email) inbox you open in the browser. No SMTP setup, and nothing reaches a real address.
-- [x] **AI-friendly** — small files, obvious contract; coding agents can write templates without learning a mail framework.
+- [x] **AI-friendly** — small files, obvious contract; [coding agents](#for-coding-agents) learn it from the CLI and check their own work.
 - [x] **No config file** — `emailfn dev --dir …` and you're done.
 - [x] **Bun-native** — runs `.ts` and `.js` templates directly, with no build step.
 
@@ -26,6 +26,22 @@ bun install -g emailfn                  # or: npm install -g emailfn
 ```
 
 emailfn runs on [Bun](https://bun.sh), so you need Bun installed even if you install with npm. Your own app doesn't have to use it.
+
+## For coding agents
+
+Paste this to your agent:
+
+> Write my emails with emailfn. Run `bunx emailfn` to learn how.
+
+That prints the steps, a complete template and every command. The loop needs no browser and nothing to stop:
+
+```sh
+bunx emailfn init welcome                                  # writes src/emails/welcome.ts
+bunx emailfn check                                         # renders every email, exits 1 if any fail
+bunx emailfn render welcome --props '{"firstName":"Ada"}'  # prints the HTML
+```
+
+`emailfn dev` is the live preview for people, and runs until you stop it. There's also an [llms.txt](https://emailfn.taleon.workers.dev/llms.txt).
 
 ## Usage
 
@@ -107,16 +123,18 @@ Templates in nested folders are addressed by their relative key (`marketing/laun
 ## CLI
 
 ```sh
-emailfn init  [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood]
-emailfn dev   [--dir ./src/emails] [--port 3333] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood] [--open]
-emailfn check [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood] [--json]
+emailfn init   [name] [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood]
+emailfn dev    [--dir ./src/emails] [--port 3333] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood] [--open]
+emailfn check  [--dir ./src/emails] [--adapter ts|js|rust|python|go|ruby|dart|java|csharp|php|blood] [--json]
+emailfn render <template> [--dir ./src/emails] [--adapter …] [--props <json>] [--subject | --text | --json]
 emailfn -V
 ```
 
 - `--dir` defaults to `./src/emails`; `--adapter` is auto-detected when omitted (falling back to `ts`, which also covers `.js`).
-- `emailfn init` creates `welcome` in the language you pick and never overwrites an existing one.
+- `emailfn init` creates `welcome`, or the name you give it (`billing/receipt`), in the language you pick. It never overwrites a file.
 - `emailfn dev --open` (or `-o`) opens the preview URL in your default browser once the server is ready. The dev server binds to `127.0.0.1` and prints the URL it is running on.
 - `emailfn check` renders every template once using `@example`/`@default` seeds, with its subject and plain text, and exits `1` if any fail. `--json` prints a machine-readable report (`ok`, `dir`, `adapter`, `templates`, `summary`).
+- `emailfn render` prints one email's HTML using the same seeds. `--props` replaces some of them, `--subject` and `--text` print those instead, and `--json` prints everything.
 - Missing directories and busy ports exit with a short message.
 
 In the viewer:

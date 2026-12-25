@@ -286,11 +286,22 @@ const starterBuilders: Record<TemplateStarterId, () => Starter> = {
   blank: blankStarter,
 }
 
-function starterContent(id: string, extension: string) {
+/** `billing/receipt` gets `receiptEmail` and `ReceiptEmailProps`, not the starter's own names. */
+function namedFor(starter: Starter, key: string): Starter {
+  const name = pascalCase(templateNameFromPath(key))
+  if (/^\d/.test(name) || name.toLowerCase() === starter.name.toLowerCase()) return starter
+  return {
+    ...starter,
+    name: `${name[0].toLowerCase()}${name.slice(1)}Email`,
+    typeName: `${name}EmailProps`,
+  }
+}
+
+function starterContent(id: string, key: string, extension: string) {
   if (!isStarter(id)) {
     throw new TemplateCreateError(`Unknown starter "${id}"`)
   }
-  const starter = starterBuilders[id]()
+  const starter = namedFor(starterBuilders[id](), key)
   return extension === ".ts" ? typescriptSource(starter) : javascriptSource(starter)
 }
 
@@ -337,6 +348,17 @@ export function startersFor(adapter: EmailAdapter) {
   return adapter.name === "ts" ? templateStarters : templateStarters.slice(0, 1)
 }
 
+/** `emailfn init otp` gets the code email. Names without a starter get a blank page, where there is one. */
+export function starterForName(adapter: EmailAdapter, name: string): string {
+  const starters = startersFor(adapter)
+  const key = templateNameFromPath(name)
+  return (
+    starters.find(({ id }) => id === key) ??
+    starters.find(({ id }) => id === "blank") ??
+    starters[0]
+  ).id
+}
+
 /** New templates match the folder: `.js` when every template in it is JavaScript. */
 function defaultExtension(dir: string, adapter: EmailAdapter) {
   const [first, ...others] = adapter.extensions
@@ -372,7 +394,9 @@ export function createTemplateFromStarter(
     throw new TemplateCreateError("Start the file name with a letter")
   }
   const content =
-    adapter.name === "ts" ? starterContent(starter, extension) : languageStarter(adapter.name, key)
+    adapter.name === "ts"
+      ? starterContent(starter, key, extension)
+      : languageStarter(adapter.name, key)
   const target = resolve(dir, `${key}${extension}`)
 
   const exists = () =>

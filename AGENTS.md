@@ -1,5 +1,8 @@
 # Emailfn — Repository Guide
 
+> **Using emailfn in another project?** You don't need this file, which is for changing emailfn itself.
+> Run `bunx emailfn` there, or read "For coding agents" in `README.md`.
+
 Emailfn is a tiny dev CLI for previewing email templates in any language. A template is just
 a function (or module convention) that returns an HTML string. No JSX, no DSL, no config file.
 
@@ -8,7 +11,7 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
 ## Repository layout
 
 - `packages/emailfn/` — the CLI, HTTP/WebSocket preview server, language adapters, and SolidJS viewer.
-  - `src/cli.ts` — `emailfn init`, `dev`, and `check` commands (Commander).
+  - `src/cli.ts` — `emailfn init`, `dev`, `check`, and `render` commands (Commander).
   - `src/server.ts` — Bun HTTP server + `crossws` WebSocket reload endpoint; serves the built viewer.
   - `src/adapters/` — one adapter per language, registered in `src/adapters/index.ts`:
     - TypeScript adapter (`ts`, or `js`): dynamic import of `.ts`, `.js` and `.mjs` templates via
@@ -27,7 +30,7 @@ This is a Bun workspace monorepo. There is no Turbo task graph; use root `bun ru
       `ts-morph` (TypeScript), or a small hand-written reader (Blood).
   - `src/core/` — shared logic: `fileTree.ts` (scanning/key resolution), `runner.ts` (template
     resolution, default/example seeding), `params.ts` (schema defaults/query parsing),
-    `check.ts` (render every template once), `errors.ts` (message + `file:line` of a failure),
+    `check.ts` (render every template once), `render.ts` (render one for `emailfn render`), `help.ts` (help text), `errors.ts` (message + `file:line` of a failure),
     `languageStarters.ts` (welcome starter for each non-TS language), `watch.ts` (ignore dot
     paths), `moduleCache.ts` (fresh Bun.build bundle per render so imported helpers reload), `templates.ts` (viewer
     starters), `payloads.ts`, `http.ts`, `staticServe.ts`, `openBrowser.ts`.
@@ -91,6 +94,7 @@ CLI usage:
 ```sh
 bun run packages/emailfn/src/cli.ts dev [--dir ./src/emails] [--port 3333] [--adapter <name>] [--open]
 bun run packages/emailfn/src/cli.ts check [--dir ./src/emails] [--adapter <name>] [--json]
+bun run packages/emailfn/src/cli.ts render <template> [--dir ./src/emails] [--props <json>] [--subject | --text | --json]
 ```
 
 To get a real `emailfn` command, build, run `bun link` in `packages/emailfn`, then
@@ -102,6 +106,10 @@ falls back to `ts`. Supported adapter names: `ts`, `js` (same adapter), `rust`, 
 
 The server needs the built viewer in `packages/emailfn/dist/index.html`; run
 `bun run --filter emailfn build` before running the CLI from source.
+
+Agents learn emailfn from `emailfn` with no arguments (`core/help.ts`), so it must stay enough to go from
+nothing to a checked template. Every command except `dev` exits by itself, never prompts, keeps results on
+stdout and everything else on stderr, and says what to do next when it fails.
 
 ## Template & adapter conventions
 
