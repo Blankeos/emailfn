@@ -143,6 +143,12 @@ bun run dev:landing      # landing/docs site
 
 The landing site and docs live in `apps/landing`; the CLI + viewer live in `packages/emailfn`.
 
+### Releasing
+
+1. Run `bun run changeset` with your change, pick patch or minor, and commit the file it adds.
+2. Once that's on `main`, a "Version Packages" PR opens with the new version and changelog. It keeps itself up to date.
+3. Merge the PR. GitHub Actions tests the package, publishes it to npm, and adds the tag and GitHub release.
+
 ## 📁 Languages supported
 
 Same idea everywhere: a function that returns an HTML string. Your template runs in its own language with the toolchain you already have installed.

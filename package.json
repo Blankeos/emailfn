@@ -16,10 +16,13 @@
     "start": "bun run --filter @emailfn/landing preview",
     "cleanmodule": "rm -rf node_modules */*/node_modules && bun install",
     "cli": "bun run packages/emailfn/src/cli.ts",
-    "sync-readme": "cp README.md packages/emailfn/README.md"
+    "sync-readme": "cp README.md packages/emailfn/README.md",
+    "changeset": "changeset",
+    "version-packages": "changeset version && bun install --lockfile-only --ignore-scripts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.1",
+    "@changesets/cli": "3.2.0",
     "@types/bun": "latest",
     "typescript": "^5"
   }

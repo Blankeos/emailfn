@@ -187,6 +187,20 @@ WebSocket `reload`. Keep accessibility and API contract behavior covered by
 - **Check exits nonzero on failures**: `emailfn check` is intended for scripts; parse `--json`
   output for machine reporting instead of scraping text.
 
+## Releasing
+
+Only `emailfn` is released; `@emailfn/landing` and the root are ignored (`.changeset/config.json`).
+
+- A user-facing change to the package needs a changeset: `bun run changeset` (or `bun run changeset -m "feat: ..." --patch emailfn`).
+  Site, docs and CI changes don't. Default to patch; breaking changes are minor before 1.0.
+- `.github/workflows/release.yml` runs on every push to `main`. With changesets pending it opens or updates the
+  "Version Packages" PR; merging that publishes. With none, and the version already on npm, it does nothing.
+- Never run `npm publish` or bump `version` by hand. npm trusts `release.yml` by its filename (Trusted Publisher),
+  so there is no npm token. Don't rename the file.
+- GitHub doesn't run CI on the version PR, because a bot opens it. The release tests again before publishing.
+- Changesets tags releases `emailfn@x.y.z`. Only the first one, `v0.1.0`, was tagged by hand.
+- `format` is `false` in the Changesets config because running Biome from the root fails here.
+
 ## Style & contribution notes
 
 - TypeScript, ESM, strict mode; package code uses relative imports between local modules.
