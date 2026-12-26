@@ -1056,7 +1056,13 @@ export function Viewer(props: ViewerProps) {
                     aria-pressed={viewMode() === mode}
                     onClick={() => setViewMode(mode)}
                   >
-                    {label}
+                    {/* The hidden copy holds the width of the bold label. */}
+                    <span class="grid *:[grid-area:1/1]">
+                      <span class="invisible font-medium" aria-hidden="true">
+                        {label}
+                      </span>
+                      <span>{label}</span>
+                    </span>
                   </Button>
                 )}
               </For>
@@ -1064,11 +1070,13 @@ export function Viewer(props: ViewerProps) {
           </Show>
 
           <div class="ml-1 flex items-center gap-0.5 md:ml-3">
-            <Show when={activeNode() && !isSourceView()}>
+            {/* Off in the source views rather than gone, so the bar never moves. */}
+            <Show when={activeNode()}>
               <IconButton
                 class="hidden md:inline-flex"
                 label="Phone width"
                 aria-pressed={previewMode() === "mobile"}
+                disabled={isSourceView()}
                 onClick={() => updatePreviewMode(previewMode() === "mobile" ? "desktop" : "mobile")}
               >
                 <IconPhone class="icon" />
@@ -1080,7 +1088,7 @@ export function Viewer(props: ViewerProps) {
                     : "Dark email"
                 }
                 aria-pressed={shownScheme() === "dark"}
-                disabled={!hasDarkStyles()}
+                disabled={isSourceView() || !hasDarkStyles()}
                 onClick={() => updateEmailScheme(emailScheme() === "dark" ? "light" : "dark")}
               >
                 <IconMoon class="icon" />
