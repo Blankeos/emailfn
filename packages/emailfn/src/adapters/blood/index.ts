@@ -10,6 +10,7 @@ import {
   blankText,
   extractBloodParams,
   listElement,
+  plainName,
   readBloodTemplate,
   scalarType,
   unwrapOption,
@@ -47,7 +48,6 @@ export const bloodAdapter = createGeneratedHarnessAdapter({
       command: [bloodCommand(), "run", "--dev", "--no-color"],
       cwd: runDir,
       stdin: asciiJson(params),
-      env: { BLOOD_DB: join(runDir, ".blood") },
       timeoutMs: 120_000,
       formatError: formatBloodError,
     }
@@ -121,7 +121,8 @@ function mainSource(template: BloodTemplate, file: string) {
   )
   // A fresh value for each call, because a function may take it with `move` or change it.
   const calls = outputs.map(({ key, fn, name }) => {
-    const call = `${name}(${fn.argument ? `${fn.mode}${key}_props` : ""})${fn.fails.length > 0 ? "?" : ""}`
+    const plain = `${name}(${fn.argument ? `${fn.mode}${key}_props` : ""})${fn.fails.length > 0 ? "?" : ""}`
+    const call = explained(plain, fn.fails, template)
     const setup = fn.argument ? `        let ${key}_props = ${props}\n` : ""
     return `${setup}        let ${key} = ${call}`
   })
@@ -136,12 +137,34 @@ fn main() fails { ${[...fails].join(", ")} } {
     provide { std.sys.Host } {
         let bytes = std.bytes.Bytes.new()
         while std.sys.Stdio.read_in(mut bytes)? > 0 {}
-${props ? "        let input = std.json.decode<EmailfnInput>(bytes.to_str()?)?\n" : ""}${calls.join("\n")}
+${props ? `        let json = bytes.to_str()?\n        let input = ${DECODE}\n` : ""}${calls.join("\n")}
         let output = std.json.encode(EmailfnOutput { ${outputs.map(({ key }) => `${key}: ${key}`).join(", ")} })
         std.sys.Stdio.write_out("\\n\${output}\\n")?
     }
 }
 `
+}
+
+/** Blood says only the name of an error that ends a program, so the program prints the rest first. */
+const DECODE = `try { std.json.decode<EmailfnInput>(json)? } catch { e => {
+            std.sys.Stdio.eprintln("emailfn failure: \${e}")
+            fail e
+        } }`
+
+/** `call`, printing what is inside its error when the template declares it with plain fields. */
+function explained(call: string, fails: string[], template: BloodTemplate) {
+  const arms = fails.map((name) => {
+    const fields = template.structs.get(name)
+    if (!fields?.length || !fields.every((field) => scalarType(field.type))) return null
+    const names = fields.map((field) => field.name)
+    const shown = names.map((field) => `${plainName(field)}: \${${field}}`).join(", ")
+    return `${name} { ${names.join(", ")} } => {
+            std.sys.Stdio.eprintln("emailfn failure: ${name} { ${shown} }")
+            fail ${name} { ${names.map((field) => `${field}: ${field}`).join(", ")} }
+        }`
+  })
+  if (arms.length === 0 || arms.includes(null)) return call
+  return `try { ${call} } catch { ${arms.join("\n        ")} }`
 }
 
 /**
@@ -204,7 +227,7 @@ function buildStruct(
 
 function formatBloodError(output: string) {
   const variable = output.match(
-    /blood failure: \{ at: \d+, field: Some \{ value: (.+?) \}, expected: (.+?), found: (\w+) \}/
+    /emailfn failure: Bad \{ at: \d+, field: Option\.Some \{ value: (.+?) \}, expected: (.+?), found: Token\.(\w+)/
   )
   if (variable) return `"${variable[1]}" must be ${variable[2]}, but it got ${variable[3]}.`
 
@@ -212,6 +235,7 @@ function formatBloodError(output: string) {
     .replace(/\nbacktrace:\n[\s\S]*$/, "")
     .replace(/^error: \d+ definition\(s\) refused$/gm, "")
     .replace(/^blood trap: (\w+) in \S+ at (\S+?): (.*)$/gm, "$3 ($1)\n  at $2")
+    .replace(/^emailfn failure: (.*)\n+blood failure: .*$/gm, "render failed: $1")
     .replace(/^blood failure: /gm, "render failed: ")
     .replace(/^\[\w+\] (.*?)(?: \([^()]*\))? at \S+?:\d+:\d+(?: \(expr \d+\))?$/gm, "$1")
     .replace(/^rejected (\w+): (.*)$/gm, "$2 ($1)")
